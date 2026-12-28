@@ -30,10 +30,11 @@ out.push(j.cases.map(v=>{const t=performance.now();try{return {value:e.evaluateR
 fs.writeFileSync(process.argv[4],JSON.stringify(out))"""
 
 
-# red cases this backend answers without the fault, with the reason; an entry that no longer applies fails
+# documents this backend answers otherwise, with the reason; counted apart, and an entry that no longer applies fails
 KNOWN = {
     "clamp-reads-bounds-in-order": "a Let with an empty binder is empty at once; a fault of an operand read before the binder is lost",
     "duration-reads-van-before-tot": "the same",
+    "jutterswet-werfkeur": "a fold evaluates every member; a fault of a member that uchar does not reach, its threshold being met, stops the DMN",
 }
 
 
@@ -89,7 +90,9 @@ def on_edge(jobs):
         (t / "in.json").write_text(json.dumps([{"xml": x, "cases": [variables(c) for c in cs]} for x, cs in jobs]))
         engine = pathlib.Path(os.environ["EDGE_ENGINE"]) / "node_modules/@open-regels/edge-rule-engine/dist/index.js"
         subprocess.run(["node", t / "e.mjs", engine.as_uri(), t / "in.json", t / "out.json"], check=True)
-        return [[(r.get("value"), r.get("error"), r.get("ms", 0)) for r in rs] for rs in json.loads((t / "out.json").read_text())]
+        # the message quotes the expression, which names codes itself: only what follows it is the reason
+        reason = lambda e: e and e.rsplit(".result': ", 1)[-1]
+        return [[(r.get("value"), reason(r.get("error")), r.get("ms", 0)) for r in rs] for rs in json.loads((t / "out.json").read_text())]
 
 
 def variables(case):
@@ -123,6 +126,29 @@ def canonical(segs):
     return out
 
 
+def links(ir, case, manifest, result):
+    """per fact type of two roles the pairs of labels in the order of its roles: those of the input and those a creation lays"""
+    types, out = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}, collections.defaultdict(set)
+
+    def chain(t):
+        while t:
+            yield t.lower()
+            t = types[t.lower()].get("supertype")
+
+    for f in ir["model"].get("factTypes", []):
+        for i in range(2 if len(f["roles"]) == 2 else 0):
+            near, far = f["roles"][i], f["roles"][1 - i]
+            for o in case["input"]["instances"]:
+                if near["objectType"].lower() in chain(o["objectType"]):
+                    out[f["name"]] |= {(o["label"], x) if i == 0 else (x, o["label"]) for n in {far["name"], far.get("plural")} for x in o["roles"].get(n, [])}
+    for d, m in manifest.items():
+        for r in (result[d] or []) if "links" in m else []:
+            if l := m["links"][r["v"]]:
+                pair = r["of"], r.get("to", r.get("label"))
+                out[l["fact"]].add(pair if l["of"] == 0 else pair[::-1])
+    return out
+
+
 def compare(ir, case, manifest, result):
     """the expectations of a case that the result misses"""
     types = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}
@@ -133,6 +159,8 @@ def compare(ir, case, manifest, result):
         for r in result[d] or []:
             if "creation" in m:
                 facts |= {(r["r"], r["of"], c) for c in r["ch"] or []}
+                continue
+            if "factCreation" in m:
                 continue
             if "consistency" in m:
                 facts.add((r["rule"], r["id"], r["ch"]))
@@ -161,6 +189,23 @@ def compare(ir, case, manifest, result):
             return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
         return conv(r["w"])
 
+    laid = links(ir, case, manifest, result)
+
+    def filled(l, ref):
+        """what the links give a role of an object; the name of a role is matched with its plural"""
+        near = set()
+        t = inputs[l]["objectType"]
+        while t:
+            near.add(t.lower())
+            t = types[t.lower()].get("supertype")
+        name, fact = (ref["role"], ref.get("factType")) if isinstance(ref, dict) else (ref, None)
+        hits = [(f["name"], i) for f in ir["model"]["factTypes"] for i, r in enumerate(f["roles"]) if len(f["roles"]) == 2 and name.lower() in (r["name"].lower(), (r.get("plural") or "").lower())
+                and f["roles"][1 - i]["objectType"].lower() in near and fact in (None, f["name"])]
+        if len(hits) != 1:
+            raise Outside("a role that names " + str(len(hits)) + " relations")
+        (f, i), = hits
+        return sorted(p[i] for p in laid[f] if p[1 - i] == l)
+
     for e in case["expected"]:
         k = e["kind"]
         if k in ("attributeValue", "attributeEmpty"):
@@ -172,6 +217,10 @@ def compare(ir, case, manifest, result):
         elif k in ("characteristicPresent", "characteristicAbsent"):
             g, w = got(e["label"], e["characteristic"], True), k.endswith("Present")
             ok = bool(g) == w
+        elif k in ("roleTarget", "roleCount", "roleEmpty"):
+            g = filled(e["label"], e["role"])
+            w = {"roleTarget": e.get("target"), "roleCount": e.get("count"), "roleEmpty": 0}[k]
+            ok = g == [w] if k == "roleTarget" else len(g) == w
         elif k == "consistent":
             g, w, ok = facts, "consistent", not facts
         elif k == "inconsistent":
@@ -201,7 +250,7 @@ def main(args):
     args = [(low["dmn"], [c for _, c in cs]) for _, _, low, cs in jobs]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         operaton = list(pool.map(lambda a: on_operaton(*a), args))
-    failed = played = ncases = 0
+    failed = played = known = ncases = 0
     ms = collections.defaultdict(list)
     for (name, ir, low, cases), ops, eds in zip(jobs, operaton, on_edge(args)):
         problems = []
@@ -225,14 +274,17 @@ def main(args):
         except Outside as e:
             refused[f"runner: {e}"].append(name)
             continue
-        if name in KNOWN and "red" in zone.name:
-            problems = [] if problems else ["a stale entry in KNOWN"]
+        if name in KNOWN:
+            if problems:
+                known += 1
+                continue
+            problems = ["a stale entry in KNOWN"]
         if problems:
             failed += 1
             print("FAIL", name, *problems[:4], sep="\n     ")
         else:
             played += 1
-    print(f"{zone.name}: played {played} ({ncases} cases on both engines), failed {failed}, refused {sum(map(len, refused.values()))}; "
+    print(f"{zone.name}: played {played} ({ncases} cases on both engines), failed {failed}, known {known}, refused {sum(map(len, refused.values()))}; "
           + ", ".join(f"{k} {sorted(v)[len(v) // 2]:.1f} ms" for k, v in ms.items()) + " per case (median)")
     if show:
         kinds = collections.Counter()

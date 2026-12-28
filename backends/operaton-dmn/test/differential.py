@@ -6,8 +6,8 @@
     python3 differential.py [--cases <n>] [--seed <n>] [--control] <ir.json | dir> ...
 
 Per case the end states (RUNTIME-SEMANTICS ch. 5.12a) are compared: every object with its type, those a creation made
-included, every attribute and characteristic that holds, and every code of the channel. Where one stops on a fault the
-other must stop too, on the edge-rule-engine with the same EF code. Links are compared through what reads them only.
+included, every attribute and characteristic that holds, every link and every code of the channel. Where one stops on a
+fault the other must stop too, on the edge-rule-engine with the same EF code.
 A document that the backend refuses is counted. Parameters and the evaluation date come from the case files beside the
 document, varied. Needs the interpreter, built with dune (scripts/check-oracle.sh). `--control` alters one number of
 every case on the DMN side, which must show (a rule may write over it). Exits non-zero on any difference.
@@ -41,7 +41,7 @@ def same(a, b):
 
 class Generator:
     def __init__(self, ir, cases, rnd):
-        self.model, self.rnd, self.cases = ir["model"], rnd, cases
+        self.ir, self.model, self.rnd, self.cases = ir, ir["model"], rnd, cases
         self.types = {t["name"].lower(): t for t in self.model["objectTypes"]}
         made = {v["target"]["attribute"].lower() for r in ir["rules"].get("rules", []) for v in r["versions"] if v.get("kind") == "characteristic"}
         # the name of each version of a creation in the end state: a form with several numbers them
@@ -154,10 +154,14 @@ def reference(ir, case):
         text = r.stdout + r.stderr
         if case["input"]["instances"] and "EF-" not in text and "CODE" not in text:
             raise RuntimeError(text[-600:])
-        return None if text.strip() and "EF-" in text else ({}, {}, set()), text
-    objects, values, codes = {}, {}, set()
+        return None if text.strip() and "EF-" in text else ({}, {}, set(), set()), text
+    objects, values, codes, links = {}, {}, set(), set()
     for x in lines:
         kind, rest = x.split(" ", 1)
+        if kind == "link":
+            m = re.fullmatch(f'("(?:[^"\\\\]|\\\\.)*") "(?:[^"\\\\]|\\\\.)*" ({OBJECT}) "(?:[^"\\\\]|\\\\.)*" ({OBJECT})', rest)
+            links.add((json.loads(m[1]), m[2], m[3]))
+            continue
         m = re.match(f"({OBJECT}) (.*)$", rest)
         if kind == "object":
             objects[m[1]] = json.loads(m[2])
@@ -175,9 +179,9 @@ def reference(ir, case):
         elif kind == "channel":
             m = re.fullmatch(f'"(?:[^"\\\\]|\\\\.)*" ({OBJECT}) (\\S+)', rest)
             codes |= {(m[1], c) for c in m[2].split(",")}
-        elif kind != "link":
+        else:
             raise RuntimeError("a line that is not understood: " + x)
-    return (objects, values, codes), ""
+    return (objects, values, codes, links), ""
 
 
 def generated(gen, case, manifest, result):
@@ -192,7 +196,7 @@ def generated(gen, case, manifest, result):
     objects |= {r["label"]: r for r in made}
     rows, codes, values = {}, set(), {}
     for d, m in manifest.items():
-        if "creation" in m:
+        if "links" in m:
             continue
         for r in result[d] or []:
             for c in [r["ch"]] if "consistency" in m else r["ch"] or []:
@@ -223,7 +227,7 @@ def generated(gen, case, manifest, result):
                             v = [(x, y) for x, y, _ in v]
                     if v is not None and v != [] and not (char and v is False):
                         values[names[l], char, name.lower()] = v
-    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
+    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(f, names[x], names[y]) for f, ps in replay.links(gen.ir, case, manifest, result).items() for x, y in ps}, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
 
 
 def main():
@@ -268,9 +272,13 @@ def main():
                 n["made objects"] += sum(x.startswith("«") for x in state[0])
                 n["values"] += len(state[1])
                 n["codes"] += len(state[2])
+                n["links"] += len(state[3])
             for engine, (result, err, _) in zip(("operaton", "edge"), both):
                 if err is not None and LIMIT in err + (both[1][1] or "") and state is not None:
                     n["beyond a limit of FEEL, " + engine] += 1
+                    continue
+                if err is not None and state is not None and f.parent.name in replay.KNOWN:
+                    n["stopped by the DMN only, a known difference, " + engine] += 1
                     continue
                 if state is None:
                     want = set(re.findall(r"EF-\d+", text))
@@ -282,7 +290,7 @@ def main():
                     # the interpreter loses what the value of a creation deposits, where RUNTIME-SEMANTICS ch. 5.6 and the Clingo backend keep it
                     lost = deposits - mine[2] - state[2]
                     n["codes of a creation that the interpreter loses, " + engine] += len(lost)
-                    mine = (*mine[:2], mine[2] | deposits & state[2])
+                    mine = (*mine[:2], mine[2] | deposits & state[2], mine[3])
                     why = None if mine == state else "end states: " + "; ".join(f"{k}: uchar {x.get(k) if isinstance(x, dict) else k in x}, DMN {y.get(k) if isinstance(y, dict) else k in y}" for x, y in zip(state, mine)
                                                                for k in sorted(set(x) | set(y), key=str) if (x.get(k) != y.get(k) if isinstance(x, dict) else (k in x) != (k in y)))
                 if why:

@@ -232,11 +232,11 @@ totalled over the year. Amounts and articles are fictitious.
 The Java backend replaces the prototype. Where this section differs from
 §3 and §4, this section holds.
 
-| Zone | With cases | Played | Failed | Refused by code |
-|---|---|---|---|---|
-| `corpus/golden` | 451 | 273 (784 cases) | 0 | 178 |
-| `toka/cases` | 29 | 26 | 0 | 3 |
-| `corpus/red` | 80 | 25, of which 2 known deviations | 0 | 55 |
+| Zone | With cases | Played | Failed | Known deviation | Refused |
+|---|---|---|---|---|---|
+| `corpus/golden` | 451 | 291 (832 cases) | 0 | 1 | 159 |
+| `toka/cases` | 29 | 26 | 0 | 0 | 3 |
+| `corpus/red` | 80 | 30 | 0 | 2 | 48 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -251,8 +251,10 @@ The red cases check that the evaluation stops with the right fault.
   therefore lowered to nested `if`s, in the order of RS ch. 5.10. A quantifier
   fold still reads all its members, so it can stop on a fault that uchar would
   not reach.
-- **Two known deviations** (`corpus/red`): a `Let` with an empty binder is empty
-  at once, so a fault of an operand read before the binder is lost.
+- **Three known deviations.** `corpus/red`, twice: a `Let` with an empty binder
+  is empty at once, so a fault of an operand read before the binder is lost.
+  `jutterswet-werfkeur`: a quantifier fold whose threshold is met reads on, and
+  stops on the missing evaluation date of a later member.
 - **Speed** (corrects §3.3): keyed contexts and a smaller result take the example
   for 400 persons from 77 s to 0.8 s on Operaton (edge 0.5 s). Single runs.
 - **Digits**: a sum of fractions takes a common denominator and a fraction is
@@ -336,8 +338,7 @@ The red cases check that the evaluation stops with the right fault.
 - **Compared with the reference interpreter on random cases**
   (`test/differential.py`): the end states of 10920 cases over the 273 goldens
   that play, 68731 values and 1355 channel codes, 0 different on both engines.
-  Links are compared only through what reads them; documents with a reciprocal
-  fact type are left out. The ten allocation rules of ALEF, compared the same way
+  Documents with a reciprocal fact type are left out. The ten allocation rules of ALEF, compared the same way
   in 4000 situations, confirm the column "uchar" of the table above.
 - **A difference inside uchar**: a value that a creation assigns with a division
   by zero deposits EF-005 (RS ch. 5.6). The Clingo backend does so and the Drools
@@ -345,4 +346,26 @@ The red cases check that the evaluation stops with the right fault.
   once, at the creation, and its channel is empty at the end. No golden has the
   form. This backend deposits.
 
-Next: creation of facts, uniqueness, then a gate of its own.
+- **Creation of facts** (RS ch. 5.5). One decision per creation gives the links
+  it lays, with the rule and statute; the decision of the fact type adds them to
+  those of the input. A second filler of a to-one role stops the evaluation
+  (EF-017), also where no rule reads the relation. Refused: a relation in which
+  another rule makes the one object of a to-one role, because the order of the
+  two would count.
+- **Uniqueness** (RS ch. 5.9), with a scope, a union of sources, keys of more
+  parts and a key over time. Refused: a key that is a number without declared
+  decimals. 400 ships with their links, made cargo and three uniqueness rules
+  take 0.9 s on Operaton and 0.3 s on the edge-rule-engine (single runs).
+- **Compared again with the reference interpreter**, now with every link:
+  6512 random cases over 296 documents (goldens, TOKA, own tests), 42473 values,
+  3596 links, 904 channel codes, 0 different on both engines; in 8 cases the DMN
+  stopped on the known deviation above. The scripts read only the reason
+  of an error since then; before, a code that the quoted expression itself names
+  could count as the reason.
+- **Uniqueness compared with ALEF's own Java** (`UniciteitObjectCreatie`, a test
+  model of ALEF, without edits): its own test case and 1001 other situations. In
+  33 of them ALEF 14.10.1 reports two items without a name as the same name;
+  uchar never does (an empty key does not collide). Otherwise 0 different.
+
+Next: a gate of its own; the largest refusals are other expression forms
+(DMN-018, 33 goldens) and `inferFromEmpty: false` (DMN-001, 18).

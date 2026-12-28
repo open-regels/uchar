@@ -51,9 +51,17 @@ class OperatonDmnTest {
     }
 
     @Test
+    void aCreationOfFactsIsPartOfTheOutcomeAndNamesItsRelation() throws Exception {
+        OperatonDmn made = lower(Files.readString(Path.of("test/golden/links-and-unique-keys/ir.json")));
+        Set<String> facts = new HashSet<>();
+        made.manifest().forEach(d -> { if (d.has("factCreation")) d.get("links").forEach(l -> facts.add(l.get("fact").asText())); });
+        assertEquals(Set.of("zoneschip", "zonelading"), facts);
+    }
+
+    @Test
     void whatIsNotLoweredIsRefusedWithItsCode() throws Exception {
         String ir = example();
-        assertEquals(DmnCode.FACT_CREATION, refusal(ir.replaceFirst("\"factCreations\"\\s*:\\s*\\[\\s*]", "\"factCreations\": [{\"name\": \"x\"}]")));
+        assertEquals(DmnCode.INFER_FROM_EMPTY, refusal(ir.replaceFirst("\\{", "{\"inferFromEmpty\": false, ")));
         assertEquals(DmnCode.UNKNOWN_NAME, refusal(ir.replace("\"attribute\": \"toetsingsinkomen\"", "\"attribute\": \"inkomen\"")));
         assertEquals(DmnCode.DOCUMENT, refusal(ir.replace("uchar-ir-v1", "uchar-ir-v0")));
     }

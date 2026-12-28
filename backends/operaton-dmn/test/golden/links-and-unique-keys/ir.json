@@ -1,0 +1,631 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Zone",
+        "plural": "Zones",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "kuubtal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "gekeurde tal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": [
+          {
+            "node": "Characteristic",
+            "name": "open",
+            "kind": "adjectival"
+          }
+        ]
+      },
+      {
+        "node": "ObjectType",
+        "name": "Steiger",
+        "plural": "Steigers",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "rij",
+            "datatype": {
+              "node": "Text"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "steigernummer",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      },
+      {
+        "node": "ObjectType",
+        "name": "Schip",
+        "plural": "Schepen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "nummer",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "reeks",
+            "datatype": {
+              "node": "Text"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "boegnummer",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            },
+            "timeline": {
+              "node": "TimelineFacet",
+              "granularity": "day",
+              "count": 1
+            }
+          }
+        ],
+        "characteristics": [
+          {
+            "node": "Characteristic",
+            "name": "gekeurd",
+            "kind": "adjectival"
+          }
+        ]
+      },
+      {
+        "node": "ObjectType",
+        "name": "Lading",
+        "plural": "Ladingen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "gewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "zegel",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [
+      {
+        "node": "FactType",
+        "name": "steigerligging",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "zone",
+            "objectType": "Zone",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "steiger",
+            "objectType": "Steiger",
+            "plural": "steigers",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "aanleg",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "aanlegplaats",
+            "objectType": "Steiger",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "ligschip",
+            "objectType": "Schip",
+            "plural": "ligschepen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "belading",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "geladen schip",
+            "objectType": "Schip",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "lading",
+            "objectType": "Lading",
+            "plural": "ladingen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "zoneschip",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "omliggende zone",
+            "objectType": "Zone",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "zonevaartuig",
+            "objectType": "Schip",
+            "plural": "zonevaartuigen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "zonelading",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "laadzone",
+            "objectType": "Zone",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "zonevracht",
+            "objectType": "Lading",
+            "plural": "zonevrachten",
+            "many": true
+          }
+        ]
+      }
+    ],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "tel de vracht",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "kuubtal",
+              "subjectType": "Zone",
+              "source": {
+                "snippet": "Het kuubtal van een Zone"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "sum",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "gewicht",
+                  "subjectType": "Lading",
+                  "source": {
+                    "snippet": "het gewicht van alle zonevrachten van de Zone"
+                  }
+                }
+              ],
+              "elementType": "Lading",
+              "emptyFallback": {
+                "node": "Literal",
+                "value": {
+                  "number": "0"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "0"
+                }
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "zonelading",
+                "role": "zonevracht"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "de som van het gewicht van alle zonevrachten van de Zone of 0 als die er niet zijn"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "tel de schepen",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "gekeurde tal",
+              "subjectType": "Zone",
+              "source": {
+                "snippet": "Het gekeurde tal van een Zone"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "count",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "zonevaartuigen",
+                  "subjectType": "Zone",
+                  "source": {
+                    "snippet": "zonevaartuigen van de Zone"
+                  }
+                }
+              ],
+              "elementType": "Schip",
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "zoneschip",
+                "role": "zonevaartuig"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "nonNegative"
+              },
+              "source": {
+                "snippet": "het aantal zonevaartuigen van de Zone"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [
+      {
+        "node": "ObjectCreation",
+        "name": "laad een schip",
+        "versions": [
+          {
+            "createdType": "Lading",
+            "subject": "Schip",
+            "assignments": [
+              {
+                "node": "MemberAssignment",
+                "member": "gewicht",
+                "value": {
+                  "node": "AttributeReference",
+                  "attribute": "nummer",
+                  "subjectType": "Schip",
+                  "source": {
+                    "snippet": "zijn nummer"
+                  }
+                },
+                "characteristic": false
+              },
+              {
+                "node": "MemberAssignment",
+                "member": "zegel",
+                "value": {
+                  "node": "Binary",
+                  "op": "minus",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "nummer",
+                    "subjectType": "Schip",
+                    "source": {
+                      "snippet": "zijn nummer"
+                    }
+                  },
+                  "right": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "1"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    },
+                    "source": {
+                      "snippet": "1"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn nummer min 1"
+                  }
+                },
+                "characteristic": false
+              }
+            ],
+            "condition": {
+              "node": "CharacteristicCheck",
+              "characteristic": "gekeurd",
+              "negated": false,
+              "source": {
+                "snippet": "hij gekeurd is"
+              }
+            },
+            "validity": {
+              "node": "Validity"
+            },
+            "connectingRole": {
+              "node": "RoleBinding",
+              "factType": "belading",
+              "role": "lading"
+            }
+          }
+        ]
+      }
+    ],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [
+      {
+        "node": "Uniqueness",
+        "name": "zegel uniek per schip",
+        "versions": [
+          {
+            "sources": [
+              {
+                "node": "Source",
+                "objectType": "Lading",
+                "keys": [
+                  "zegel"
+                ]
+              }
+            ],
+            "scope": {
+              "node": "RoleBinding",
+              "factType": "belading",
+              "role": "geladen schip"
+            },
+            "validity": {
+              "node": "Validity"
+            },
+            "source": {
+              "snippet": "De zegels van alle Ladingen van het geladen schip moeten uniek zijn"
+            }
+          }
+        ]
+      },
+      {
+        "node": "Uniqueness",
+        "name": "boegnummer uniek",
+        "versions": [
+          {
+            "sources": [
+              {
+                "node": "Source",
+                "objectType": "Schip",
+                "keys": [
+                  "boegnummer"
+                ]
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            },
+            "source": {
+              "snippet": "De boegnummers van alle Schepen moeten uniek zijn"
+            }
+          }
+        ]
+      },
+      {
+        "node": "Uniqueness",
+        "name": "steiger uniek",
+        "versions": [
+          {
+            "sources": [
+              {
+                "node": "Source",
+                "objectType": "Steiger",
+                "keys": [
+                  "rij",
+                  "steigernummer"
+                ]
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            },
+            "source": {
+              "snippet": "De concatenatie van de rij en het steigernummer van alle Steigers moeten uniek zijn"
+            }
+          }
+        ]
+      }
+    ],
+    "factCreations": [
+      {
+        "node": "FactCreation",
+        "name": "gekeurde schepen in de zone",
+        "versions": [
+          {
+            "factType": "zoneschip",
+            "anchorRole": "omliggende zone",
+            "targetRole": "zonevaartuig",
+            "anchor": "Zone",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "steigerligging",
+                "role": "steiger"
+              },
+              {
+                "node": "RoleBinding",
+                "factType": "aanleg",
+                "role": "ligschip"
+              }
+            ],
+            "validity": {
+              "node": "Validity",
+              "from": "2025-01-01",
+              "to": "2025-12-31"
+            }
+          },
+          {
+            "factType": "zoneschip",
+            "anchorRole": "omliggende zone",
+            "targetRole": "zonevaartuig",
+            "anchor": "Zone",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "steigerligging",
+                "role": "steiger"
+              },
+              {
+                "node": "RoleBinding",
+                "factType": "aanleg",
+                "role": "ligschip"
+              }
+            ],
+            "condition": {
+              "node": "CharacteristicCheck",
+              "characteristic": "gekeurd",
+              "negated": false,
+              "host": "Schip",
+              "source": {
+                "snippet": "het ligschip gekeurd is"
+              }
+            },
+            "validity": {
+              "node": "Validity",
+              "from": "2026-01-01"
+            }
+          }
+        ]
+      },
+      {
+        "node": "FactCreation",
+        "name": "vracht in een open zone",
+        "versions": [
+          {
+            "factType": "zonelading",
+            "anchorRole": "laadzone",
+            "targetRole": "zonevracht",
+            "anchor": "Zone",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "zoneschip",
+                "role": "zonevaartuig"
+              },
+              {
+                "node": "RoleBinding",
+                "factType": "belading",
+                "role": "lading"
+              }
+            ],
+            "condition": {
+              "node": "CharacteristicCheck",
+              "characteristic": "open",
+              "negated": false,
+              "source": {
+                "snippet": "de Zone open is"
+              }
+            },
+            "validity": {
+              "node": "Validity"
+            }
+          }
+        ]
+      }
+    ],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": []
+}

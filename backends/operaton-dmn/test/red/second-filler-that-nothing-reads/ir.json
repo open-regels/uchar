@@ -1,0 +1,297 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Zone",
+        "plural": "Zones",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "kuubtal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "gekeurde tal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": [
+          {
+            "node": "Characteristic",
+            "name": "open",
+            "kind": "adjectival"
+          }
+        ]
+      },
+      {
+        "node": "ObjectType",
+        "name": "Steiger",
+        "plural": "Steigers",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "rij",
+            "datatype": {
+              "node": "Text"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "steigernummer",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      },
+      {
+        "node": "ObjectType",
+        "name": "Schip",
+        "plural": "Schepen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "nummer",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "reeks",
+            "datatype": {
+              "node": "Text"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "boegnummer",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            },
+            "timeline": {
+              "node": "TimelineFacet",
+              "granularity": "day",
+              "count": 1
+            }
+          }
+        ],
+        "characteristics": [
+          {
+            "node": "Characteristic",
+            "name": "gekeurd",
+            "kind": "adjectival"
+          }
+        ]
+      },
+      {
+        "node": "ObjectType",
+        "name": "Lading",
+        "plural": "Ladingen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "gewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "zegel",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [
+      {
+        "node": "FactType",
+        "name": "steigerligging",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "zone",
+            "objectType": "Zone",
+            "many": true,
+            "plural": "zones"
+          },
+          {
+            "node": "Role",
+            "name": "steiger",
+            "objectType": "Steiger",
+            "plural": "steigers",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "aanleg",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "aanlegplaats",
+            "objectType": "Steiger",
+            "many": true,
+            "plural": "aanlegplaatss"
+          },
+          {
+            "node": "Role",
+            "name": "ligschip",
+            "objectType": "Schip",
+            "plural": "ligschepen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "belading",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "geladen schip",
+            "objectType": "Schip",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "lading",
+            "objectType": "Lading",
+            "plural": "ladingen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "zoneschip",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "omliggende zone",
+            "objectType": "Zone",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "zonevaartuig",
+            "objectType": "Schip",
+            "plural": "zonevaartuigen",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "zonelading",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "laadzone",
+            "objectType": "Zone",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "zonevracht",
+            "objectType": "Lading",
+            "plural": "zonevrachten",
+            "many": true
+          }
+        ]
+      }
+    ],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [
+      {
+        "node": "FactCreation",
+        "name": "gekeurde schepen in de zone",
+        "versions": [
+          {
+            "factType": "zoneschip",
+            "anchorRole": "omliggende zone",
+            "targetRole": "zonevaartuig",
+            "anchor": "Zone",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "steigerligging",
+                "role": "steiger"
+              },
+              {
+                "node": "RoleBinding",
+                "factType": "aanleg",
+                "role": "ligschip"
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            }
+          }
+        ]
+      }
+    ],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": [
+    {
+      "node": "Diagnostic",
+      "severity": "warning",
+      "message": "consistentieregel wordt nog niet (volledig) naar IR/DRL omgezet (regel 'steiger uniek')",
+      "line": 80
+    }
+  ]
+}

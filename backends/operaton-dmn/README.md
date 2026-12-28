@@ -17,7 +17,9 @@ backend does not lower raises a `Refusal` with a code of `DmnCode` and gives no 
 - **Output**: the decision `outcome`, with one list of rows per derived member. A row has the object (`id`), the value
   (`w`, a number as text; `t`, the periods of a value over time), the rule that decided (`r`) and its statute
   annotations (`s`; per period in `why`). A creation gives the objects it made, each in the form of an object of the
-  input with its own `label`, the object it was made for (`of`) and the rule (`r`, `s`).
+  input with its own `label`, the object it was made for (`of`) and the rule (`r`, `s`). A creation of facts gives the
+  links it laid: the relation (`f`), the two objects (`of`, `to`) and the rule. A broken consistency or uniqueness rule
+  gives the rule, the object and the code (`rule`, `id`, `ch`).
 - **Errors**: a fault of RUNTIME-SEMANTICS ch. 5.7b, a defect of the input and a number beyond the 34 digits of FEEL
   (`DMN-LIMIT`) stop the evaluation, by `assert`. The edge-rule-engine reports the code; Operaton's REST answer says
   only that the evaluation failed.

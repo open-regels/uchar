@@ -1,0 +1,86 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "L1",
+        "objectType": "Lading",
+        "attributes": {
+          "zegel": {
+            "number": "4"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "L2",
+        "objectType": "Lading",
+        "attributes": {
+          "zegel": {
+            "number": "4"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T1",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T2",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T3",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "1"
+          },
+          "steigernummer": {
+            "number": "12"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T4",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "11"
+          },
+          "steigernummer": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "consistent"
+    }
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2025-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "Z1",
+        "objectType": "Zone",
+        "attributes": {},
+        "roles": {},
+        "characteristics": [
+          "open"
+        ]
+      },
+      {
+        "label": "Z2",
+        "objectType": "Zone",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T1",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "1"
+          },
+          "steigernummer": {
+            "number": "12"
+          }
+        },
+        "roles": {
+          "zone": [
+            "Z1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T2",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "11"
+          },
+          "steigernummer": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "zone": [
+            "Z1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T3",
+        "objectType": "Steiger",
+        "attributes": {
+          "rij": {
+            "text": "1"
+          },
+          "steigernummer": {
+            "number": "12.00"
+          }
+        },
+        "roles": {
+          "zone": [
+            "Z2"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K1",
+        "objectType": "Schip",
+        "attributes": {
+          "nummer": {
+            "number": "5"
+          },
+          "boegnummer": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2025-01-01",
+                "value": {
+                  "number": "7"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {
+          "aanlegplaats": [
+            "T1"
+          ]
+        },
+        "characteristics": [
+          "gekeurd"
+        ]
+      },
+      {
+        "label": "K2",
+        "objectType": "Schip",
+        "attributes": {
+          "nummer": {
+            "number": "9"
+          },
+          "boegnummer": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2025-01-01",
+                "value": {
+                  "number": "8"
+                }
+              },
+              {
+                "from": "2026-01-01",
+                "to": "2027-01-01",
+                "value": {
+                  "number": "8"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {
+          "aanlegplaats": [
+            "T1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K3",
+        "objectType": "Schip",
+        "attributes": {
+          "nummer": {
+            "number": "11"
+          },
+          "boegnummer": {
+            "timeline": [
+              {
+                "from": "2026-01-01",
+                "to": "2027-01-01",
+                "value": {
+                  "number": "7"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {
+          "aanlegplaats": [
+            "T2"
+          ]
+        },
+        "characteristics": [
+          "gekeurd"
+        ]
+      },
+      {
+        "label": "K4",
+        "objectType": "Schip",
+        "attributes": {
+          "nummer": {
+            "number": "20"
+          }
+        },
+        "roles": {
+          "aanlegplaats": [
+            "T3"
+          ]
+        },
+        "characteristics": [
+          "gekeurd"
+        ]
+      },
+      {
+        "label": "L1",
+        "objectType": "Lading",
+        "attributes": {
+          "gewicht": {
+            "number": "100"
+          },
+          "zegel": {
+            "number": "4"
+          }
+        },
+        "roles": {
+          "geladen schip": [
+            "K1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "L3",
+        "objectType": "Lading",
+        "attributes": {
+          "gewicht": {
+            "number": "1000"
+          },
+          "zegel": {
+            "number": "4"
+          }
+        },
+        "roles": {
+          "geladen schip": [
+            "K3"
+          ]
+        },
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "Z1",
+      "attribute": "gekeurde tal",
+      "value": {
+        "number": "3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "Z1",
+      "attribute": "kuubtal",
+      "value": {
+        "number": "1116"
+      }
+    },
+    {
+      "kind": "roleTarget",
+      "label": "K2",
+      "role": "omliggende zone",
+      "target": "Z1"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "boegnummer uniek",
+      "label": "K1",
+      "code": "EF-026"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "boegnummer uniek",
+      "label": "K3",
+      "code": "EF-026"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "zegel uniek per schip",
+      "label": "L1",
+      "code": "EF-026"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "Z2",
+      "attribute": "kuubtal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "steiger uniek",
+      "label": "T1",
+      "code": "EF-026"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "steiger uniek",
+      "label": "T3",
+      "code": "EF-026"
+    }
+  ]
+}

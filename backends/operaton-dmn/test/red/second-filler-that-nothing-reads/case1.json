@@ -1,0 +1,64 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "Z1",
+        "objectType": "Zone",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "Z2",
+        "objectType": "Zone",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T1",
+        "objectType": "Steiger",
+        "attributes": {},
+        "roles": {
+          "zone": [
+            "Z1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T2",
+        "objectType": "Steiger",
+        "attributes": {},
+        "roles": {
+          "zone": [
+            "Z2"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K1",
+        "objectType": "Schip",
+        "attributes": {},
+        "roles": {
+          "aanlegplaats": [
+            "T1",
+            "T2"
+          ]
+        },
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expectedFault": {
+    "code": "EF-017",
+    "params": {
+      "role": "omliggende zone",
+      "label": "K1"
+    }
+  }
+}

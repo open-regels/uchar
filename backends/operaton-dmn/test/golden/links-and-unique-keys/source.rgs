@@ -1,0 +1,80 @@
+Objecttype de Zone (mv: Zones)
+    het kuubtal Numeriek (geheel getal);
+    het gekeurde tal Numeriek (geheel getal);
+    is open kenmerk (bijvoeglijk);
+
+Objecttype de Steiger (mv: Steigers)
+    de rij Tekst;
+    het steigernummer Numeriek (getal met 2 decimalen);
+
+Objecttype het Schip (mv: Schepen)
+    het nummer Numeriek (geheel getal);
+    de reeks Tekst;
+    het boegnummer Numeriek (geheel getal) voor elke dag;
+    is gekeurd kenmerk (bijvoeglijk);
+
+Objecttype de Lading (mv: Ladingen)
+    het gewicht Numeriek (geheel getal);
+    het zegel Numeriek (geheel getal);
+
+Feittype steigerligging
+    de zone Zone
+    de steiger (mv: steigers) Steiger
+Eén zone telt meerdere steigers
+
+Feittype aanleg
+    de aanlegplaats Steiger
+    het ligschip (mv: ligschepen) Schip
+Eén aanlegplaats telt meerdere ligschepen
+
+Feittype belading
+    het geladen schip Schip
+    de lading (mv: ladingen) Lading
+Eén geladen schip telt meerdere ladingen
+
+Feittype zoneschip
+    de omliggende zone Zone
+    het zonevaartuig (mv: zonevaartuigen) Schip
+Eén omliggende zone telt meerdere zonevaartuigen
+
+Feittype zonelading
+    de laadzone Zone
+    de zonevracht (mv: zonevrachten) Lading
+Eén laadzone telt meerdere zonevrachten
+
+Regel laad een schip
+    geldig altijd
+        Een Schip heeft een lading met gewicht gelijk aan zijn nummer en zegel gelijk aan (zijn nummer min 1)
+        indien hij gekeurd is.
+
+Regel gekeurde schepen in de zone
+    geldig vanaf 01-01-2025 t/m 31-12-2025
+        Een zonevaartuig van een Zone is een ligschip van de steiger van de Zone.
+    geldig vanaf 01-01-2026
+        Een zonevaartuig van een Zone is een ligschip van de steiger van de Zone
+        indien het ligschip gekeurd is.
+
+Regel vracht in een open zone
+    geldig altijd
+        Een zonevracht van een Zone is een lading van het zonevaartuig van de Zone
+        indien de Zone open is.
+
+Regel tel de vracht
+    geldig altijd
+        Het kuubtal van een Zone moet berekend worden als de som van het gewicht van alle zonevrachten van de Zone of 0 als die er niet zijn.
+
+Regel tel de schepen
+    geldig altijd
+        Het gekeurde tal van een Zone moet berekend worden als het aantal zonevaartuigen van de Zone.
+
+Regel zegel uniek per schip
+    geldig altijd
+        De zegels van alle Ladingen van het geladen schip moeten uniek zijn.
+
+Regel boegnummer uniek
+    geldig altijd
+        De boegnummers van alle Schepen moeten uniek zijn.
+
+Regel steiger uniek
+    geldig altijd
+        De concatenatie van de rij en het steigernummer van alle Steigers moeten uniek zijn.

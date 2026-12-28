@@ -8,12 +8,14 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /** The lowering of a document: one decision per derived member, fact type, creation, allocation and consistency rule. */
@@ -47,8 +49,7 @@ final class Lowering extends Expressions {
         rules = document.path("rules");
         if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
         creations();
-        without("uniquenesses", DmnCode.UNIQUENESS);
-        without("factCreations", DmnCode.FACT_CREATION);
+        factCreations();
         // a start point is read by the members on its timeline only
         if (!rules.path("startPointDeterminations").isEmpty() && document.path("model").findValue("timelineName") != null) throw DmnCode.START_POINT.refuse(null);
         for (JsonNode g : rules.path("ruleGroups")) if (g.path("recursive").asBoolean()) throw DmnCode.RECURSIVE_GROUP.refuse(g.path("name").asText());
@@ -112,6 +113,26 @@ final class Lowering extends Expressions {
         }
     }
 
+    private void factCreations() {
+        JsonNode forms = rules.path("factCreations");
+        for (int i = 0; i < forms.size(); i++) {
+            known(forms.get(i), "name", "versions", "statuteAnnotations");
+            int index = 0;
+            for (JsonNode v : forms.get(i).get("versions")) {
+                known(v, "factType", "anchorRole", "targetRole", "anchor", "path", "condition", "validity");
+                JsonNode fact = model.fact(v.get("factType").asText()), roles = fact.get("roles");
+                if (fact.path("reciprocal").asBoolean() || roles.size() != 2) throw DmnCode.RECIPROCAL_FACT_TYPE.refuse(Model.name(fact));
+                int role = Model.same(Model.name(roles.get(0)), v.get("anchorRole").asText()) ? 0 : 1;
+                if (!Model.same(Model.name(roles.get(role)), v.get("anchorRole").asText()) || !Model.same(Model.name(roles.get(1 - role)), v.get("targetRole").asText()))
+                    throw DmnCode.UNKNOWN_NAME.refuse("roles " + v.get("anchorRole").asText() + " and " + v.get("targetRole").asText());
+                // an object is made only where the place is free, so there the order of the two creations would count
+                for (Making m : makings)
+                    if (m.fact() == fact && !roles.get(m.createdRole()).path("many").asBoolean()) throw DmnCode.FACT_CREATION.refuse("in a relation to one made object, " + Model.name(fact));
+                linkings.add(new Linking(i, index++, v, model.type(v.get("anchor").asText()), fact, role));
+            }
+        }
+    }
+
     private boolean fills(String type, JsonNode fact, int role) { return model.chain(type).contains(model.type(fact.get("roles").get(role).get("objectType").asText())); }
 
     private void share(int allocation, JsonNode version, String type, String attribute, String side) {
@@ -119,11 +140,6 @@ final class Lowering extends Expressions {
         Share s = new Share("allocation " + allocation, model.type(version.get(type).asText()), side);
         if (!w.shares.contains(s)) w.shares.add(s);
         w.forms.add(rules.get("allocations").get(allocation));
-    }
-
-    private void without(String section, DmnCode code) {
-        JsonNode s = rules.path(section);
-        if (!s.isEmpty()) throw code.refuse(s.get(0).path("name").asText());
     }
 
     private static boolean bounded(JsonNode validity) { return validity.has("from") || validity.has("to"); }
@@ -147,8 +163,18 @@ final class Lowering extends Expressions {
                 reads.add("creation " + m.form());
                 rows.add("(for " + o + " in " + id("creation " + m.form()) + "[item.v = " + m.index() + "] return " + (m.createdRole() == 0 ? "{p: " + o + ".label, q: " + o + ".of}" : "{p: " + o + ".of, q: " + o + ".label}") + ")");
             }
+        List<String> checks = new ArrayList<>();
+        for (Linking l : linkings)
+            if (l.fact() == fact) {
+                String o = var("o"), d = "links " + l.form();
+                reads.add(d);
+                rows.add("(for " + o + " in " + id(d) + "[item.v = " + l.index() + "] return " + (l.anchorRole() == 0 ? "{p: " + o + ".of, q: " + o + ".to}" : "{p: " + o + ".to, q: " + o + ".of}") + ")");
+                if (checks.isEmpty())
+                    for (int i = 0; i < 2; i++) // a second filler of a to-one role (ch. 5.5)
+                        if (!fact.get("roles").get(i).path("many").asBoolean()) checks.add("if count(distinct values(r1." + (i == 0 ? "q" : "p") + ")) < count(r1) then assert(null, false, " + lit("EF-017 " + Model.name(fact.get("roles").get(i))) + ") else ");
+            }
         String side = "context(for l1 in distinct values(r1.%1$s) return {key: l1, value: r1[item.%1$s = l1].%2$s})";
-        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return {p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
+        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return " + String.join("", checks) + "{p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
     }
 
     /** the links {p, q} of the input, written on either side */
@@ -486,6 +512,88 @@ final class Lowering extends Expressions {
                 + ", f_starts(" + q + ")) return {from: " + g + ".a, to: " + g + ".b, value: {" + field(decl.get("datatype")) + ": " + g + ".w}})[1]}";
     }
 
+    // ---- creations of facts (ch. 5.5) and uniqueness (ch. 5.9)
+    /** the links a creation lays, from an anchor to what its path reaches */
+    private String linksDecision(int form) {
+        List<String> rows = new ArrayList<>();
+        JsonNode f = rules.get("factCreations").get(form);
+        for (Linking l : linkings) {
+            if (l.form() != form) continue;
+            JsonNode v = l.version(), c = v.get("condition");
+            String a = var("a"), t = var("t"), reach = a;
+            for (JsonNode step : v.get("path"))
+                if (reach.equals(a)) reach = roleLinks(step, a);
+                else {
+                    String x = var("x");
+                    reach = "flatten(for " + x + " in " + reach + " return " + roleLinks(step, x) + ")";
+                }
+            // the host of a check says which of the two objects the condition is about (WF-109)
+            boolean target = c != null && node(c).equals("CharacteristicCheck") && c.has("host") && !c.has("navigation") && !c.has("wholePeriod")
+                    && model.chain(l.target()).contains(model.type(c.get("host").asText()));
+            String anchored = c == null || target ? "true" : gate(c, Env.of(a, l.anchor(), null)), kept = target ? gate(c, Env.of(t, model.type(l.target()), null)) : "true";
+            rows.add("flatten(for " + a + " in " + population(l.anchor()) + ".label return if " + within(v.path("validity"), anchored, "false") + " then (for " + t + " in distinct values(" + reach + ") return if " + kept
+                    + " then {of: " + a + ", to: " + t + ", f: " + lit(Model.name(l.fact())) + ", v: " + l.index() + ", r: " + lit(Model.name(f)) + ", s: " + list(texts(f.path("statuteAnnotations"))) + "} else null)[item != null] else [])");
+        }
+        return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
+    }
+
+    /** a deposit for every object with a key that occurs more than once */
+    private String uniquenessDecision(JsonNode form) {
+        List<String> rows = new ArrayList<>();
+        for (JsonNode v : form.get("versions")) {
+            known(v, "sources", "scope", "validity");
+            List<String> sources = new ArrayList<>();
+            List<TreeMap<Units.Atom, Integer>> units = new ArrayList<>();
+            for (JsonNode source : v.get("sources")) {
+                known(source, "objectType", "keys");
+                String s = var("s"), type = model.type(source.get("objectType").asText());
+                List<Attr> keys = new ArrayList<>();
+                for (String k : texts(source.get("keys"))) {
+                    Model.Key key = model.key(type, k, false);
+                    keys.add(new Attr(s, key, model.member(key)));
+                }
+                String tuples = "[" + (v.has("scope") ? s + "o" : "\"\"");
+                for (int i = 0; i < keys.size(); i++) tuples += " + string(string length(" + s + "k" + i + ")) + \":\" + " + s + "k" + i;
+                tuples += "]";
+                for (int i = keys.size() - 1; i >= 0; i--) { // in the order of the keys: a key after an empty one is not read
+                    Attr k = keys.get(i);
+                    if (units.size() < i + 1 && sources.isEmpty()) units.addAll(Collections.nCopies(i + 1 - units.size(), null));
+                    TreeMap<Units.Atom, Integer> unit = Units.of(k.decl().get("datatype"));
+                    if (units.get(i) != null && !units.get(i).equals(unit)) throw DmnCode.INCOMPATIBLE_UNITS.refuse("in the keys of " + Model.name(form));
+                    units.set(i, unit);
+                    tuples = "flatten(for " + s + "k" + i + " in " + carried(k) + "[item != null] return " + tuples + ")";
+                }
+                if (keys.stream().filter(k -> k.decl().has("timeline")).count() > 1) tuples = "assert([], false, \"EF-024 more than one time-dependent key\")";
+                tuples = "distinct values(" + tuples + ")";
+                if (v.has("scope")) tuples = "flatten(for " + s + "p in [" + roleLinks(v.get("scope"), s) + "] return for " + s + "o in [if count(" + s + "p) = 0 then \"\" else string(string length(" + s + "p[1])) + \":\" + " + s + "p[1]] return for "
+                        + s + "t in " + tuples + " return if count(" + s + "p) = 0 then null else " + s + "t)[item != null]";
+                sources.add("flatten(for " + s + " in " + population(type) + ".label return for " + s + "u in " + tuples + " return {id: " + s + ", k: " + s + "u})");
+            }
+            String r = var("r"), l = var("l");
+            rows.add(within(v.path("validity"), "flatten(for " + r + " in [" + (sources.size() == 1 ? sources.get(0) : "concatenate(" + String.join(", ", sources) + ")") + "] return for " + l + " in distinct values((for " + r + "x in " + r
+                    + " return if count(" + r + ".k[item = " + r + "x.k]) > 1 then " + r + "x.id else null)[item != null]) return {rule: " + lit(Model.name(form)) + ", id: " + l + ", ch: \"EF-026\"})", "[]"));
+        }
+        return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
+    }
+
+    /** the values a key has, each as a text that equal values share; one with a timeline has every value it ever carries */
+    private String carried(Attr k) {
+        JsonNode dt = k.decl().get("datatype");
+        Val.Rep rep = rep(dt);
+        if (rep == RAT) throw DmnCode.UNIQUENESS.refuse("over a number without declared decimals, " + k.key().name());
+        String values = !k.decl().has("timeline") ? "[" + member(k.label(), k.key().type(), k.key().name()).code() + "]" : null;
+        if (values == null) {
+            String segments = derived.contains(k.key()) ? timeline(k)
+                    : "f_tl(f_in(" + k.label() + ", " + lit(k.key().name()) + "), " + lit(field(dt)) + ", " + lit("EF-020 " + k.key().name()) + ")";
+            values = "(for g1 in " + segments + " return " + raw("g1.w", rep) + ")";
+        }
+        return switch (rep) {
+            case DEC -> "(for w1 in " + values + " return f_rout(f_r(w1)))";
+            case BOOL -> "(for w1 in " + values + " return if w1 = null then null else string(w1))";
+            default -> node(dt).equals("Enumeration") ? "(for w1 in " + values + " return if w1 = null then null else lower case(w1))" : values;
+        };
+    }
+
     private String consistencyDecision(JsonNode form) {
         List<String> rows = new ArrayList<>();
         for (JsonNode v : form.get("versions")) {
@@ -512,8 +620,8 @@ final class Lowering extends Expressions {
                     if (node(m.get("datatype")).equals("Date")) dates.add(Model.name(m));
                 }
                 for (JsonNode f : model.facts())
-                    for (int i = 0; i < f.get("roles").size() && f.get("roles").size() == 2; i++)
-                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d)) roles.addAll(names(f.get("roles").get(1 - i)));
+                    for (int i = 0; i < f.get("roles").size(); i++) // the one role of a reciprocal fact type is on both sides
+                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d)) roles.addAll(names(f.get("roles").get(f.get("roles").size() - 1 - i)));
                 for (JsonNode m : model.members(d, true)) {
                     (m.has("timeline") ? timed : marks).add(Model.name(m));
                     if (m.has("timeline") && derived.contains(new Model.Key(d, Model.name(m), true))) written.add(Model.name(m));
@@ -579,6 +687,17 @@ final class Lowering extends Expressions {
             body = creationDecision(i);
             forms = List.of(rules.get("objectCreations").get(i));
             name = Model.name(rules.get("objectCreations").get(i));
+        } else if (key.toString().startsWith("links ")) {
+            JsonNode form = rules.get("factCreations").get(Integer.parseInt(key.toString().substring(6)));
+            body = linksDecision(Integer.parseInt(key.toString().substring(6)));
+            name = Model.name(form);
+            forms = List.of(form);
+        } else if (key.toString().startsWith("uniqueness ")) {
+            JsonNode form = rules.get("uniquenesses").get(Integer.parseInt(key.toString().substring(11)));
+            known(form, "name", "versions", "statuteAnnotations");
+            body = uniquenessDecision(form);
+            name = Model.name(form);
+            forms = List.of(form);
         } else {
             JsonNode form = rules.get("consistencies").get(Integer.parseInt(key.toString().substring(12)));
             body = consistencyDecision(form);
@@ -602,9 +721,14 @@ final class Lowering extends Expressions {
         for (Object k : targets.keySet()) visit(k);
         for (int i = 0; i < rules.path("objectCreations").size(); i++) visit("creation " + i);
         for (int i = 0; i < rules.path("consistencies").size(); i++) visit("consistency " + i);
+        for (Linking l : linkings) visit("fact " + Model.name(l.fact()));
+        for (int i = 0; i < rules.path("uniquenesses").size(); i++) visit("uniqueness " + i);
         List<String> out = decisions.stream().filter(d -> !inner(d.key())).map(Decision::id).toList();
         String rows = out.stream().map(i -> i + ": " + i).collect(Collectors.joining(", ", "{", "}"));
-        decisions.add(new Decision("outcome", "outcome", null, out, Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then " + rows
+        // the links of a fact type hold the check of ch. 5.5, also where no rule reads them
+        List<String> requires = new ArrayList<>(out);
+        for (Linking l : linkings) if (!requires.contains(id("fact " + Model.name(l.fact())))) requires.add(id("fact " + Model.name(l.fact())));
+        decisions.add(new Decision("outcome", "outcome", null, requires, Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then " + rows
                 + " else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
         return new OperatonDmn(DmnWriter.write(decisions), manifest());
     }
@@ -619,7 +743,13 @@ final class Lowering extends Expressions {
             if (d.key() == null || inner(d.key())) continue;
             ObjectNode o = out.putObject(d.id());
             if (d.key() instanceof Model.Key k) o.put("type", k.type()).put(k.characteristic() ? "characteristic" : "attribute", k.name());
-            else o.put(d.key().toString().startsWith("creation ") ? "creation" : "consistency", d.name());
+            else if (d.key().toString().startsWith("creation ")) {
+                ArrayNode links = o.put("creation", d.name()).putArray("links"); // per version of any creation
+                for (Making m : makings) if (m.fact() == null) links.addNull(); else links.addObject().put("fact", Model.name(m.fact())).put("of", 1 - m.createdRole());
+            } else if (d.key().toString().startsWith("links ")) {
+                ArrayNode links = o.put("factCreation", d.name()).putArray("links"); // per version of this form
+                for (Linking l : linkings) if (d.key().equals("links " + l.form())) links.addObject().put("fact", Model.name(l.fact())).put("of", l.anchorRole());
+            } else o.put("consistency", d.name());
             ArrayNode forms = o.putArray("forms");
             d.forms().forEach(f -> forms.add(Model.name(f)));
         }

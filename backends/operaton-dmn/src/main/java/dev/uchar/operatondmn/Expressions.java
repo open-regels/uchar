@@ -43,6 +43,11 @@ class Expressions {
     /** one version of an object creation: its place among all versions, and where its object and its subject are linked (null without a relation) */
     record Making(int form, int index, JsonNode version, String created, String subject, JsonNode fact, int createdRole) {}
 
+    /** one version of a creation of facts: its place among those of its form, the relation it links in and the role its anchor fills */
+    record Linking(int form, int index, JsonNode version, String anchor, JsonNode fact, int anchorRole) {
+        String target() { return fact.get("roles").get(1 - anchorRole).get("objectType").asText(); }
+    }
+
     private record Param(String code, String field, Val.Rep rep, boolean temporal, TreeMap<Units.Atom, Integer> unit) {}
 
     private static final Set<String> COMMON = Set.of("node", "source", "designations", "origin", "type");
@@ -53,6 +58,7 @@ class Expressions {
     /** the members that a rule or a default writes */
     final Set<Model.Key> derived = new LinkedHashSet<>();
     final List<Making> makings = new ArrayList<>();
+    final List<Linking> linkings = new ArrayList<>();
     /** the parameters with a timeline that are read at the evaluation date */
     final Set<String> vintages = new LinkedHashSet<>();
     /** what the expression at hand reads */
@@ -155,6 +161,11 @@ class Expressions {
             if (m.fact() == fact) { // a link can reach what this creation makes and the subject it is made for
                 reads.add("creation " + m.form());
                 population(m.subject());
+            }
+        for (Linking l : linkings)
+            if (l.fact() == fact) { // or what another creation makes and this one links
+                population(l.anchor());
+                population(l.target());
             }
         return "f_nn(get value(" + id(d) + "." + (Model.same(Model.name(fact.get("roles").get(0)), role) ? "q" : "p") + ", " + start + "))";
     }
