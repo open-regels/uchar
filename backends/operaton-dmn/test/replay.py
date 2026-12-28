@@ -2,17 +2,20 @@
 """Replay of case files through the generated DMN, on Operaton and on the edge-rule-engine.
 
     BACKEND=<jar> EDGE_ENGINE=<dir with node_modules/@open-regels/edge-rule-engine> \\
-    OPERATON=http://127.0.0.1:8095/engine-rest python3 replay.py [--refused] <case zone> [name ...]
+    OPERATON=http://127.0.0.1:8095/engine-rest python3 replay.py [--refused] [--expect <list>] <case zone> [name ...]
 
 A golden case must give exactly its `expected` on both engines, and both the same result. A red case must stop with an
 error on both, on the edge-rule-engine with the code of its `expectedFault` (Operaton's REST answer carries no reason).
-Exits non-zero on any miss. The deployments it makes are removed again.
+`--expect` holds the documents that are not played to a list, `<zone> <name> <code>` per line: one that is refused and
+not listed, listed and not refused, or refused with another code fails. `--refused` prints the refusals by kind, and
+with `--expect` the lines the list should have. Exits non-zero on any miss. The deployments it makes are removed again.
 """
 import collections
 import concurrent.futures
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -233,8 +236,25 @@ def compare(ir, case, manifest, result):
     return bad
 
 
+def held(listed, zone, refused, names):
+    """the list of documents that are not played, against those that are not: (differences, the lines it should have)"""
+    key = zone.resolve().relative_to(pathlib.Path(__file__).resolve().parents[3]).as_posix()
+    now = {n: (re.match(r"DMN-\d+", r) or ["RUNNER"])[0] for r, ns in refused.items() for n in ns}
+    rows = [x.split() for x in pathlib.Path(listed).read_text().splitlines() if x and not x.startswith("#")]
+    if any(len(r) != 3 for r in rows) or len({(z, n) for z, n, _ in rows}) < len(rows):
+        sys.exit(f"{listed}: a line that is not <zone> <name> <code>, or a document named twice")
+    then = {n: c for z, n, c in rows if z == key and (not names or n in names)}
+    return ([f"{key} {n}: the list says {then.get(n, 'played')}, now {now.get(n, 'played')}" for n in sorted(now.keys() | then.keys()) if now.get(n) != then.get(n)],
+            [f"{key} {n} {c}" for n, c in sorted(now.items())])
+
+
 def main(args):
     show = "--refused" in args
+    listed = None
+    if "--expect" in args:
+        i = args.index("--expect")
+        listed = args[i + 1]
+        args = args[:i] + args[i + 2:]
     zone, *names = [a for a in args if a != "--refused"]
     zone = pathlib.Path(zone)
     docs = [(str(p.parent.relative_to(zone)), p, sorted(p.parent.glob("case*.json"))) for p in sorted(zone.rglob("ir.json"))]
@@ -286,6 +306,10 @@ def main(args):
             played += 1
     print(f"{zone.name}: played {played} ({ncases} cases on both engines), failed {failed}, known {known}, refused {sum(map(len, refused.values()))}; "
           + ", ".join(f"{k} {sorted(v)[len(v) // 2]:.1f} ms" for k, v in ms.items()) + " per case (median)")
+    if listed:
+        moved, lines = held(listed, zone, refused, names)
+        print(*("MOVED " + m for m in moved), *(lines if show else []), sep="\n")
+        return failed > 0 or bool(moved)
     if show:
         kinds = collections.Counter()
         for r, ns in refused.items():

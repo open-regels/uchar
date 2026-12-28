@@ -1,0 +1,7 @@
+{
+  "name": "operaton-dmn-test-engine",
+  "private": true,
+  "dependencies": {
+    "@open-regels/edge-rule-engine": "0.2.0"
+  }
+}

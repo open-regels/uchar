@@ -29,7 +29,19 @@ whose records keep an older shape of the document.
 
 ## Tests
 
-`mvn package` runs the unit tests. The meaning of the FEEL is held by a replay on both engines:
+`test/check.sh` is the gate of this backend: one command, about a minute. It builds, starts an
+Operaton in docker for itself and removes it, installs the edge-rule-engine at the version of `test/engine`, and holds:
+
+- every case plays with its expected outcome on both engines, or its document stands in `test/not-played.txt` with the
+  code of its refusal. A document that starts or stops playing, or is refused with another code, fails by name;
+- random cases give the end state of the reference interpreter;
+- a wrong expected value and an altered input are reported.
+
+A folder given as an argument is played and compared as well; what is refused there is counted, not held by name.
+
+A change that makes a document play takes its line out of `test/not-played.txt`; a new golden that is refused gets one.
+
+The parts run on their own as well. `mvn package` runs the unit tests, and a replay needs an engine that runs:
 
     BACKEND=target/uchar-operaton-dmn-backend-0-SNAPSHOT-shaded.jar \
     EDGE_ENGINE=<directory with node_modules/@open-regels/edge-rule-engine> \

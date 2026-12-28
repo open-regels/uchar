@@ -367,5 +367,12 @@ The red cases check that the evaluation stops with the right fault.
   33 of them ALEF 14.10.1 reports two items without a name as the same name;
   uchar never does (an empty key does not collide). Otherwise 0 different.
 
-Next: a gate of its own; the largest refusals are other expression forms
-(DMN-018, 33 goldens) and `inferFromEmpty: false` (DMN-001, 18).
+- **A gate of its own**: `backends/operaton-dmn/test/check.sh` holds the golden
+  and red replays above by name (`toka/cases` as an argument, with its refusals
+  only counted), and 5 random cases per document against the reference
+  interpreter, in about a minute. It is not part of `make gates`: a place there
+  changes `scripts/`, the `Makefile`, `gates.yml` and the gate list, which are
+  the maintainer's, and it adds docker and node to what the gate set needs.
+
+Next: the largest refusals, which are other expression forms (DMN-018, 33
+goldens) and `inferFromEmpty: false` (DMN-001, 18).
