@@ -1,0 +1,133 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2028-07-01",
+  "input": {
+    "instances": [
+      {
+        "label": "A1",
+        "objectType": "Afdracht",
+        "attributes": {
+          "afdrachtbedrag": {
+            "number": "7200"
+          },
+          "vervaldatum": {
+            "date": "2028-02-10"
+          },
+          "betaaldatum": {
+            "date": "2028-04-05"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "VERZUIMRENTEVOET": {
+        "timeline": [
+          {
+            "to": "2028-04-01",
+            "value": {
+              "number": "5"
+            }
+          },
+          {
+            "from": "2028-04-01",
+            "value": {
+              "number": "6"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "A1",
+      "attribute": "verzuimrente",
+      "value": {
+        "number": "52"
+      }
+    },
+    {
+      "kind": "attributeTimeline",
+      "label": "A1",
+      "attribute": "aantal dagen dat rente loopt",
+      "timeline": [
+        {
+          "to": "2028-02-01",
+          "value": {
+            "number": "0"
+          }
+        },
+        {
+          "from": "2028-02-01",
+          "to": "2028-03-01",
+          "value": {
+            "number": "18"
+          }
+        },
+        {
+          "from": "2028-03-01",
+          "to": "2028-04-01",
+          "value": {
+            "number": "30"
+          }
+        },
+        {
+          "from": "2028-04-01",
+          "to": "2028-05-01",
+          "value": {
+            "number": "4"
+          }
+        },
+        {
+          "from": "2028-05-01",
+          "value": {
+            "number": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "attributeTimeline",
+      "label": "A1",
+      "attribute": "maandrente",
+      "timeline": [
+        {
+          "to": "2028-02-01",
+          "value": {
+            "number": "0"
+          }
+        },
+        {
+          "from": "2028-02-01",
+          "to": "2028-03-01",
+          "value": {
+            "number": "18"
+          }
+        },
+        {
+          "from": "2028-03-01",
+          "to": "2028-04-01",
+          "value": {
+            "number": "30"
+          }
+        },
+        {
+          "from": "2028-04-01",
+          "to": "2028-05-01",
+          "value": {
+            "number": "24/5"
+          }
+        },
+        {
+          "from": "2028-05-01",
+          "value": {
+            "number": "0"
+          }
+        }
+      ]
+    }
+  ]
+}

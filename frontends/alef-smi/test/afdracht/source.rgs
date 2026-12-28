@@ -1,0 +1,53 @@
+Eenheidsysteem Munt
+    de euro (mv: euros) EUR €
+
+Eenheidsysteem Tijd
+    de dag (mv: dagen) dg
+    de maand (mv: maanden) mnd
+    het jaar (mv: jaren) jr
+
+Dagsoort de schrikkeldag (mv: schrikkeldagen);
+
+Objecttype de Afdracht (mv: Afdrachten)
+    de vervaldatum Datum in dagen;
+    de betaaldatum Datum in dagen;
+    het afdrachtbedrag Numeriek (geheel getal) met eenheid €;
+    is rentedragend kenmerk (bijvoeglijk) voor elke dag;
+    het aantal-dagen-dat-rente-loopt Numeriek (geheel getal) met eenheid dg/mnd voor elke maand;
+    de maandrente Numeriek (getal) met eenheid €/mnd voor elke maand;
+    de verzuimrente Numeriek (geheel getal) met eenheid €;
+
+Parameter de VERZUIMRENTEVOET : Numeriek (getal) met eenheid 1/jr voor elke maand;
+
+// Bron: Jutterswet art. 12 lid 1 (jci1.3:c:JUTTERSWET&artikel=12)
+Regel rentedragend
+    geldig altijd
+        Een Afdracht is rentedragend van zijn vervaldatum plus 1 dg tot zijn betaaldatum.
+
+Regel dagen in een gebroken maand
+    geldig altijd
+        Het aantal-dagen-dat-rente-loopt van een Afdracht moet gesteld worden op het aantal dagen in de maand dat er aan alle volgende voorwaarden wordt voldaan:
+        • hij is rentedragend
+        • de dag is geen schrikkeldag
+        indien hij niet gedurende de gehele maand rentedragend is.
+
+Regel dagen in een hele maand
+    geldig altijd
+        Het aantal-dagen-dat-rente-loopt van een Afdracht moet gesteld worden op 30 dg/mnd
+        indien hij gedurende de gehele maand rentedragend is.
+
+Regel maandrente
+    geldig altijd
+        De maandrente van een Afdracht moet berekend worden als (((de VERZUIMRENTEVOET maal zijn afdrachtbedrag) gedeeld door 100)) maal (zijn aantal-dagen-dat-rente-loopt gedeeld door 360 dg/jr).
+
+// Bron: Jutterswet art. 13
+Regel verzuimrente
+    geldig altijd
+        De verzuimrente van een Afdracht moet gesteld worden op (het totaal van zijn maandrente) naar beneden afgerond op 0 decimalen.
+
+Regel schrikkeldag
+    geldig altijd
+        Een dag is een schrikkeldag
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        - de maand uit de dag gelijk is aan 2
+        - de dag uit de dag gelijk is aan 29.

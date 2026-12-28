@@ -1,0 +1,632 @@
+{
+ "smiVersion": "1.0",
+ "alefVersion": "14.10.1",
+ "rootnodes": [
+  {
+   "id": "m_Heffing__119",
+   "concept": "ObjectModel",
+   "presentation": "heffing objecten",
+   "elem": [
+    {
+     "id": "m_Heffing__114",
+     "concept": "ObjectType",
+     "presentation": "afdracht",
+     "lidwoord": "de",
+     "meervoudsvorm": "afdrachten",
+     "bezield": false,
+     "elem": [
+      {
+       "id": "m_Heffing__101",
+       "concept": "Attribuut",
+       "presentation": "vervaldatum",
+       "lidwoord": "de",
+       "datatype": {
+        "id": "m_Heffing__100",
+        "concept": "DatumTijdType",
+        "presentation": "Datum in dagen",
+        "granulariteit": "dag"
+       }
+      },
+      {
+       "id": "m_Heffing__103",
+       "concept": "Attribuut",
+       "presentation": "betaaldatum",
+       "lidwoord": "de",
+       "datatype": {
+        "id": "m_Heffing__102",
+        "concept": "DatumTijdType",
+        "presentation": "Datum in dagen",
+        "granulariteit": "dag"
+       }
+      },
+      {
+       "id": "m_Heffing__106",
+       "concept": "Attribuut",
+       "presentation": "afdrachtbedrag",
+       "lidwoord": "het",
+       "datatype": {
+        "id": "m_Heffing__105",
+        "concept": "DomeinType",
+        "presentation": "Bedrag = Numeriek(geheel getal in €)",
+        "domein": {
+         "$ref": "m_Heffing__104"
+        }
+       }
+      },
+      {
+       "id": "m_Heffing__107",
+       "concept": "Kenmerk",
+       "presentation": "rentedragend",
+       "lidwoord": "",
+       "bezittelijk": false,
+       "bijvoeglijk": true
+      },
+      {
+       "id": "m_Heffing__109",
+       "concept": "Attribuut",
+       "presentation": "aantal dagen dat rente loopt",
+       "lidwoord": "het",
+       "datatype": {
+        "id": "m_Heffing__108",
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal in dg/mnd) voor elke maand",
+        "decimalen": "",
+        "range": "getal",
+        "soortGetal": "Numeriek(geheel getal in dg/mnd) voor elke maand",
+        "eenheid": "dg/mnd"
+       }
+      },
+      {
+       "id": "m_Heffing__111",
+       "concept": "Attribuut",
+       "presentation": "maandrente",
+       "lidwoord": "de",
+       "datatype": {
+        "id": "m_Heffing__110",
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(getal in €/mnd) voor elke maand",
+        "decimalen": "",
+        "range": "getal",
+        "soortGetal": "Numeriek(getal in €/mnd) voor elke maand",
+        "eenheid": "€/mnd"
+       }
+      },
+      {
+       "id": "m_Heffing__113",
+       "concept": "Attribuut",
+       "presentation": "verzuimrente",
+       "lidwoord": "de",
+       "datatype": {
+        "id": "m_Heffing__112",
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal in €)",
+        "decimalen": "",
+        "range": "getal",
+        "soortGetal": "Numeriek(geheel getal in €)",
+        "eenheid": "€"
+       }
+      }
+     ]
+    },
+    {
+     "id": "m_Heffing__115",
+     "concept": "Witruimte",
+     "presentation": "Witruimte",
+     "text": "<br/>"
+    },
+    {
+     "id": "m_Heffing__104",
+     "concept": "Domein",
+     "presentation": "Bedrag",
+     "datatype": {
+      "id": "m_Heffing__116",
+      "concept": "NumeriekType",
+      "presentation": "Numeriek(geheel getal in €)",
+      "decimalen": "",
+      "range": "getal",
+      "soortGetal": "Numeriek(geheel getal in €)",
+      "eenheid": "€"
+     }
+    },
+    {
+     "id": "m_Heffing__118",
+     "concept": "Parameter",
+     "presentation": "VERZUIMRENTEVOET",
+     "lidwoord": "de",
+     "datatype": {
+      "id": "m_Heffing__117",
+      "concept": "PercentageType",
+      "presentation": "Percentage (getal) voor elke maand",
+      "decimalen": "",
+      "range": "getal",
+      "soortGetal": "getal",
+      "eenheid": "%/jr"
+     }
+    }
+   ]
+  },
+  {
+   "id": "m_Heffing__178",
+   "concept": "Regelgroep",
+   "presentation": "verzuimrente",
+   "inhoud": [
+    {
+     "id": "m_Heffing__130",
+     "concept": "Regel",
+     "presentation": "rentedragend",
+     "versies": [
+      {
+       "id": "m_Heffing__129",
+       "concept": "RegelVersie",
+       "presentation": "Een afdracht is rentedragend van de vervaldatum van de afdracht plus 1 dg tot de betaaldatum van de afdracht.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:een {{t0:afdracht}}}} is {{t1:rentedragend}}}} {{o2:van {{o3:{{o4:de {{t2:vervaldatum}} van {{o5:de {{t3:afdracht}}}}}} plus {{o6:1 {{t4:dg}}}}}} tot {{o7:de {{t5:betaaldatum}} van {{o8:de {{t3:afdracht}}}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "m_Heffing__114"
+         },
+         "t1": {
+          "$ref": "m_Heffing__107"
+         },
+         "t2": {
+          "$ref": "m_Heffing__101"
+         },
+         "t3": {
+          "$ref": "m_Heffing__121"
+         },
+         "t4": {
+          "$ref": "base__1"
+         },
+         "t5": {
+          "$ref": "m_Heffing__103"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "m_Heffing__120",
+          "concept": "KenmerkToekenning",
+          "presentation": "Een afdracht is rentedragend"
+         },
+         "o1": {
+          "id": "m_Heffing__121",
+          "concept": "UnivOnderwerp",
+          "presentation": "afdracht"
+         },
+         "o2": {
+          "id": "m_Heffing__122",
+          "concept": "Periode",
+          "presentation": "Van tot",
+          "isSubConditie": false
+         },
+         "o3": {
+          "id": "m_Heffing__123",
+          "concept": "Expressie",
+          "presentation": "plus"
+         },
+         "o4": {
+          "id": "m_Heffing__124",
+          "concept": "Selectie",
+          "presentation": "De vervaldatum van de afdracht",
+          "doel": "leest"
+         },
+         "o5": {
+          "id": "m_Heffing__125",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         },
+         "o6": {
+          "id": "m_Heffing__126",
+          "concept": "Expressie",
+          "presentation": "1"
+         },
+         "o7": {
+          "id": "m_Heffing__127",
+          "concept": "Selectie",
+          "presentation": "De betaaldatum van de afdracht",
+          "doel": "leest"
+         },
+         "o8": {
+          "id": "m_Heffing__128",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         }
+        }
+       }
+      }
+     ],
+     "bronverwijzing": [
+      {
+       "type": "CognitatieVerwijzing",
+       "url": "jci1.3:c:JUTTERSWET&artikel=12",
+       "tekst": "<b>Jutterswet</b> art. 12 lid 1"
+      }
+     ]
+    },
+    {
+     "id": "m_Heffing__143",
+     "concept": "Regel",
+     "presentation": "dagen in een gebroken maand",
+     "versies": [
+      {
+       "id": "m_Heffing__142",
+       "concept": "RegelVersie",
+       "presentation": "Het aantal dagen dat rente loopt van een afdracht moet gesteld worden op het aantal dagen in de maand dat er aan alle volgende voorwaarden wordt voldaan: - de afdracht is rentedragend - de dag is geen schrikkeldag indien de afdracht niet gedurende de gehele maand rentedragend is.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:het {{t0:aantal dagen dat rente loopt}} van {{o2:een {{t1:afdracht}}}}}} moet gesteld worden op {{o3:het aantal {{t2:dagen}} in de {{t3:maand}} dat {{o4:er aan alle volgende voorwaarden wordt voldaan: - {{o5:{{o6:de {{t4:afdracht}}}} is {{t5:rentedragend}}}} - {{o7:{{o8:de dag}} is geen {{t6:schrikkeldag}}}}}}}}}} indien {{o9:{{o10:de {{t4:afdracht}}}} niet gedurende de gehele {{t3:maand}} {{t5:rentedragend}} is}}.",
+        "targets": {
+         "t0": {
+          "$ref": "m_Heffing__109"
+         },
+         "t1": {
+          "$ref": "m_Heffing__114"
+         },
+         "t2": {
+          "$ref": "base__1"
+         },
+         "t3": {
+          "$ref": "base__2"
+         },
+         "t4": {
+          "$ref": "m_Heffing__133"
+         },
+         "t5": {
+          "$ref": "m_Heffing__107"
+         },
+         "t6": {
+          "$ref": "base__4"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "m_Heffing__131",
+          "concept": "Gelijkstelling",
+          "presentation": "x"
+         },
+         "o1": {
+          "id": "m_Heffing__132",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "schrijft"
+         },
+         "o2": {
+          "id": "m_Heffing__133",
+          "concept": "UnivOnderwerp",
+          "presentation": "afdracht"
+         },
+         "o3": {
+          "id": "m_Heffing__134",
+          "concept": "Expressie",
+          "presentation": "maand"
+         },
+         "o4": {
+          "id": "m_Heffing__135",
+          "concept": "SamengesteldeVoorwaarde",
+          "presentation": "x",
+          "isSubConditie": false
+         },
+         "o5": {
+          "id": "m_Heffing__136",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "x",
+          "isSubConditie": true
+         },
+         "o6": {
+          "id": "m_Heffing__137",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         },
+         "o7": {
+          "id": "m_Heffing__138",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "x",
+          "isSubConditie": true
+         },
+         "o8": {
+          "id": "m_Heffing__139",
+          "concept": "Expressie",
+          "presentation": "de dag"
+         },
+         "o9": {
+          "id": "m_Heffing__140",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "x",
+          "isSubConditie": false
+         },
+         "o10": {
+          "id": "m_Heffing__141",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "m_Heffing__151",
+     "concept": "Regel",
+     "presentation": "dagen in een hele maand",
+     "versies": [
+      {
+       "id": "m_Heffing__150",
+       "concept": "RegelVersie",
+       "presentation": "Het aantal dagen dat rente loopt van een afdracht moet gesteld worden op 30 dg/mnd indien de afdracht gedurende de gehele maand rentedragend is.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:het {{t0:aantal dagen dat rente loopt}} van {{o2:een {{t1:afdracht}}}}}} moet gesteld worden op {{o3:30 {{t2:dg}}/{{t3:mnd}}}}}} indien {{o4:{{o5:de {{t4:afdracht}}}} gedurende de gehele {{t3:maand}} {{t5:rentedragend}} is}}.",
+        "targets": {
+         "t0": {
+          "$ref": "m_Heffing__109"
+         },
+         "t1": {
+          "$ref": "m_Heffing__114"
+         },
+         "t2": {
+          "$ref": "base__1"
+         },
+         "t3": {
+          "$ref": "base__2"
+         },
+         "t4": {
+          "$ref": "m_Heffing__146"
+         },
+         "t5": {
+          "$ref": "m_Heffing__107"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "m_Heffing__144",
+          "concept": "Gelijkstelling",
+          "presentation": "x"
+         },
+         "o1": {
+          "id": "m_Heffing__145",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "schrijft"
+         },
+         "o2": {
+          "id": "m_Heffing__146",
+          "concept": "UnivOnderwerp",
+          "presentation": "afdracht"
+         },
+         "o3": {
+          "id": "m_Heffing__147",
+          "concept": "Expressie",
+          "presentation": "30"
+         },
+         "o4": {
+          "id": "m_Heffing__148",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "x",
+          "isSubConditie": false
+         },
+         "o5": {
+          "id": "m_Heffing__149",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "m_Heffing__167",
+     "concept": "Regel",
+     "presentation": "maandrente",
+     "versies": [
+      {
+       "id": "m_Heffing__166",
+       "concept": "RegelVersie",
+       "presentation": "De maandrente van een afdracht moet berekend worden als (de VERZUIMRENTEVOET van het afdrachtbedrag van de afdracht) maal (het aantal dagen dat rente loopt van de afdracht gedeeld door 360 dg/jr).",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:de {{t0:maandrente}} van {{o2:een {{t1:afdracht}}}}}} moet berekend worden als {{o3:{{o4:({{o5:{{o6:{{t2:de VERZUIMRENTEVOET}}}} van {{o7:het {{t3:afdrachtbedrag}} van {{o8:de {{t4:afdracht}}}}}}}})}} maal {{o9:({{o10:{{o11:het {{t5:aantal dagen dat rente loopt}} van {{o12:de {{t4:afdracht}}}}}} gedeeld door {{o13:360 {{t6:dg}}/{{t7:jr}}}}}})}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "m_Heffing__111"
+         },
+         "t1": {
+          "$ref": "m_Heffing__114"
+         },
+         "t2": {
+          "$ref": "m_Heffing__118"
+         },
+         "t3": {
+          "$ref": "m_Heffing__106"
+         },
+         "t4": {
+          "$ref": "m_Heffing__154"
+         },
+         "t5": {
+          "$ref": "m_Heffing__109"
+         },
+         "t6": {
+          "$ref": "base__1"
+         },
+         "t7": {
+          "$ref": "base__3"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "m_Heffing__152",
+          "concept": "Gelijkstelling",
+          "presentation": "x"
+         },
+         "o1": {
+          "id": "m_Heffing__153",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "schrijft"
+         },
+         "o2": {
+          "id": "m_Heffing__154",
+          "concept": "UnivOnderwerp",
+          "presentation": "afdracht"
+         },
+         "o3": {
+          "id": "m_Heffing__155",
+          "concept": "Expressie",
+          "presentation": "maal"
+         },
+         "o4": {
+          "id": "m_Heffing__156",
+          "concept": "Expressie",
+          "presentation": "()"
+         },
+         "o5": {
+          "id": "m_Heffing__157",
+          "concept": "Expressie",
+          "presentation": "van"
+         },
+         "o6": {
+          "id": "m_Heffing__158",
+          "concept": "Expressie",
+          "presentation": "parameter"
+         },
+         "o7": {
+          "id": "m_Heffing__159",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "leest"
+         },
+         "o8": {
+          "id": "m_Heffing__160",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         },
+         "o9": {
+          "id": "m_Heffing__161",
+          "concept": "Expressie",
+          "presentation": "()"
+         },
+         "o10": {
+          "id": "m_Heffing__162",
+          "concept": "Expressie",
+          "presentation": "gedeeld door"
+         },
+         "o11": {
+          "id": "m_Heffing__163",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "leest"
+         },
+         "o12": {
+          "id": "m_Heffing__164",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         },
+         "o13": {
+          "id": "m_Heffing__165",
+          "concept": "Expressie",
+          "presentation": "360"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "m_Heffing__177",
+     "concept": "Regel",
+     "presentation": "verzuimrente",
+     "versies": [
+      {
+       "id": "m_Heffing__176",
+       "concept": "RegelVersie",
+       "presentation": "De verzuimrente van een afdracht moet gesteld worden op (het totaal van de maandrente van de afdracht) naar beneden afgerond op een geheel getal.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:de {{t0:verzuimrente}} van {{o2:een {{t1:afdracht}}}}}} moet gesteld worden op {{o3:{{o4:({{o5:het totaal van {{o6:de {{t2:maandrente}} van {{o7:de {{t3:afdracht}}}}}}}})}} naar beneden afgerond op een geheel getal}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "m_Heffing__113"
+         },
+         "t1": {
+          "$ref": "m_Heffing__114"
+         },
+         "t2": {
+          "$ref": "m_Heffing__111"
+         },
+         "t3": {
+          "$ref": "m_Heffing__170"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "m_Heffing__168",
+          "concept": "Gelijkstelling",
+          "presentation": "x"
+         },
+         "o1": {
+          "id": "m_Heffing__169",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "schrijft"
+         },
+         "o2": {
+          "id": "m_Heffing__170",
+          "concept": "UnivOnderwerp",
+          "presentation": "afdracht"
+         },
+         "o3": {
+          "id": "m_Heffing__171",
+          "concept": "Expressie",
+          "presentation": "afronden"
+         },
+         "o4": {
+          "id": "m_Heffing__172",
+          "concept": "Expressie",
+          "presentation": "()"
+         },
+         "o5": {
+          "id": "m_Heffing__173",
+          "concept": "Expressie",
+          "presentation": "totaal van"
+         },
+         "o6": {
+          "id": "m_Heffing__174",
+          "concept": "Selectie",
+          "presentation": "x",
+          "doel": "leest"
+         },
+         "o7": {
+          "id": "m_Heffing__175",
+          "concept": "Expressie",
+          "presentation": "de afdracht"
+         }
+        }
+       }
+      }
+     ],
+     "bronverwijzing": [
+      {
+       "type": "CognitatieVerwijzing",
+       "tekst": "Jutterswet art. 13"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
