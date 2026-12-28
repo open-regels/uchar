@@ -1,0 +1,424 @@
+package dev.uchar.operatondmn;
+
+import static dev.uchar.operatondmn.Val.Rep.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** The lowering of a document: one decision per derived member, fact type and consistency rule. */
+final class Lowering extends Expressions {
+    /** one writer of a member: the subject type it is written on, its name and the parts of a default or rule version */
+    private record Writer(String type, String name, JsonNode annotations, JsonNode condition, JsonNode value, boolean initialisation, JsonNode exceptions) {}
+
+    private static final class Writers {
+        final List<Writer> rules = new ArrayList<>();
+        final List<JsonNode> groups = new ArrayList<>();
+        final Set<JsonNode> forms = new LinkedHashSet<>();
+    }
+
+    /** the effective stack of one concrete type (ch. 7.8, 7.10) */
+    private record Stack(List<JsonNode> unordered, List<Writer> ordered, Writer initialisation) {}
+
+    record Decision(String id, String name, Object key, List<String> requires, String body, Collection<JsonNode> forms) {}
+
+    private final JsonNode rules;
+    private final Map<Model.Key, Writers> targets = new LinkedHashMap<>();
+    private final List<Decision> decisions = new ArrayList<>();
+    private final Set<Object> done = new HashSet<>(), active = new HashSet<>();
+
+    Lowering(JsonNode document) {
+        super(new Model(document.path("model")));
+        if (!document.path("format").asText().equals("uchar-ir-v1")) throw DmnCode.DOCUMENT.refuse(document.path("format").asText());
+        rules = document.path("rules");
+        if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
+        without("objectCreations", DmnCode.OBJECT_CREATION);
+        without("allocations", DmnCode.ALLOCATION);
+        without("uniquenesses", DmnCode.UNIQUENESS);
+        without("factCreations", DmnCode.FACT_CREATION);
+        // a start point is read by the members on its timeline only
+        if (!rules.path("startPointDeterminations").isEmpty() && document.path("model").findValue("timelineName") != null) throw DmnCode.START_POINT.refuse(null);
+        for (JsonNode g : rules.path("ruleGroups")) if (g.path("recursive").asBoolean()) throw DmnCode.RECURSIVE_GROUP.refuse(g.path("name").asText());
+        for (JsonNode r : rules.path("rules")) {
+            known(r, "name", "versions", "statuteAnnotations");
+            for (JsonNode v : r.get("versions")) {
+                known(v, "validity", "target", "value", "condition", "kind", "presentation");
+                window(v.path("validity"), Model.name(r));
+                JsonNode t = v.get("target");
+                if (!node(t).equals("AttributeReference") || t.has("path")) throw DmnCode.TARGET_FORM.refuse(node(t) + (t.has("path") ? " with a path" : ""));
+                String kind = v.get("kind").asText();
+                boolean characteristic = kind.equals("characteristic");
+                if (characteristic && !v.get("value").path("value").path("boolean").asBoolean()) throw DmnCode.TARGET_FORM.refuse("a characteristic with a computed value");
+                Writers w = writers(t.get("subjectType").asText(), t.get("attribute").asText(), characteristic);
+                w.forms.add(r);
+                w.rules.add(new Writer(model.type(t.get("subjectType").asText()), Model.name(r), r.path("statuteAnnotations"), v.get("condition"), v.get("value"),
+                        kind.equals("initialisation"), null));
+            }
+        }
+        for (JsonNode g : rules.path("prioritizedDefaults")) {
+            known(g, "name", "subject", "characteristic", "attribute", "defaults", "unordered", "validity");
+            window(g.path("validity"), Model.name(g));
+            boolean characteristic = g.has("characteristic");
+            Writers w = writers(g.get("subject").asText(), g.get(characteristic ? "characteristic" : "attribute").asText(), characteristic);
+            w.forms.add(g);
+            w.groups.add(g);
+        }
+        derived.addAll(targets.keySet());
+    }
+
+    private void without(String section, DmnCode code) {
+        JsonNode s = rules.path(section);
+        if (!s.isEmpty()) throw code.refuse(s.get(0).path("name").asText());
+    }
+
+    private static void window(JsonNode validity, String name) {
+        if (validity.has("from") || validity.has("to")) throw DmnCode.VALIDITY_WINDOW.refuse(name);
+    }
+
+    private Writers writers(String type, String name, boolean characteristic) {
+        return targets.computeIfAbsent(model.key(type, name, characteristic), k -> new Writers());
+    }
+
+    // ---- fact types: per side the linked objects of every object
+    private String factDecision(JsonNode fact) {
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            JsonNode holder = fact.get("roles").get(i), role = fact.get("roles").get(1 - i);
+            Set<String> names = names(role);
+            Set<String> folded = names.stream().map(Model::fold).collect(Collectors.toSet());
+            for (JsonNode g : model.facts())
+                for (int j = 0; j < 2 && g != fact && g.get("roles").size() == 2; j++) {
+                    List<String> shared = new ArrayList<>(model.below(g.get("roles").get(j).get("objectType").asText()));
+                    shared.retainAll(model.below(holder.get("objectType").asText()));
+                    if (!shared.isEmpty() && names(g.get("roles").get(1 - j)).stream().map(Model::fold).anyMatch(folded::contains)) throw DmnCode.AMBIGUOUS_ROLE.refuse(Model.name(role));
+                }
+            String reach = names.stream().map(n -> "f_nn(get value(o1.roles, " + lit(n) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
+            rows.add("flatten(for o1 in instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
+                    + (i == 0 ? "{p: o1.label, q: t1}" : "{p: t1, q: o1.label}") + ")");
+        }
+        String side = "context(for l1 in distinct values(r1.%1$s) return {key: l1, value: r1[item.%1$s = l1].%2$s})";
+        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return {p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
+    }
+
+    private static Set<String> names(JsonNode role) {
+        Set<String> out = new LinkedHashSet<>(List.of(Model.name(role)));
+        if (role.hasNonNull("plural")) out.add(role.get("plural").asText());
+        return out;
+    }
+
+    // ---- candidates
+    private static String decided(String v) { return "(" + v + ".j = true and (" + v + ".w != null or " + v + ".u = true or " + v + ".x != null))"; }
+
+    /** the first candidate that is justified and has a value, or null; a later one is evaluated only when no earlier one decides */
+    private String first(List<String> candidates) {
+        String out = "null";
+        for (String c : candidates.reversed()) {
+            String v = var("v");
+            out = "(for " + v + " in [" + c + "] return if " + decided(v) + " then " + v + " else " + out + ")[1]";
+        }
+        return out;
+    }
+
+    /** one writer: j justified, y the exact value, u whether there is one, w the value as its target holds it, ch what it deposits */
+    private String candidate(Writer d, Env env, JsonNode decl, boolean characteristic) {
+        String head = "{n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + ", j: " + (d.condition() == null ? "true" : cond(d.condition(), env));
+        if (characteristic) return head + ", w: " + (d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean()) + ", ch: []}";
+        Val x = expr(d.value(), env);
+        JsonNode dt = decl.get("datatype");
+        Val.Rep to = rep(dt);
+        if (to != x.rep() && !(x.number() && (to == DEC || to == RAT))) throw DmnCode.ASSIGNMENT.refuse(x.rep() + " to " + Model.name(decl));
+        x = scale(x, Units.convert(x.unit(), Units.of(dt)));
+        Val y = new Val("y", x.rep());
+        String w = to == RAT ? rat(y) : to == DEC ? "f_fit(" + rat(y) + ", " + (dt.path("whole").asBoolean() ? "0" : dt.get("decimals").asText()) + ")" : "y";
+        return head + ", y: if j then " + x.code() + " else null, u: y != null, w: if u then " + w + " else null, ch: " + (divides(d.value()) ? "if j then " + deposit(d.value(), env) + " else []" : "[]") + "}";
+    }
+
+    private static Writer writer(JsonNode d, String type, String fallbackName, boolean characteristic) {
+        known(d, "name", "decision", "justification", "consequence", "initialisation", "exceptions", "statuteAnnotations");
+        String name = d.path("name").asText("");
+        return new Writer(type, name.isEmpty() ? fallbackName : name, d.path("statuteAnnotations"), d.get("justification"), d.get(characteristic && !d.path("initialisation").asBoolean() ? "decision" : "consequence"),
+                d.path("initialisation").asBoolean(), d.get("exceptions"));
+    }
+
+    /** a default with its exceptions, which go before it */
+    private String withExceptions(Writer d, Env env, JsonNode decl, boolean characteristic, String path) {
+        String own = d.value() == null ? "null" : candidate(d, env, decl, characteristic);
+        if (d.exceptions() == null) return own;
+        List<String> members = new ArrayList<>();
+        for (JsonNode m : d.exceptions().get("members")) {
+            List<String> cs = new ArrayList<>();
+            for (JsonNode x : m.get("defaults")) cs.add(withExceptions(writer(x, d.type(), "", characteristic), env, decl, characteristic, path + "/" + cs.size()));
+            members.add(first(cs));
+        }
+        return reconcile(members, own, path);
+    }
+
+    /** declared-unordered members: they agree, or conflict in a fact of the channel under their path (ch. 7.2, 7.9) */
+    private String reconcile(List<String> members, String otherwise, String path) {
+        String v = var("v"), conflict = "{n: " + lit(path) + ", s: [], j: true, w: null, x: " + lit(path) + ", ch: [\"EF-027\"]}";
+        return "(for " + v + " in [[" + String.join(", ", members) + "][item != null]] return if count(" + v + ") = 0 then " + otherwise + " else if count(" + v + "[item.x != null]) > 0 then " + v
+                + "[item.x != null][1] else if count(distinct values(" + v + ".w)) > 1 then " + conflict + " else " + v + "[1])[1]";
+    }
+
+    private Stack stack(String type, Writers info, boolean characteristic) {
+        List<String> levels = model.chain(type).reversed();
+        List<JsonNode> groups = info.groups.stream().filter(g -> levels.contains(model.type(g.get("subject").asText()))).toList();
+        List<Writer> own = info.rules.stream().filter(r -> levels.contains(r.type())).toList();
+        if (groups.isEmpty()) return null;
+        if (groups.size() > 1 && own.isEmpty() && groups.stream().map(g -> model.type(g.get("subject").asText())).distinct().count() == 1) return new Stack(groups, null, null);
+        List<Writer> exceptions = new ArrayList<>();
+        Writer base = null, init = null;
+        for (String level : levels) {
+            List<JsonNode> here = groups.stream().filter(g -> model.type(g.get("subject").asText()).equals(level)).toList();
+            List<Writer> rulesHere = own.stream().filter(r -> r.type().equals(level)).toList();
+            if (here.size() > 1) throw DmnCode.DEFAULTS.refuse("unordered groups in a type chain");
+            if (rulesHere.size() + here.size() > 1) throw DmnCode.DEFAULTS.refuse("more than one writer on " + level);
+            List<Writer> ds = new ArrayList<>(rulesHere);
+            for (JsonNode g : here) for (JsonNode d : g.get("defaults")) ds.add(writer(d, level, Model.name(g), characteristic));
+            for (Writer d : ds) if (d.initialisation()) init = d;
+            ds.removeIf(Writer::initialisation);
+            if (!ds.isEmpty() && ds.getLast().value() != null) {
+                if (base != null && base.exceptions() != null) throw DmnCode.DEFAULTS.refuse("an inherited base with exceptions");
+                base = ds.removeLast();
+            }
+            exceptions.addAll(0, ds);
+        }
+        if (base != null) exceptions.add(base);
+        return new Stack(null, exceptions, init);
+    }
+
+    // ---- members
+    private String memberDecision(Model.Key key) {
+        Writers info = targets.get(key);
+        JsonNode decl = model.member(key);
+        boolean characteristic = key.characteristic(), temporal = decl.has("timeline");
+        if (temporal) grid(decl.get("timeline"));
+        Val.Rep rep = characteristic ? BOOL : rep(decl.get("datatype"));
+        String place = key.type() + "." + key.name();
+        List<String> branches = new ArrayList<>();
+        for (String type : model.below(key.type())) {
+            String s = var("s"), p = temporal ? var("p") : null, o = var("o");
+            Env env = Env.of(s, type, p);
+            Attr self = new Attr(s, key, decl);
+            Stack stack = stack(type, info, characteristic);
+            List<Writer> all = new ArrayList<>();
+            List<String> entries = new ArrayList<>();
+            Writer init = null;
+            boolean several = false;
+            if (stack != null && stack.unordered() != null) {
+                List<String> groups = new ArrayList<>();
+                for (JsonNode g : stack.unordered()) {
+                    List<String> cs = new ArrayList<>();
+                    String level = model.type(g.get("subject").asText());
+                    for (JsonNode x : g.get("defaults")) {
+                        Writer d = writer(x, level, Model.name(g), characteristic);
+                        if (d.initialisation()) throw DmnCode.DEFAULTS.refuse("an initialisation in an unordered group");
+                        all.add(d);
+                        cs.add(withExceptions(d, env.at(level), decl, characteristic, place + "/" + cs.size()));
+                    }
+                    groups.add(first(cs));
+                }
+                entries.add("c: " + reconcile(groups, "null", place));
+            } else if (stack != null) {
+                List<String> cs = new ArrayList<>();
+                for (Writer d : stack.ordered()) cs.add(withExceptions(d, env.at(d.type()), decl, characteristic, place + "/" + cs.size()));
+                all.addAll(stack.ordered());
+                init = stack.initialisation();
+                entries.add("c: " + first(cs));
+            } else {
+                List<String> cs = new ArrayList<>();
+                List<String> chain = model.chain(type);
+                for (Writer d : info.rules) {
+                    if (!chain.contains(d.type())) continue;
+                    if (d.initialisation()) {
+                        if (init != null) throw DmnCode.DEFAULTS.refuse("two initialisations of " + place);
+                        init = d;
+                        continue;
+                    }
+                    all.add(d);
+                    cs.add(candidate(d, env.at(d.type()), decl, characteristic));
+                }
+                several = cs.size() > 1;
+                entries.add("cs: [" + String.join(", ", cs) + "]");
+                entries.add("ds: cs[" + decided("item") + "]");
+                // two rules that write different values are a fault (EF-016)
+                entries.add("c: " + (several ? "if count(distinct values(ds.w)) > 1 then assert(null, false, " + lit("EF-016 " + place) + ") else ds[1]" : "ds[1]"));
+            }
+            String own = temporal ? given(self) : null;
+            entries.add("i: " + (temporal ? characteristic ? "f_at(" + own + ", " + p + ")" : raw("f_at(" + own + ", " + p + ")", rep)
+                    : characteristic ? "(if f_has(" + s + ", " + lit(key.name()) + ") = true then true else null)" : givenValue(self)));
+            String otherwise = "{n: null, s: [], w: i, ch: []}";
+            if (init != null) {
+                all.add(init);
+                entries.add("z: if c = null and i = null then " + candidate(init, env.at(init.type()), decl, characteristic) + " else null");
+                otherwise = "if i != null or z.j != true then " + otherwise + " else if z.w != null or z.u = true then z else {n: null, s: [], w: null, ch: z.ch}";
+            }
+            entries.add("g: if c != null then f_keep(c, i) else " + otherwise);
+            String w = characteristic ? "(i = true or g.w = true)" : rep == RAT ? "f_rout(g.w)" : rep == DEC ? "(if g.w = null then null else string(g.w))" : "g.w";
+            if (characteristic && temporal) w = "(if " + w + " then true else null)";
+            // a value that does not fit the declared decimals is a fault (EF-006)
+            if (rep == DEC) w = "if g.u = true and g.w = null then assert(null, false, " + lit("EF-006 " + place) + ") else " + w;
+            entries.add("w: " + w);
+            // outside a defaults group every justified writer deposits, inside one only the one that decides
+            String ch = stack != null ? "f_nn(" + o + ".g.ch)" : "distinct values(concatenate(flatten(" + o + ".cs[item.j = true].ch), f_nn(" + o + ".g.ch)))";
+            String row = "(for " + o + " in [{" + String.join(", ", entries) + "}] return {" + (temporal ? "a: " + p : "id: " + s) + ", w: " + o + ".w, x: " + o + ".g.x, ch: " + ch
+                    + ", r: " + o + ".g.n, s: f_nn(" + o + ".g.s)})[1]";
+            String objects = "instances[item.objectType = " + lit(type) + "].label";
+            if (!temporal) {
+                branches.add("for " + s + " in " + objects + " return " + row);
+                continue;
+            }
+            String bounds = given(self, false);
+            List<String> cut = new ArrayList<>(List.of(bounds + ".a", bounds + ".b"));
+            for (Writer d : all) cutsOf(d, env.at(d.type()).during(null), characteristic, cut);
+            String q = var("q"), k = var("k");
+            branches.add("for " + s + " in " + objects + " return (for " + q + " in [for " + p + " in f_cuts(concatenate(" + String.join(", ", cut) + ")) return " + row + "] return {id: " + s
+                    + ", t: f_runs(" + q + ", f_starts(" + q + ")), x: " + q + "[item.x != null][1].x, ch: distinct values(flatten(" + q + ".ch)), why: for " + k + " in " + q
+                    + " return {from: " + k + ".a, r: " + k + ".r, s: " + k + ".s}})[1]");
+        }
+        return branches.size() == 1 ? branches.get(0) : branches.stream().map(b -> "(" + b + ")").collect(Collectors.joining(", ", "concatenate(", ")"));
+    }
+
+    private void cutsOf(Writer d, Env env, boolean characteristic, List<String> out) {
+        if (d.condition() != null) cuts(d.condition(), env, out);
+        if (d.value() != null && d.value().has("node")) cuts(d.value(), env, out);
+        if (d.exceptions() != null)
+            for (JsonNode m : d.exceptions().get("members"))
+                for (JsonNode x : m.get("defaults")) cutsOf(writer(x, d.type(), "", characteristic), env, characteristic, out);
+    }
+
+    private String consistencyDecision(JsonNode form) {
+        List<String> rows = new ArrayList<>();
+        for (JsonNode v : form.get("versions")) {
+            known(v, "subject", "assertion", "validity");
+            window(v.path("validity"), Model.name(form));
+            String s = var("s"), type = model.type(v.get("subject").asText());
+            rows.add("(for " + s + " in instances[list contains(" + typeList(type) + ", item.objectType)].label return if " + cond(v.get("assertion"), Env.of(s, type, null))
+                    + " then null else {rule: " + lit(Model.name(form)) + ", id: " + s + ", ch: \"EF-025\"})[item != null]");
+        }
+        return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
+    }
+
+    /**
+     * What is wrong with the input, a list of messages. An undeclared name or a malformed number would be read as an
+     * absent value, so each stops the evaluation, like the faults of the case input in RUNTIME-SEMANTICS ch. 5.7b.
+     */
+    private String inputCheck() {
+        List<String> types = new ArrayList<>();
+        for (String t : model.types()) {
+            List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), dates = new ArrayList<>(), roles = new ArrayList<>();
+            for (String d : model.chain(t)) {
+                for (JsonNode m : model.members(d, false)) {
+                    names.add(Model.name(m));
+                    numeric(m, numbers);
+                    if (node(m.get("datatype")).equals("Date")) dates.add(Model.name(m));
+                }
+                for (JsonNode f : model.facts())
+                    for (int i = 0; i < f.get("roles").size() && f.get("roles").size() == 2; i++)
+                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d)) roles.addAll(names(f.get("roles").get(1 - i)));
+                for (JsonNode m : model.members(d, true)) {
+                    (m.has("timeline") ? timed : marks).add(Model.name(m));
+                    if (m.has("timeline") && derived.contains(new Model.Key(d, Model.name(m), true))) written.add(Model.name(m));
+                }
+            }
+            types.add("{t: " + lit(t) + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: " + list(dates) + ", d: [" + String.join(", ", numbers) + "]}");
+        }
+        List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>();
+        for (JsonNode p : model.parameters()) {
+            parameters.add(Model.name(p));
+            numeric(p, numbers);
+        }
+        String undeclared = "(for n1 in %s[not(list contains(%s, item))] return \"EF-040 not declared: \" + n1)";
+        // a number of the input is a decimal text that fits the declared decimals (EF-004)
+        String misfit = "flatten(for d1 in %s return for n1 in f_nums(get value(%s, d1.n)) return if number(n1) = null then \"DMN-INPUT not a number: \" + d1.n "
+                + "else if decimal(number(n1), d1.k) != number(n1) then \"EF-004 \" + d1.n + \" \" + n1 else null)";
+        List<String> checks = new ArrayList<>(List.of(
+                "if count(distinct values(instances.label)) < count(instances) then [\"EF-039 a label occurs twice\"] else []",
+                "flatten(for o1 in instances return for t1 in [m1[item.t = o1.objectType][1]] return if t1 = null then [\"EF-040 not declared: \" + o1.objectType] else concatenate("
+                        + String.format(undeclared, "f_keys(o1.attributes)", "t1.a") + ", " + String.format(undeclared, "f_nn(o1.characteristics)", "t1.c") + ", "
+                        + String.format(undeclared, "f_keys(o1.characteristicTimelines)", "t1.k") + ", "
+                        + "(for n1 in f_keys(o1.characteristicTimelines)[list contains(t1.w, item)] return \"EF-041 \" + n1), "
+                        + String.format(undeclared, "f_keys(o1.roles)", "t1.r") + ", "
+                        + "(for n1 in flatten(for k1 in f_keys(o1.roles) return get value(o1.roles, k1)) return if get value(f_ix, n1) = null then \"EF-002 no object: \" + n1 else null), "
+                        + "(for n1 in t1.e return if get value(o1.attributes, n1).date != null and date(get value(o1.attributes, n1).date) = null then \"EF-003 no date: \" + n1 else null), "
+                        + String.format(misfit, "t1.d", "o1.attributes") + "))",
+                "if asOfDate != null and date(asOfDate) = null then [\"EF-003 no date: \" + asOfDate] else []",
+                String.format(undeclared, "f_keys(parameters)", list(parameters)),
+                String.format(misfit, "[" + String.join(", ", numbers) + "]", "parameters")));
+        // a parameter read at the evaluation date has a value on it (ch. 8.4)
+        for (String v : vintages)
+            checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");
+        return "(for m1 in [[" + String.join(", ", types) + "]] return concatenate(" + String.join(", ", checks) + ")[item != null])[1]";
+    }
+
+    private static void numeric(JsonNode declaration, List<String> out) {
+        JsonNode dt = declaration.get("datatype");
+        if (node(dt).equals("Number") && rep(dt) == DEC) out.add("{n: " + lit(Model.name(declaration)) + ", k: " + (dt.path("whole").asBoolean() ? "0" : dt.get("decimals").asText()) + "}");
+    }
+
+    // ---- the document
+    private void visit(Object key) {
+        if (done.contains(key)) return;
+        if (!active.add(key)) throw DmnCode.CYCLE.refuse(key instanceof Model.Key k ? k.type() + "." + k.name() : key.toString());
+        reads = new LinkedHashSet<>();
+        String body, name;
+        Collection<JsonNode> forms = List.of();
+        if (key instanceof Model.Key m) {
+            body = memberDecision(m);
+            name = m.name() + " (" + m.type() + ")";
+            forms = targets.get(m).forms;
+        } else if (key.toString().startsWith("fact ")) {
+            name = key.toString().substring(5);
+            body = factDecision(model.fact(name));
+        } else {
+            JsonNode form = rules.get("consistencies").get(Integer.parseInt(key.toString().substring(12)));
+            body = consistencyDecision(form);
+            name = Model.name(form);
+            forms = List.of(form);
+        }
+        Set<Object> needs = reads;
+        for (Object n : needs) visit(n);
+        List<String> entries = new ArrayList<>(), requires = new ArrayList<>();
+        for (Object n : needs) {
+            requires.add(id(n));
+            if (n instanceof Model.Key) entries.add("k_" + id(n) + ": context(for r in " + id(n) + " return {key: r.id, value: r})");
+        }
+        active.remove(key);
+        done.add(key);
+        decisions.add(new Decision(id(key), name, key, requires, Helpers.wrap(body, entries), forms));
+    }
+
+    OperatonDmn lower() {
+        for (Object k : targets.keySet()) visit(k);
+        for (int i = 0; i < rules.path("consistencies").size(); i++) visit("consistency " + i);
+        List<String> out = decisions.stream().filter(d -> !d.key().toString().startsWith("fact ")).map(Decision::id).toList();
+        String rows = out.stream().map(i -> i + ": " + i).collect(Collectors.joining(", ", "{", "}"));
+        decisions.add(new Decision("outcome", "outcome", null, out, Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then " + rows
+                + " else assert(null, false, u1[1]))[1]", List.of()), List.of()));
+        return new OperatonDmn(DmnWriter.write(decisions), manifest());
+    }
+
+    /** what each decision of the outcome decides, for a reader of the result */
+    private JsonNode manifest() {
+        ObjectNode out = new ObjectMapper().createObjectNode();
+        for (Decision d : decisions) {
+            if (d.key() == null || d.key().toString().startsWith("fact ")) continue;
+            ObjectNode o = out.putObject(d.id());
+            if (d.key() instanceof Model.Key k) o.put("type", k.type()).put(k.characteristic() ? "characteristic" : "attribute", k.name());
+            else o.put("consistency", d.name());
+            ArrayNode forms = o.putArray("forms");
+            d.forms().forEach(f -> forms.add(Model.name(f)));
+        }
+        return out;
+    }
+}

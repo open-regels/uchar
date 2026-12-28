@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Replay of case files through the generated DMN, on Operaton and on the edge-rule-engine.
+
+    BACKEND=<jar> EDGE_ENGINE=<dir with node_modules/@open-regels/edge-rule-engine> \\
+    OPERATON=http://127.0.0.1:8095/engine-rest python3 replay.py [--refused] <case zone> [name ...]
+
+A golden case must give exactly its `expected` on both engines, and both the same result. A red case must stop with an
+error on both, on the edge-rule-engine with the code of its `expectedFault` (Operaton's REST answer carries no reason).
+Exits non-zero on any miss. The deployments it makes are removed again.
+"""
+import collections
+import concurrent.futures
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+from fractions import Fraction
+
+BASE = os.environ.get("OPERATON", "http://127.0.0.1:8095/engine-rest")
+EDGE = """import fs from 'fs';
+const e=await import(process.argv[2]);const jobs=JSON.parse(fs.readFileSync(process.argv[3],'utf8'));const out=[];
+for(const j of jobs){let m;try{m=e.parseDmn(j.xml)}catch(x){out.push(j.cases.map(()=>({error:'parse: '+x.message})));continue}
+out.push(j.cases.map(v=>{const t=performance.now();try{return {value:e.evaluateRest(m,'outcome',v)[0].outcome.value,ms:performance.now()-t}}catch(x){return {error:String(x.message)}}}))}
+fs.writeFileSync(process.argv[4],JSON.stringify(out))"""
+
+
+# red cases this backend answers without the fault, with the reason; an entry that no longer applies fails
+KNOWN = {
+    "clamp-reads-bounds-in-order": "a Let with an empty binder is empty at once; a fault of an operand read before the binder is lost",
+    "duration-reads-van-before-tot": "the same",
+}
+
+
+class Outside(Exception):
+    """an expectation this runner does not compare"""
+
+
+def post(path, body, ctype="application/json"):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BASE + path, body, {"Content-Type": ctype})) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(e.read().decode()[:300])
+
+
+def deploy(xml):
+    """each deployment has a tenant of its own: parallel deployments of one decision key collide inside Operaton"""
+    b = uuid.uuid4().hex
+    part = lambda h, v: f"--{b}\r\nContent-Disposition: form-data; {h}\r\n\r\n{v}\r\n"
+    body = part('name="deployment-name"', "uchar-replay") + part('name="tenant-id"', b) + part('name="m"; filename="m.dmn"', xml) + f"--{b}--\r\n"
+    d = post("/deployment/create", body.encode(), f"multipart/form-data; boundary={b}")
+    return d["id"], next(k for k, v in d["deployedDecisionDefinitions"].items() if v["key"] == "outcome")
+
+
+def undeploy(dep):
+    urllib.request.urlopen(urllib.request.Request(f"{BASE}/deployment/{dep}?cascade=true", method="DELETE"))
+
+
+def on_operaton(xml, cases):
+    """per case (result or None, error or None, milliseconds)"""
+    try:
+        dep, key = deploy(xml)
+    except RuntimeError as e:
+        return [(None, f"deploy: {e}", 0)] * len(cases)
+    out = []
+    try:
+        for c in cases:
+            t = time.perf_counter()
+            try:
+                r, e = post(f"/decision-definition/{key}/evaluate", json.dumps({"variables": variables(c)}).encode())[0]["outcome"]["value"], None
+            except RuntimeError as x:
+                r, e = None, str(x)
+            out.append((r, e, (time.perf_counter() - t) * 1000))
+    finally:
+        undeploy(dep)
+    return out
+
+
+def on_edge(jobs):
+    with tempfile.TemporaryDirectory() as tmp:
+        t = pathlib.Path(tmp)
+        (t / "e.mjs").write_text(EDGE)
+        (t / "in.json").write_text(json.dumps([{"xml": x, "cases": [variables(c) for c in cs]} for x, cs in jobs]))
+        engine = pathlib.Path(os.environ["EDGE_ENGINE"]) / "node_modules/@open-regels/edge-rule-engine/dist/index.js"
+        subprocess.run(["node", t / "e.mjs", engine.as_uri(), t / "in.json", t / "out.json"], check=True)
+        return [[(r.get("value"), r.get("error"), r.get("ms", 0)) for r in rs] for rs in json.loads((t / "out.json").read_text())]
+
+
+def variables(case):
+    js = lambda v: {"type": "Json", "value": json.dumps(v)}
+    return {"instances": js(case["input"]["instances"]), "parameters": js(case["input"]["parameters"]),
+            "asOfDate": {"type": "String", "value": case["asOfDate"]}}
+
+
+def lower(files):
+    """per document (dmn, manifest) or its refusal"""
+    r = subprocess.run(["java", "-jar", os.environ["BACKEND"], "--batch", *map(str, files)], check=True, capture_output=True, text=True, encoding="utf-8")
+    return [json.loads(x) for x in r.stdout.splitlines()]
+
+
+def value(v):
+    if v is None:
+        return None
+    if len(v) > 1:
+        raise Outside("a case value with a unit")
+    (k, x), = v.items()
+    return Fraction(x) if k == "number" else x
+
+
+def canonical(segs):
+    out = []
+    for a, b, w in segs:
+        if out and out[-1][1] == a and out[-1][2] == w:
+            out[-1] = (out[-1][0], b, w)
+        else:
+            out.append((a, b, w))
+    return out
+
+
+def compare(ir, case, manifest, result):
+    """the expectations of a case that the result misses"""
+    types = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}
+    inputs = {i["label"]: i for i in case["input"]["instances"]}
+    rows, facts, bad = {}, set(), []
+    for d, m in manifest.items():
+        for r in result[d] or []:
+            if "consistency" in m:
+                facts.add((r["rule"], r["id"], r["ch"]))
+                continue
+            char = "characteristic" in m
+            rows[m["type"], (m["characteristic"] if char else m["attribute"]).lower(), char, r["id"]] = r
+            if r.get("x"):
+                facts.add((r["x"], r["id"], "EF-027"))
+            facts |= {(f, r["id"], c) for f in m["forms"] for c in set(r.get("ch") or []) - {"EF-027"}}
+
+    def got(l, name, char):
+        t = types[inputs[l]["objectType"].lower()]
+        while True:
+            decl = next((x for x in t["characteristics" if char else "attributes"] if x["name"].lower() == name.lower()), None)
+            if decl:
+                break
+            t = types[t["supertype"].lower()]
+        r = rows.get((t["name"], name.lower(), char, l))
+        conv = lambda w: Fraction(w) if w is not None and not char and decl["datatype"]["node"] == "Number" else w
+        if r is None:
+            if char:
+                return name in inputs[l]["characteristics"]
+            v = inputs[l]["attributes"].get(name)
+            return [(g.get("from", ""), g.get("to", "~"), value(g["value"])) for g in v["timeline"]] if v and "timeline" in v else value(v)
+        if "t" in r:
+            return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
+        return conv(r["w"])
+
+    for e in case["expected"]:
+        k = e["kind"]
+        if k in ("attributeValue", "attributeEmpty"):
+            g, w = got(e["label"], e["attribute"], False), value(e.get("value"))
+            ok = g == w or (w is None and g == [])
+        elif k == "attributeTimeline":
+            g, w = got(e["label"], e["attribute"], False), canonical([(s.get("from", ""), s.get("to", "~"), value(s["value"])) for s in e["timeline"]])
+            ok = g == w
+        elif k in ("characteristicPresent", "characteristicAbsent"):
+            g, w = got(e["label"], e["characteristic"], True), k.endswith("Present")
+            ok = bool(g) == w
+        elif k == "consistent":
+            g, w, ok = facts, "consistent", not facts
+        elif k == "inconsistent":
+            g, w = facts, (e.get("rule"), e.get("label"), e.get("code"))
+            ok = any(all(y in (None, x) for x, y in zip(f, w)) for f in facts)
+        else:
+            raise Outside("expectation " + k)
+        if not ok:
+            bad.append(f"{k} {e.get('label', '')}.{e.get('attribute') or e.get('characteristic') or ''}: expected {w}, got {g}")
+    return bad
+
+
+def main(args):
+    show = "--refused" in args
+    zone, *names = [a for a in args if a != "--refused"]
+    zone = pathlib.Path(zone)
+    docs = [(str(p.parent.relative_to(zone)), p, sorted(p.parent.glob("case*.json"))) for p in sorted(zone.rglob("ir.json"))]
+    docs = [d for d in docs if d[2] and (not names or d[0] in names)]
+    if not docs:
+        sys.exit("no case files")
+    refused, jobs = collections.defaultdict(list), []
+    for (name, p, cs), low in zip(docs, lower([d[1] for d in docs]), strict=True):
+        if "refusal" in low:
+            refused[low["refusal"]].append(name)
+        else:
+            jobs.append((name, json.loads(p.read_text()), low, [(c.name, json.loads(c.read_text())) for c in cs]))
+    args = [(low["dmn"], [c for _, c in cs]) for _, _, low, cs in jobs]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        operaton = list(pool.map(lambda a: on_operaton(*a), args))
+    failed = played = ncases = 0
+    ms = collections.defaultdict(list)
+    for (name, ir, low, cases), ops, eds in zip(jobs, operaton, on_edge(args)):
+        problems = []
+        try:
+            for (cn, c), op, ed in zip(cases, ops, eds):
+                fault = c.get("expectedFault")
+                for engine, (r, err, t) in (("operaton", op), ("edge", ed)):
+                    ms[engine].append(t)
+                    if fault:
+                        if err is None:
+                            problems.append(f"{cn} {engine}: no error, expected {fault['code']}")
+                        elif engine == "edge" and fault["code"] not in err:
+                            problems.append(f"{cn} edge: expected {fault['code']}, got {err[-200:]}")
+                    elif err:
+                        problems.append(f"{cn} {engine}: {err[-200:]}")
+                    else:
+                        problems += [f"{cn} {engine}: {p}" for p in compare(ir, c, low["manifest"], r)]
+                if op[0] != ed[0]:
+                    problems.append(f"{cn}: the two engines give different results")
+                ncases += 1
+        except Outside as e:
+            refused[f"runner: {e}"].append(name)
+            continue
+        if name in KNOWN and "red" in zone.name:
+            problems = [] if problems else ["a stale entry in KNOWN"]
+        if problems:
+            failed += 1
+            print("FAIL", name, *problems[:4], sep="\n     ")
+        else:
+            played += 1
+    print(f"{zone.name}: played {played} ({ncases} cases on both engines), failed {failed}, refused {sum(map(len, refused.values()))}; "
+          + ", ".join(f"{k} {sorted(v)[len(v) // 2]:.1f} ms" for k, v in ms.items()) + " per case (median)")
+    if show:
+        kinds = collections.Counter()
+        for r, ns in refused.items():
+            kinds[r.split(" (")[0]] += len(ns)
+        for r, n in kinds.most_common():
+            print(f"  {n:4} {r}")
+    return failed > 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -2,8 +2,9 @@
 
 Status: working note of the card `operaton-dmn-backend`
 (`backlog/doing/20261228-operaton-dmn-backend.md`). Phase 1 (inventory, §1–2)
-and the design spike (§3) are done; the prototype is
-`backends/operaton-dmn/spike/`.
+and the design spike (§3) are done; phase 2, the backend in
+`backends/operaton-dmn/`, has started (§5). The spike's Python prototype is
+in the git history (49b21ee2e).
 
 ## 1. Target models and what they use
 
@@ -225,3 +226,46 @@ totalled over the year. Amounts and articles are fictitious.
 - Which RegelSpraak model stands for the PRA, whose DMN is hand-written?
 - Can ALEF be run headless here (it needs an MPS home) to produce the
   SMI JSON, and the Java service for the comparison of values?
+
+## 5. The backend (phase 2, first part, 2026-12-28)
+
+The Java backend replaces the prototype. Where this section differs from
+§3 and §4, this section holds.
+
+| Zone | With cases | Played | Failed | Refused by code |
+|---|---|---|---|---|
+| `corpus/golden` | 451 | 213 (625 cases) | 0 | 238 |
+| `toka/cases` | 29 | 19 | 0 | 10 |
+| `corpus/red` | 80 | 18, of which 2 known deviations | 0 | 62 |
+
+Both engines give the same result on every golden and TOKA case played.
+The red cases check that the evaluation stops with the right fault.
+
+- **Faults stop the evaluation** (corrects §3.2 point 7). `assert` raises an
+  error on both engines, so EF-006, EF-016, EF-036, the defects of the case
+  input and a number that may have reached 34 digits are no longer a field or a
+  null. Operaton's REST answer does not carry the code; its log and the
+  edge-rule-engine do.
+- **What is not reached must not fault.** FEEL evaluates both sides of `and`
+  and every entry of a context. Composite conditions, candidates and values are
+  therefore lowered to nested `if`s, in the order of RS ch. 5.10. A quantifier
+  fold still reads all its members, so it can stop on a fault that uchar would
+  not reach.
+- **Two known deviations** (`corpus/red`): a `Let` with an empty binder is empty
+  at once, so a fault of an operand read before the binder is lost.
+- **Speed** (corrects §3.3): keyed contexts and a smaller result take the example
+  for 400 persons from 77 s to 0.8 s on Operaton (edge 0.5 s). Single runs.
+- **Digits**: the yearly total of the example, which adds amounts in twelfths
+  over exact lengths of periods, works at an income of 10 billion and stops at
+  33 billion.
+- **The two unexplained TOKA refusals were mistakes of the prototype**: names
+  match without regard to case (IR-SPEC ch. 2.1), and a side without a unit
+  adopts the other's. TOKA-24 now plays; TOKA-25 is refused for its date with a
+  time.
+- **The loader of `backends/drools` is not reused** (corrects §4). Its records
+  keep an older shape of the document with side tables; the lowering reads the
+  wire, as `backends/clingo` does.
+- A date outside the years 1 to 9999 stops the evaluation, where uchar's range
+  is wider.
+
+Next: day count and whole period, allocation, then a gate of its own.

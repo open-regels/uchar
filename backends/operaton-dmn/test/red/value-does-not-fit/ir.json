@@ -1,0 +1,627 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Aanvrager",
+        "animate": true,
+        "plural": "Aanvragers",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "toetsingsinkomen",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "EUR",
+                  "system": "Munt",
+                  "canonical": "EUR",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                },
+                {
+                  "node": "Unit",
+                  "abbreviation": "jr",
+                  "system": "Tijd",
+                  "canonical": "jr",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "exponent": -1
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "eigen bijdrage",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "EUR",
+                  "system": "Munt",
+                  "canonical": "EUR",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                },
+                {
+                  "node": "Unit",
+                  "abbreviation": "mnd",
+                  "system": "Tijd",
+                  "canonical": "jr",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 12
+                  },
+                  "exponent": -1
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "maandtoeslag",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "EUR",
+                  "system": "Munt",
+                  "canonical": "EUR",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                },
+                {
+                  "node": "Unit",
+                  "abbreviation": "mnd",
+                  "system": "Tijd",
+                  "canonical": "jr",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 12
+                  },
+                  "exponent": -1
+                }
+              ]
+            },
+            "timeline": {
+              "node": "TimelineFacet",
+              "granularity": "month",
+              "count": 1
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "jaartoeslag",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "EUR",
+                  "system": "Munt",
+                  "canonical": "EUR",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "characteristics": [
+          {
+            "node": "Characteristic",
+            "name": "gehuwd",
+            "kind": "adjectival",
+            "timeline": {
+              "node": "TimelineFacet",
+              "granularity": "month",
+              "count": 1
+            }
+          },
+          {
+            "node": "Characteristic",
+            "name": "verzekerd",
+            "kind": "adjectival",
+            "timeline": {
+              "node": "TimelineFacet",
+              "granularity": "month",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ],
+    "factTypes": [],
+    "parameters": [
+      {
+        "node": "Parameter",
+        "name": "standaardpremie",
+        "datatype": {
+          "node": "Number",
+          "whole": false,
+          "decimals": 2,
+          "sign": "unspecified",
+          "unit": [
+            {
+              "node": "Unit",
+              "abbreviation": "EUR",
+              "system": "Munt",
+              "canonical": "EUR",
+              "factorToCanonical": {
+                "num": 1,
+                "den": 1
+              }
+            },
+            {
+              "node": "Unit",
+              "abbreviation": "mnd",
+              "system": "Tijd",
+              "canonical": "jr",
+              "factorToCanonical": {
+                "num": 1,
+                "den": 12
+              },
+              "exponent": -1
+            }
+          ]
+        },
+        "timeline": {
+          "node": "TimelineFacet",
+          "granularity": "month",
+          "count": 1
+        }
+      }
+    ],
+    "domains": [],
+    "unitSystems": [
+      {
+        "node": "UnitSystem",
+        "name": "Munt",
+        "units": [
+          {
+            "node": "Unit",
+            "abbreviation": "EUR",
+            "system": "Munt",
+            "canonical": "EUR",
+            "factorToCanonical": {
+              "num": 1,
+              "den": 1
+            },
+            "symbol": "€",
+            "spellings": [
+              "euro",
+              "euros"
+            ]
+          }
+        ]
+      },
+      {
+        "node": "UnitSystem",
+        "name": "Tijd",
+        "units": [
+          {
+            "node": "Unit",
+            "abbreviation": "mnd",
+            "system": "Tijd",
+            "canonical": "jr",
+            "factorToCanonical": {
+              "num": 1,
+              "den": 12
+            },
+            "spellings": [
+              "maand"
+            ]
+          },
+          {
+            "node": "Unit",
+            "abbreviation": "jr",
+            "system": "Tijd",
+            "canonical": "jr",
+            "factorToCanonical": {
+              "num": 1,
+              "den": 1
+            },
+            "spellings": [
+              "jaar"
+            ]
+          }
+        ]
+      }
+    ],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "eigen bijdrage",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "eigen bijdrage",
+              "subjectType": "Aanvrager",
+              "source": {
+                "snippet": "De eigen bijdrage van een Aanvrager"
+              }
+            },
+            "value": {
+              "node": "Binary",
+              "op": "percentageOf",
+              "left": {
+                "node": "Literal",
+                "value": {
+                  "number": "5"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "5"
+                }
+              },
+              "right": {
+                "node": "AttributeReference",
+                "attribute": "toetsingsinkomen",
+                "subjectType": "Aanvrager",
+                "source": {
+                  "snippet": "zijn toetsingsinkomen"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "EUR",
+                    "system": "Munt",
+                    "canonical": "EUR",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  },
+                  {
+                    "node": "Unit",
+                    "abbreviation": "jr",
+                    "system": "Tijd",
+                    "canonical": "jr",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    },
+                    "exponent": -1
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "5% van zijn toetsingsinkomen"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ],
+        "statuteAnnotations": [
+          "fictieve Toeslagregeling, art. 1"
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "jaartoeslag",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "jaartoeslag",
+              "subjectType": "Aanvrager",
+              "source": {
+                "snippet": "De jaartoeslag van een Aanvrager"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "total",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "maandtoeslag",
+                  "subjectType": "Aanvrager",
+                  "source": {
+                    "snippet": "zijn maandtoeslag"
+                  }
+                }
+              ],
+              "elementType": "Aanvrager",
+              "filter": {
+                "node": "CharacteristicCheck",
+                "characteristic": "verzekerd",
+                "negated": false,
+                "source": {
+                  "snippet": "gedurende de tijd dat hij verzekerd is"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "EUR",
+                    "system": "Munt",
+                    "canonical": "EUR",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "het totaal van zijn maandtoeslag gedurende de tijd dat hij verzekerd is"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ],
+        "statuteAnnotations": [
+          "fictieve Toeslagregeling, art. 3"
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [],
+    "startPointDeterminations": [],
+    "ruleGroups": [],
+    "prioritizedDefaults": [
+      {
+        "node": "PrioritizedDefaults",
+        "name": "maandtoeslag",
+        "subject": "Aanvrager",
+        "attribute": "maandtoeslag",
+        "defaults": [
+          {
+            "node": "Default",
+            "name": "maandtoeslag met partner",
+            "justification": {
+              "node": "CharacteristicCheck",
+              "characteristic": "gehuwd",
+              "negated": false,
+              "source": {
+                "snippet": "hij gehuwd is"
+              }
+            },
+            "consequence": {
+              "node": "Binary",
+              "op": "minus",
+              "left": {
+                "node": "Binary",
+                "op": "times",
+                "left": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "2"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "2"
+                  }
+                },
+                "right": {
+                  "node": "ParameterReference",
+                  "parameter": "standaardpremie",
+                  "source": {
+                    "snippet": "de standaardpremie"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 2,
+                  "sign": "unspecified",
+                  "unit": [
+                    {
+                      "node": "Unit",
+                      "abbreviation": "EUR",
+                      "system": "Munt",
+                      "canonical": "EUR",
+                      "factorToCanonical": {
+                        "num": 1,
+                        "den": 1
+                      }
+                    },
+                    {
+                      "node": "Unit",
+                      "abbreviation": "mnd",
+                      "system": "Tijd",
+                      "canonical": "jr",
+                      "factorToCanonical": {
+                        "num": 1,
+                        "den": 12
+                      },
+                      "exponent": -1
+                    }
+                  ]
+                },
+                "source": {
+                  "snippet": "2 maal de standaardpremie"
+                }
+              },
+              "right": {
+                "node": "AttributeReference",
+                "attribute": "eigen bijdrage",
+                "subjectType": "Aanvrager",
+                "source": {
+                  "snippet": "zijn eigen bijdrage"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "EUR",
+                    "system": "Munt",
+                    "canonical": "EUR",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  },
+                  {
+                    "node": "Unit",
+                    "abbreviation": "mnd",
+                    "system": "Tijd",
+                    "canonical": "jr",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 12
+                    },
+                    "exponent": -1
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "2 maal de standaardpremie min zijn eigen bijdrage"
+              }
+            },
+            "statuteAnnotations": [
+              "fictieve Toeslagregeling, art. 2 lid 2"
+            ]
+          },
+          {
+            "node": "Default",
+            "name": "maandtoeslag",
+            "justification": {
+              "node": "Compound",
+              "quantifier": "all",
+              "threshold": 0,
+              "parts": [],
+              "source": {
+                "snippet": "altijd"
+              }
+            },
+            "consequence": {
+              "node": "Binary",
+              "op": "minus",
+              "left": {
+                "node": "ParameterReference",
+                "parameter": "standaardpremie",
+                "source": {
+                  "snippet": "de standaardpremie"
+                }
+              },
+              "right": {
+                "node": "AttributeReference",
+                "attribute": "eigen bijdrage",
+                "subjectType": "Aanvrager",
+                "source": {
+                  "snippet": "zijn eigen bijdrage"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "EUR",
+                    "system": "Munt",
+                    "canonical": "EUR",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  },
+                  {
+                    "node": "Unit",
+                    "abbreviation": "mnd",
+                    "system": "Tijd",
+                    "canonical": "jr",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 12
+                    },
+                    "exponent": -1
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de standaardpremie min zijn eigen bijdrage"
+              }
+            },
+            "statuteAnnotations": [
+              "fictieve Toeslagregeling, art. 2 lid 1"
+            ]
+          }
+        ],
+        "source": {
+          "snippet": "fictieve Toeslagregeling, art. 2 lid 1"
+        },
+        "validity": {
+          "node": "Validity"
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
