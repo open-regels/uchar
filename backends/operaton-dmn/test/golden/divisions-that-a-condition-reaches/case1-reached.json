@@ -1,0 +1,160 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "P1",
+        "objectType": "Ploeg",
+        "attributes": {
+          "punten": {
+            "number": "30"
+          },
+          "uren": {
+            "number": "0"
+          }
+        },
+        "roles": {
+          "wachten": [
+            "S3",
+            "S1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "S1",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "5"
+          },
+          "keuringen": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "S2",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "6"
+          },
+          "keuringen": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "ploeg": [
+            "P1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "S3",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "70"
+          },
+          "keuringen": {
+            "number": "7"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "tweetal"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "eenling",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "hoogstens",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "geen"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "norm",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "tweetal",
+      "label": "P1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "eenling",
+      "label": "P1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "hoogstens",
+      "label": "P1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "norm",
+      "label": "P1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "niet te veel punten",
+      "label": "P1",
+      "code": "EF-025"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "niet te veel punten",
+      "label": "P1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "totaal",
+      "value": {
+        "number": "81"
+      }
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "totaal",
+      "label": "P1",
+      "code": "EF-005"
+    }
+  ]
+}

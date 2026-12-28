@@ -1,9 +1,6 @@
 # Documents this backend does not play: <zone> <name> <code>. RUNNER: test/replay.py has no reading for an expectation.
 corpus/golden ambiguous-fold-role-name DMN-015
-corpus/golden anchor-depth-two DMN-019
-corpus/golden anchor-forms DMN-019
 corpus/golden anchor-hub-own-hops DMN-035
-corpus/golden anchor-once-per-member DMN-031
 corpus/golden anchor/jutterswet-aanmeldquotum DMN-018
 corpus/golden anchor/jutterswet-aanspraaktelling DMN-018
 corpus/golden anchor/jutterswet-beschikkingsom DMN-018
@@ -17,12 +14,10 @@ corpus/golden anchor/jutterswet-taxatie DMN-023
 corpus/golden anchor/jutterswet-verzuimrente-dagen DMN-029
 corpus/golden anchor/jutterswet-vondstdossier DMN-012
 corpus/golden anchor/jutterswet-wachtersketen DMN-007
-corpus/golden at-most-reads-until-settled DMN-031
 corpus/golden bound-day-behind-a-failing-condition DMN-027
 corpus/golden closed-runtime-division-by-zero DMN-018
 corpus/golden date-with-parts DMN-026
 corpus/golden division-abs-by-numeric-zero DMN-023
-corpus/golden fold-filter-divides-by-zero DMN-031
 corpus/golden fractional-power-negative-base DMN-023
 corpus/golden jutterswet-aanmelderkrediet DMN-014
 corpus/golden jutterswet-aanspraakherziening DMN-018
@@ -32,13 +27,8 @@ corpus/golden jutterswet-bakenmeester DMN-008
 corpus/golden jutterswet-bakenmeester-let DMN-008
 corpus/golden jutterswet-bergingsklok DMN-025
 corpus/golden jutterswet-budgetgrens-op DMN-007
-corpus/golden jutterswet-deling-in-afwijking DMN-031
-corpus/golden jutterswet-deling-in-afwijking-omgekeerd DMN-031
-corpus/golden jutterswet-deponering-onder-invoer DMN-031
-corpus/golden jutterswet-deponering-onder-invoer-omgekeerd DMN-031
 corpus/golden jutterswet-dossierrecht-catala DMN-018
 corpus/golden jutterswet-dossierspelling DMN-018
-corpus/golden jutterswet-filterwacht DMN-031
 corpus/golden jutterswet-fout-op-tussenstand DMN-026
 corpus/golden jutterswet-fout-op-tussenstand-omgekeerd DMN-026
 corpus/golden jutterswet-getijdenpaar DMN-012
@@ -55,9 +45,7 @@ corpus/golden jutterswet-kamerheffing-catala DMN-018
 corpus/golden jutterswet-kamerhuishouden-catala DMN-018
 corpus/golden jutterswet-kenmerknamen-strikt DMN-001
 corpus/golden jutterswet-keurder-strikt DMN-001
-corpus/golden jutterswet-keurgemiddelde DMN-031
 corpus/golden jutterswet-keurlast DMN-017
-corpus/golden jutterswet-keurquotient DMN-031
 corpus/golden jutterswet-keurtermijn DMN-025
 corpus/golden jutterswet-keurunie DMN-028
 corpus/golden jutterswet-kinderdeler DMN-018
@@ -83,17 +71,13 @@ corpus/golden jutterswet-pachtvenster DMN-008
 corpus/golden jutterswet-penningbeschikking-catala DMN-018
 corpus/golden jutterswet-penningjaar DMN-029
 corpus/golden jutterswet-penningstaffel-catala DMN-018
-corpus/golden jutterswet-ploegaandeel DMN-031
-corpus/golden jutterswet-ploegblokkade DMN-019
 corpus/golden jutterswet-ploegseizoen DMN-009
 corpus/golden jutterswet-postenheffing DMN-018
-corpus/golden jutterswet-registervoorrang DMN-019
 corpus/golden jutterswet-rekenen-per-dag DMN-017
 corpus/golden jutterswet-rolnaam-in-twee-feittypen DMN-015
 corpus/golden jutterswet-rolverwachting RUNNER
 corpus/golden jutterswet-rolverwachting-strikt DMN-001
 corpus/golden jutterswet-saldotoezicht DMN-019
-corpus/golden jutterswet-seinwacht DMN-031
 corpus/golden jutterswet-seizoenaanvang DMN-009
 corpus/golden jutterswet-seizoenboeking DMN-009
 corpus/golden jutterswet-seizoenkopie DMN-009
@@ -112,7 +96,6 @@ corpus/golden jutterswet-uniestratum DMN-028
 corpus/golden jutterswet-unievoorwaarde DMN-028
 corpus/golden jutterswet-vaarwaterspelling DMN-018
 corpus/golden jutterswet-vaarwatertoeslag-catala DMN-018
-corpus/golden jutterswet-vacuumwacht DMN-031
 corpus/golden jutterswet-vangstwaardering DMN-012
 corpus/golden jutterswet-vast-startpunt DMN-013
 corpus/golden jutterswet-vergunningketen DMN-035
@@ -121,12 +104,8 @@ corpus/golden jutterswet-vergunningtermijnen DMN-035
 corpus/golden jutterswet-verzuimrente-dagen-afgerond DMN-029
 corpus/golden jutterswet-volledig-gegeven DMN-001
 corpus/golden jutterswet-vondstunie DMN-028
-corpus/golden jutterswet-voorwaarde-onder-invoer DMN-031
-corpus/golden jutterswet-voorwaarde-onder-invoer-omgekeerd DMN-031
 corpus/golden jutterswet-vormenkabinet DMN-006
-corpus/golden jutterswet-vouwfilter-buiten-de-beurt DMN-031
 corpus/golden jutterswet-waarderingsinvoer DMN-018
-corpus/golden jutterswet-wachtdeling DMN-031
 corpus/golden jutterswet-wachtersketen-rgs DMN-007
 corpus/golden jutterswet-wrakbasis-vervangen-basis-groep DMN-033
 corpus/golden jutterswet-wrakbasis-vervangen-basis-regel DMN-033

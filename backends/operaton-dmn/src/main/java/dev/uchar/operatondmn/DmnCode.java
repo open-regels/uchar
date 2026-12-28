@@ -32,7 +32,7 @@ public enum DmnCode {
     FOLD(28, "a fold of this form"),
     TOTAL(29, "a total over time of this form"),
     WHOLE_PERIOD(30, "a condition over a whole period"),
-    DIVISION_IN_CONDITION(31, "a division inside a condition"),
+    DIVISION_IN_CONDITION(31, "a division inside a condition of this form"),
     PREDICATE(32, "a predicate of this kind"),
     DEFAULTS(33, "a combination of defaults of this form"),
     ASSIGNMENT(34, "a value written to another kind of member"),

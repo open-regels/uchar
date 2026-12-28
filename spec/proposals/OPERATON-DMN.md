@@ -234,7 +234,7 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 291 (832 cases) | 0 | 1 | 159 |
+| `corpus/golden` | 451 | 312 (901 cases) | 0 | 1 | 138 |
 | `toka/cases` | 29 | 26 | 0 | 0 | 3 |
 | `corpus/red` | 80 | 30 | 0 | 2 | 48 |
 
@@ -374,5 +374,18 @@ The red cases check that the evaluation stops with the right fault.
   changes `scripts/`, the `Makefile`, `gates.yml` and the gate list, which are
   the maintainer's, and it adds docker and node to what the gate set needs.
 
-Next: the largest refusals, which are other expression forms (DMN-018, 33
-goldens) and `inferFromEmpty: false` (DMN-001, 18).
+- **A division in a condition** (RS ch. 5.6, 5.10, 5.11). The truth of a
+  condition and what it deposits are two expressions over the same node. The
+  second follows the reading order: a composite and a quantifier fold deposit up
+  to the part or member that settles them, a filter for every member, a defaults
+  group only for the default that decides. Refused (DMN-031): on a
+  time-dependent member, where uchar reads every part; in the condition of a
+  creation or an allocation; and in a quantifier over members that a rule links
+  or along a path. The check whether a member is the object itself
+  (`IdentityCheck`) is lowered as well.
+
+Next: what RegelSpraak can write and this backend refuses. Of the 138 goldens
+refused, DMN-018 is the largest group (33), but 31 of those are forms that only
+Catala or a hand-written document has. From a RegelSpraak source come, among
+others, dimensions (7), dates with a time (3), recursion (7), and
+`inferFromEmpty: false` (17), a mode of uchar itself.

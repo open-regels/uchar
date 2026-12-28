@@ -158,6 +158,7 @@ def compare(ir, case, manifest, result):
     inputs = {i["label"]: i for i in case["input"]["instances"]}
     rows, facts, bad = {}, set(), []
     inputs |= {r["label"]: r for d, m in manifest.items() if "creation" in m for r in result[d] or []}
+    groups = {(g["subject"].lower(), (g.get("attribute") or g["characteristic"]).lower()): f"{g['subject']}.{g.get('attribute') or g['characteristic']}" for g in ir["rules"].get("prioritizedDefaults", [])}
     for d, m in manifest.items():
         for r in result[d] or []:
             if "creation" in m:
@@ -172,7 +173,9 @@ def compare(ir, case, manifest, result):
             rows[m["type"], (m["characteristic"] if char else m["attribute"]).lower(), char, r["id"]] = r
             if r.get("x"):
                 facts.add((r["x"], r["id"], "EF-027"))
-            facts |= {(f, r["id"], c) for f in m["forms"] for c in set(r.get("ch") or []) - {"EF-027"}}
+            # what a defaults group deposits stands under the member it writes (ch. 7.9)
+            group = groups.get((m["type"].lower(), (m["characteristic"] if char else m["attribute"]).lower()))
+            facts |= {(f, r["id"], c) for f in ([group] if group else m["forms"]) for c in set(r.get("ch") or []) - {"EF-027"}}
 
     def got(l, name, char):
         t = types[inputs[l]["objectType"].lower()]

@@ -1,0 +1,104 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "P1",
+        "objectType": "Ploeg",
+        "attributes": {
+          "punten": {
+            "number": "30"
+          },
+          "uren": {
+            "number": "3"
+          }
+        },
+        "roles": {
+          "wachten": [
+            "S4",
+            "S3",
+            "S1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "S1",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "5"
+          },
+          "keuringen": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "S3",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "70"
+          },
+          "keuringen": {
+            "number": "7"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "S4",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurpunten": {
+            "number": "80"
+          },
+          "keuringen": {
+            "number": "8"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "tweetal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "eenling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "hoogstens"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "geen"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P1",
+      "attribute": "norm"
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

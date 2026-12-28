@@ -66,6 +66,8 @@ class Expressions {
     private int fresh;
     /** whether the condition at hand is that of a writer, where a whole-period qualifier is a truth per bucket */
     private boolean gating;
+    /** whether what the condition at hand deposits is kept, so that it may divide */
+    boolean depositing;
     private final Set<String> openDayKinds = new LinkedHashSet<>();
     /** the binder of the counted day, which no document can name */
     private static final String DAY = "\0day";
@@ -726,8 +728,8 @@ class Expressions {
 
     // ---- conditions: always true or false, never null
     String cond(JsonNode node, Env env) {
+        if (divides(node) && !depositing) throw DmnCode.DIVISION_IN_CONDITION.refuse("of this form");
         if (node.has("wholePeriod")) return wholePeriod(node, env);
-        if (divides(node)) throw DmnCode.DIVISION_IN_CONDITION.refuse(null);
         switch (node(node)) {
             case "Compound": {
                 known(node, "quantifier", "threshold", "parts");
@@ -746,6 +748,11 @@ class Expressions {
                 return predicate(node, expr(node.get("operand"), env));
             }
             case "CharacteristicCheck": return characteristic(node, env);
+            case "IdentityCheck": {
+                known(node, "anchor", "negated");
+                if (!node.path("anchor").asText().equals("form")) throw DmnCode.CONDITION.refuse("IdentityCheck");
+                return "(" + env.elem() + (node.path("negated").asBoolean() ? " != " : " = ") + env.form() + ")";
+            }
             case "RoleMembership": {
                 known(node, "factType", "role", "negated", "counterpartType");
                 JsonNode fact = model.fact(node.get("factType").asText()), roles = fact.get("roles");
@@ -882,7 +889,7 @@ class Expressions {
             case "atMost" -> h + " > " + d + " or " + rest + " <= " + d;
             default -> h + " > " + d + " or " + rest + " < " + d;
         };
-        return parts.isEmpty() ? "[]" : "(for " + i + " in 1.." + parts.size() + " return if " + settled + " then false else " + pick + ")";
+        return parts.isEmpty() ? "[]" : "(for " + i + " in 1.." + parts.size() + " return if " + settled + " then null else " + pick + ")";
     }
 
     private static String threshold(JsonNode node) {
@@ -983,6 +990,20 @@ class Expressions {
                 return "concatenate(" + l + ", " + r + ")";
             }
             case "Rounding": return deposit(node.get("base"), env);
+            case "Clamp": return union(node, env, "base", "minimum", "maximum");
+            case "Aggregation": { // the filter of every member, the argument of those that pass, the fallback always (ch. 5.11)
+                List<String> all = new ArrayList<>(List.of(union(node, env, "emptyFallback")));
+                if (!ranged(node)) {
+                    if (node.has("filter") || node.get("kind").asText().equals("total")) break;
+                    for (JsonNode a : node.get("arguments")) all.add(deposit(a, env));
+                    return "concatenate(" + String.join(", ", all) + ")";
+                }
+                Range r = range(node, env);
+                Env inner = env.element(r.element(), r.type());
+                if (node.has("filter") && divides(node.get("filter"))) all.add("flatten(for " + r.element() + " in " + r.labels() + " return " + conditionDeposit(node.get("filter"), inner) + ")");
+                if (!node.get("kind").asText().equals("count") && divides(node.get("arguments"))) all.add("flatten(for " + r.element() + " in " + filtered(node, r, inner) + " return " + deposit(node.get("arguments").get(0), inner) + ")");
+                return "concatenate(" + String.join(", ", all) + ")";
+            }
             case "Let": {
                 String v = var("v"), name = node.get("binder").asText();
                 Val x = expr(node.get("value"), env);
@@ -992,8 +1013,80 @@ class Expressions {
                 return "flatten(for " + v + " in [" + x.code() + "] return concatenate(" + first + ", if " + v + " = null then [] else " + deposit(node.get("body"), inner) + "))";
             }
             case "IfThenElse":
-                return "(if " + cond(node.get("condition"), env) + " then " + deposit(node.get("then"), env) + " else " + deposit(node.get("else"), env) + ")";
-            default: throw DmnCode.EXPRESSION.refuse("a division inside " + node(node));
+                return "concatenate(" + conditionDeposit(node.get("condition"), env) + ", if " + cond(node.get("condition"), env) + " then " + deposit(node.get("then"), env) + " else " + deposit(node.get("else"), env) + ")";
+            default:
         }
+        throw DmnCode.EXPRESSION.refuse("a division inside " + node(node));
+    }
+
+    private String union(JsonNode node, Env env, String... fields) {
+        List<String> all = new ArrayList<>(List.of("[]"));
+        for (String f : fields) if (node.has(f)) all.add(deposit(node.get(f), env));
+        return "concatenate(" + String.join(", ", all) + ")";
+    }
+
+    /** what the evaluation of a condition deposits: that of the parts it reaches (ch. 5.10) */
+    String conditionDeposit(JsonNode node, Env env) {
+        if (!divides(node)) return "[]";
+        if (node.has("wholePeriod")) throw DmnCode.DIVISION_IN_CONDITION.refuse("over a whole period");
+        switch (node(node)) {
+            case "Comparison": return union(node, env, "left", "right");
+            case "Predicate": {
+                if (node.path("kind").asText().equals("dayKind")) break;
+                return union(node, env, "operand");
+            }
+            case "Compound": {
+                List<String> parts = new ArrayList<>(), deposits = new ArrayList<>();
+                for (JsonNode p : node.get("parts")) {
+                    parts.add(cond(p, env));
+                    deposits.add(conditionDeposit(p, env));
+                }
+                String q = node.get("quantifier").asText();
+                if (Set.of("all", "the", "none").contains(q)) {
+                    String out = "[]";
+                    for (int i = parts.size() - 1; i >= 0; i--)
+                        out = "concatenate(" + deposits.get(i) + ", " + (out.equals("[]") ? "[]" : "if " + parts.get(i) + (q.equals("none") ? " then [] else " + out : " then " + out + " else []")) + ")";
+                    return out;
+                }
+                String t = var("t");
+                for (int i = 0; i < deposits.size(); i++) deposits.set(i, deposits.get(i).equals("[]") ? "[]" : "if " + t + "[" + (i + 1) + "] = null then [] else " + deposits.get(i));
+                return "flatten(for " + t + " in [" + untilSettled(node, parts) + "] return concatenate(" + String.join(", ", deposits) + "))";
+            }
+            case "QuantifierFold": {
+                Range r = range(node, env);
+                Env inner = env.element(r.element(), r.type());
+                String filters = node.has("filter") ? "flatten(for " + r.element() + " in " + r.labels() + " return " + conditionDeposit(node.get("filter"), inner) + ")" : "[]";
+                if (!divides(node.get("test"))) return filters;
+                // the tests stop at the member that settles the outcome, in the order of ch. 5.7a
+                Range o = new Range(r.element(), r.type(), ordered(node, r, env));
+                String es = var("es"), i = var("i"), t = var("t"), hits = "count(partial[item = true])", rest = hits + " + count(" + es + ") + 1 - " + i, d = node.path("threshold").asText();
+                String settled = switch (node.get("quantifier").asText()) {
+                    case "all" -> "count(partial[item = false]) > 0";
+                    case "none" -> hits + " > 0";
+                    case "atLeast" -> hits + " >= " + d + " or " + rest + " < " + d;
+                    case "atMost" -> hits + " > " + d + " or " + rest + " <= " + d;
+                    case "exactly" -> hits + " > " + d + " or " + rest + " < " + d;
+                    default -> throw DmnCode.CONDITION.refuse("quantifier " + node.get("quantifier").asText());
+                };
+                String at = "for " + r.element() + " in [" + es + "[" + i + "]] return ";
+                return "concatenate(" + filters + ", flatten(for " + es + " in [" + filtered(node, o, inner) + "] return if count(" + es + ") = 0 then [] else for " + t + " in [for " + i + " in 1..count(" + es + ") return if " + settled
+                        + " then null else (" + at + cond(node.get("test"), inner) + ")[1]] return for " + i + " in 1..count(" + es + ") return if " + t + "[" + i + "] = null then [] else " + at + conditionDeposit(node.get("test"), inner) + "))";
+            }
+            default:
+        }
+        throw DmnCode.DIVISION_IN_CONDITION.refuse("inside " + node(node));
+    }
+
+    /** the members of a fold in the order of ch. 5.7a: the links that the object itself names, then the others by label */
+    private String ordered(JsonNode node, Range r, Env env) {
+        if (!node.has("sourceRole")) throw DmnCode.DIVISION_IN_CONDITION.refuse("asked of the members along a path");
+        JsonNode fact = model.fact(node.get("sourceRole").get("factType").asText());
+        if (makings.stream().anyMatch(m -> m.fact() == fact) || linkings.stream().anyMatch(l -> l.fact() == fact)) throw DmnCode.DIVISION_IN_CONDITION.refuse("asked of the members that a rule links");
+        List<String> own = new ArrayList<>();
+        for (JsonNode role : fact.get("roles"))
+            if (Model.same(Model.name(role), node.get("sourceRole").get("role").asText()))
+                for (String n : role.hasNonNull("plural") ? List.of(Model.name(role), role.get("plural").asText()) : List.of(Model.name(role)))
+                    own.add("f_nn(get value(f_inst(" + (node.has("anchor") ? env.form() : env.elem()) + ").roles, " + lit(n) + "))");
+        return "f_order_links(" + r.labels() + ", concatenate(" + String.join(", ", own) + "))";
     }
 }

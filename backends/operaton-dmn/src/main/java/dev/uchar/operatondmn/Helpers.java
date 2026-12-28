@@ -36,6 +36,7 @@ final class Helpers {
         {"f_in", "function(l, a) get value(f_inst(l).attributes, a)"},
         {"f_is", "function(l, ts) list contains(ts, f_inst(l).objectType)"},
         {"f_has", "function(l, k) list contains(f_nn(f_inst(l).characteristics), k)"},
+        {"f_order_links", "function(ls, own) concatenate(distinct values(own)[list contains(ls, item)], sort(ls[not(list contains(own, item))], function(x, y) x < y))"},
         // the segments of a given timeline; a value without periods in its place is a fault
         {"f_tl", "function(v, f, m) if v = null then [] else if v.timeline = null then (if m = null then [] else assert([], false, m)) "
                 + "else for g in v.timeline return {a: if g.from = null then \"\" else g.from, b: if g.to = null then \"~\" else g.to, w: get value(g.value, f)}"},

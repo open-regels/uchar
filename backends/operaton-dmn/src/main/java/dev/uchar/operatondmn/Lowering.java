@@ -230,14 +230,26 @@ final class Lowering extends Expressions {
 
     /** one writer: j justified, y the exact value, u whether there is one, w the value as its target holds it, ch what it deposits */
     private String candidate(Writer d, Env env, JsonNode decl, boolean characteristic) {
+        String asked = "[]";
+        depositing = true;
         String head = "{n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + ", j: " + within(d.validity(), d.condition() == null ? "true" : gate(d.condition(), env), "false");
-        if (characteristic) return head + ", w: " + (d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean()) + ", ch: []}";
+        if (d.condition() != null && divides(d.condition())) {
+            // on a target over time uchar reads every part of a condition, not up to the one that settles it
+            if (decl.has("timeline")) throw DmnCode.DIVISION_IN_CONDITION.refuse("of a time-dependent member, " + Model.name(decl));
+            asked = within(d.validity(), conditionDeposit(d.condition(), env), "[]");
+        }
+        if (characteristic) {
+            depositing = false;
+            return head + ", w: " + (d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean()) + ", ch: " + asked + "}";
+        }
         Val x = assigned(d.value(), env, decl);
         JsonNode dt = decl.get("datatype");
         Val.Rep to = rep(dt);
         Val y = new Val("y", x.rep());
         String w = to == RAT ? rat(y) : to == DEC ? fit(rat(y), dt) : "y";
-        return head + ", y: if j then " + x.code() + " else null, u: y != null, w: if u then " + w + " else null, ch: " + (divides(d.value()) ? "if j then " + deposit(d.value(), env) + " else []" : "[]") + "}";
+        String own = divides(d.value()) ? "(if j then " + deposit(d.value(), env) + " else [])" : "[]";
+        depositing = false;
+        return head + ", y: if j then " + x.code() + " else null, u: y != null, w: if u then " + w + " else null, ch: " + (asked.equals("[]") ? own : "concatenate(" + asked + ", " + own + ")") + "}";
     }
 
     private static Writer writer(JsonNode d, JsonNode validity, String type, String fallbackName, boolean characteristic) {
@@ -366,7 +378,7 @@ final class Lowering extends Expressions {
             if (init != null) {
                 all.add(init);
                 entries.add("z: if c = null and i = null then " + candidate(init, env.at(init.type()), decl, characteristic) + " else null");
-                otherwise = "if i != null or z.j != true then " + otherwise + " else if z.w != null or z.u = true then z else {n: null, s: [], w: null, ch: z.ch}";
+                otherwise = "if i != null then " + otherwise + " else if z.j != true then {n: null, s: [], w: i, ch: f_nn(z.ch)} else if z.w != null or z.u = true then z else {n: null, s: [], w: null, ch: z.ch}";
             }
             entries.add("g: if c != null then f_keep(c, i) else " + otherwise);
             String w = characteristic ? "(i = true or g.w = true)" : rep == RAT ? "f_rout(g.w)" : rep == DEC ? "(if g.w = null then null else string(g.w))" : "g.w";
@@ -374,8 +386,8 @@ final class Lowering extends Expressions {
             // a value that does not fit the declared decimals is a fault (EF-006)
             if (rep == DEC) w = "if g.u = true and g.w = null then assert(null, false, " + lit("EF-006 " + place) + ") else " + w;
             entries.add("w: " + w);
-            // outside a defaults group every justified writer deposits, inside one only the one that decides
-            String ch = stack != null ? "f_nn(" + o + ".g.ch)" : "distinct values(concatenate(flatten(" + o + ".cs[item.j = true].ch), f_nn(" + o + ".g.ch)))";
+            // outside a defaults group every writer deposits, inside one only the one that decides
+            String ch = stack != null ? "f_nn(" + o + ".g.ch)" : "distinct values(concatenate(flatten(" + o + ".cs.ch), f_nn(" + o + ".g.ch)))";
             String row = "(for " + o + " in [{" + String.join(", ", entries) + "}] return {" + (temporal ? "a: " + p : "id: " + s) + ", w: " + o + ".w, x: " + o + ".g.x, ch: " + ch
                     + ", r: " + o + ".g.n, s: f_nn(" + o + ".g.s)})[1]";
             for (Making m : makings) if (m.created().equals(type)) reads.add("creation " + m.form());
@@ -599,6 +611,14 @@ final class Lowering extends Expressions {
         for (JsonNode v : form.get("versions")) {
             known(v, "subject", "assertion", "validity");
             String s = var("s"), type = model.type(v.get("subject").asText());
+            if (divides(v.get("assertion"))) {
+                depositing = true;
+                String c = var("c"), holds = cond(v.get("assertion"), Env.of(s, type, null)), deposits = conditionDeposit(v.get("assertion"), Env.of(s, type, null));
+                depositing = false;
+                rows.add("flatten(for " + s + " in " + population(type) + ".label return for " + c + " in distinct values(" + within(v.path("validity"), "concatenate(if " + holds + " then [] else [\"EF-025\"], " + deposits + ")", "[]")
+                        + ") return {rule: " + lit(Model.name(form)) + ", id: " + s + ", ch: " + c + "})");
+                continue;
+            }
             rows.add("(for " + s + " in " + population(type) + ".label return if " + within(v.path("validity"), cond(v.get("assertion"), Env.of(s, type, null)), "true")
                     + " then null else {rule: " + lit(Model.name(form)) + ", id: " + s + ", ch: \"EF-025\"})[item != null]");
         }

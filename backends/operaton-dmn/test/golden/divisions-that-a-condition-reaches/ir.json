@@ -1,0 +1,798 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Ploeg",
+        "plural": "Ploegen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "tweetal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "eenling",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "hoogstens",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "geen",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "norm",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "punten",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "uren",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "totaal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      },
+      {
+        "node": "ObjectType",
+        "name": "Strandwacht",
+        "animate": true,
+        "plural": "Strandwachten",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "keurpunten",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "keuringen",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [
+      {
+        "node": "FactType",
+        "name": "ploegindeling",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "ploeg",
+            "objectType": "Ploeg",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "wacht",
+            "objectType": "Strandwacht",
+            "plural": "wachten",
+            "many": true
+          }
+        ]
+      }
+    ],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "tweetal",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "tweetal",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het tweetal van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Literal",
+              "value": {
+                "number": "1"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "1"
+              }
+            },
+            "condition": {
+              "node": "QuantifierFold",
+              "quantifier": "atLeast",
+              "threshold": 2,
+              "elementType": "Strandwacht",
+              "test": {
+                "node": "Comparison",
+                "op": "greater",
+                "left": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "keurpunten",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keurpunten"
+                    }
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "keuringen",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keuringen"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn keurpunten gedeeld door zijn keuringen"
+                  }
+                },
+                "right": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "6"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "6"
+                  }
+                },
+                "source": {
+                  "snippet": "zijn keurpunten gedeeld door zijn keuringen is groter dan 6"
+                }
+              },
+              "source": {
+                "snippet": "atLeast wachten van de Ploeg"
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "ploegindeling",
+                "role": "wacht"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "eenling",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "eenling",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het eenling van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Literal",
+              "value": {
+                "number": "1"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "1"
+              }
+            },
+            "condition": {
+              "node": "QuantifierFold",
+              "quantifier": "exactly",
+              "threshold": 1,
+              "elementType": "Strandwacht",
+              "test": {
+                "node": "Comparison",
+                "op": "greater",
+                "left": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "keurpunten",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keurpunten"
+                    }
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "keuringen",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keuringen"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn keurpunten gedeeld door zijn keuringen"
+                  }
+                },
+                "right": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "6"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "6"
+                  }
+                },
+                "source": {
+                  "snippet": "zijn keurpunten gedeeld door zijn keuringen is groter dan 6"
+                }
+              },
+              "source": {
+                "snippet": "exactly wachten van de Ploeg"
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "ploegindeling",
+                "role": "wacht"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "hoogstens",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "hoogstens",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het hoogstens van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Literal",
+              "value": {
+                "number": "1"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "1"
+              }
+            },
+            "condition": {
+              "node": "QuantifierFold",
+              "quantifier": "atMost",
+              "threshold": 1,
+              "elementType": "Strandwacht",
+              "test": {
+                "node": "Comparison",
+                "op": "greater",
+                "left": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "keurpunten",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keurpunten"
+                    }
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "keuringen",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keuringen"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn keurpunten gedeeld door zijn keuringen"
+                  }
+                },
+                "right": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "6"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "6"
+                  }
+                },
+                "source": {
+                  "snippet": "zijn keurpunten gedeeld door zijn keuringen is groter dan 6"
+                }
+              },
+              "source": {
+                "snippet": "atMost wachten van de Ploeg"
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "ploegindeling",
+                "role": "wacht"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "geen",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "geen",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het geen van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Literal",
+              "value": {
+                "number": "1"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "1"
+              }
+            },
+            "condition": {
+              "node": "QuantifierFold",
+              "quantifier": "none",
+              "elementType": "Strandwacht",
+              "test": {
+                "node": "Comparison",
+                "op": "greater",
+                "left": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "keurpunten",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keurpunten"
+                    }
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "keuringen",
+                    "subjectType": "Strandwacht",
+                    "source": {
+                      "snippet": "zijn keuringen"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn keurpunten gedeeld door zijn keuringen"
+                  }
+                },
+                "right": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "6"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "6"
+                  }
+                },
+                "source": {
+                  "snippet": "zijn keurpunten gedeeld door zijn keuringen is groter dan 6"
+                }
+              },
+              "source": {
+                "snippet": "none wachten van de Ploeg"
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "ploegindeling",
+                "role": "wacht"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "norm",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "norm",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het norm van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Literal",
+              "value": {
+                "number": "4"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "4"
+              }
+            },
+            "condition": {
+              "node": "Predicate",
+              "kind": "empty",
+              "operand": {
+                "node": "Binary",
+                "op": "dividedBy",
+                "left": {
+                  "node": "AttributeReference",
+                  "attribute": "punten",
+                  "subjectType": "Ploeg",
+                  "source": {
+                    "snippet": "zijn punten"
+                  }
+                },
+                "right": {
+                  "node": "AttributeReference",
+                  "attribute": "uren",
+                  "subjectType": "Ploeg",
+                  "source": {
+                    "snippet": "zijn uren"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "zijn punten gedeeld door zijn uren"
+                }
+              },
+              "negated": false,
+              "digits": 0,
+              "source": {
+                "snippet": "zijn punten gedeeld door zijn uren leeg is"
+              }
+            },
+            "kind": "initialisation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "totaal",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "totaal",
+              "subjectType": "Ploeg",
+              "source": {
+                "snippet": "het tweetal van een Ploeg"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "sum",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "keurpunten",
+                  "subjectType": "Strandwacht",
+                  "source": {
+                    "snippet": "de keurpunten"
+                  }
+                }
+              ],
+              "elementType": "Strandwacht",
+              "emptyFallback": {
+                "node": "Rounding",
+                "base": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "punten",
+                    "subjectType": "Ploeg",
+                    "source": {
+                      "snippet": "zijn punten"
+                    }
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "uren",
+                    "subjectType": "Ploeg",
+                    "source": {
+                      "snippet": "zijn uren"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "zijn punten gedeeld door zijn uren"
+                  }
+                },
+                "mode": "floor",
+                "decimals": 0,
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "zijn punten gedeeld door zijn uren naar beneden afgerond op 0 decimalen"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "de som van de keurpunten van alle wachten van de Ploeg"
+              },
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "ploegindeling",
+                "role": "wacht"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [
+      {
+        "node": "Consistency",
+        "name": "niet te veel punten",
+        "versions": [
+          {
+            "subject": "Ploeg",
+            "assertion": {
+              "node": "Comparison",
+              "op": "lessOrEqual",
+              "left": {
+                "node": "Binary",
+                "op": "dividedBy",
+                "left": {
+                  "node": "AttributeReference",
+                  "attribute": "punten",
+                  "subjectType": "Ploeg",
+                  "source": {
+                    "snippet": "zijn punten"
+                  }
+                },
+                "right": {
+                  "node": "AttributeReference",
+                  "attribute": "uren",
+                  "subjectType": "Ploeg",
+                  "source": {
+                    "snippet": "zijn uren"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "zijn punten gedeeld door zijn uren"
+                }
+              },
+              "right": {
+                "node": "Literal",
+                "value": {
+                  "number": "10"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                },
+                "source": {
+                  "snippet": "10"
+                }
+              },
+              "source": {
+                "snippet": "zijn punten gedeeld door zijn uren is kleiner of gelijk aan 10"
+              }
+            },
+            "validity": {
+              "node": "Validity"
+            }
+          }
+        ]
+      }
+    ],
+    "uniquenesses": [],
+    "factCreations": [],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": []
+}
