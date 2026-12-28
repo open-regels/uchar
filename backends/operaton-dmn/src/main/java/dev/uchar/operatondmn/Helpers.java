@@ -145,16 +145,20 @@ final class Helpers {
                 + "else if mode = \"halfAwayFromZero\" and (2 * t + 1) * (2 * t + 1) * p.d <= 4 * s then 1 else 0] return (t + up) / 10 ** k)[1][1][1]"},
         {"f_clamp", "function(x, lo, hi) if x = null then null else if hi != null and (if lo != null and x < lo then lo else x) > hi then hi else if lo != null and x < lo then lo else x"},
         // buckets of k months: the first day of the one that holds a day, and of the next one
-        {"f_bs", "function(c, k) if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},
-        {"f_bn", "function(c, k) f_dplus(f_bs(c, k), k, \"P1M\")"},
+        {"f_ym", "function(c) date(c).year * 12 + date(c).month"},
+        // the periods of k months of a grid that starts on D: each wall is counted from D itself, so a clamped one does not move the next (ch. 3.2)
+        {"f_wi", "function(c, k, D) (for i in [floor((f_ym(c) - f_ym(D)) / k, 0)] return if f_dplus(D, i * k, \"P1M\") > c then i - 1 else i)[1]"},
+        {"f_bs", "function(c, k, D) if D != null then f_dplus(D, f_wi(c, k, D) * k, \"P1M\") else if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},
+        {"f_bn", "function(c, k, D) if D != null then f_dplus(D, (f_wi(c, k, D) + 1) * k, \"P1M\") else f_dplus(f_bs(c, k, D), k, \"P1M\")"},
         // the days on which a truth per bucket can change, and every bucket from the first to the last of the days
-        {"f_edges", "function(cs, k) flatten(for c in distinct values(cs)[item != null and item != \"\" and item != \"~\"] return [f_bs(c, k), f_bn(c, k)])"},
-        {"f_grid", "function(cs, k) if count(cs) < 2 then [] else for i in 0..(f_months(f_bs(cs[2], k), f_bs(cs[-1], k), k) + 1) return f_dplus(f_bs(cs[2], k), i * k, \"P1M\")"},
+        {"f_edges", "function(cs, k) flatten(for c in distinct values(cs)[item != null and item != \"\" and item != \"~\"] return [f_bs(c, k, null), f_bn(c, k, null)])"},
+        {"f_grid", "function(cs, k, D) if count(cs) < 2 then [] else if D != null then (for i in f_wi(cs[2], k, D)..(f_wi(cs[-1], k, D) + 1) return f_dplus(D, i * k, \"P1M\")) "
+                + "else for i in 0..(f_months(f_bs(cs[2], k, D), f_bs(cs[-1], k, D), k) + 1) return f_dplus(f_bs(cs[2], k, D), i * k, \"P1M\")"},
         // the days within the bucket of q on which something changes, its first day included; before every change all days are alike
-        {"f_within", "function(cs, q, k) if q = \"\" then [\"\"] else for lo in [f_bs(q, k)] return for hi in [f_bn(q, k)] return concatenate([lo], cs[item != null and item > lo and item < hi])"},
+        {"f_within", "function(cs, q, k) if q = \"\" then [\"\"] else for lo in [f_bs(q, k, null)] return for hi in [f_bn(q, k, null)] return concatenate([lo], cs[item != null and item > lo and item < hi])"},
         // the periods of a characteristic, clipped to the bucket of q; an open one has no count (ch. 3.1)
-        {"f_clip", "function(t, q, k) if count(t[item.w = true and (item.a = \"\" or item.b = \"~\")]) > 0 then assert([], false, \"DMN-LIMIT a day count over an open period\") "
-                + "else if q = \"\" then [] else for lo in [f_bs(q, k)] return for hi in [f_bn(q, k)] return for s in t[item.w = true and item.a < hi and item.b > lo and item.a < item.b] "
+        {"f_clip", "function(t, q, k, D) if count(t[item.w = true and (item.a = \"\" or item.b = \"~\")]) > 0 then assert([], false, \"DMN-LIMIT a day count over an open period\") "
+                + "else if q = \"\" then [] else for lo in [f_bs(q, k, D)] return for hi in [f_bn(q, k, D)] return for s in t[item.w = true and item.a < hi and item.b > lo and item.a < item.b] "
                 + "return {a: if s.a < lo then lo else s.a, b: if s.b > hi then hi else s.b}"},
         {"f_daylist", "function(a, b) for i in 1..f_days(a, b, 1) return string(date(a) + (i - 1) * duration(\"P1D\"))"},
         {"f_digits", "function(s, n) s != null and string length(s) = n and replace(s, \"[0-9]\", \"\") = \"\""},
@@ -192,6 +196,7 @@ final class Helpers {
                 + "(377580 / (date(date(s).year, date(s).month, 1) + duration(\"P1M\") - date(date(s).year, date(s).month, 1)).days)"},
         {"f_pyear", "function(s) date(s).year * 133590 + (date(s) - date(date(s).year, 1, 1)).days * "
                 + "(133590 / (date(date(s).year + 1, 1, 1) - date(date(s).year, 1, 1)).days)"},
+        {"f_pwall", "function(s, k, D, u) (for i in [f_wi(s, k, D)] return for a in [f_dplus(D, i * k, \"P1M\")] return i * u + f_days(a, s, 1) * (u / f_days(a, f_dplus(D, (i + 1) * k, \"P1M\"), 1)))[1][1]"},
     };
     private static final Pattern NAME = Pattern.compile("\\bf_\\w+");
 

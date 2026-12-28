@@ -13,6 +13,7 @@ document, varied. Needs the interpreter, built with dune (scripts/check-oracle.s
 every case on the DMN side, which must show (a rule may write over it). Exits non-zero on any difference.
 """
 import argparse
+import calendar
 import collections
 import concurrent.futures
 import datetime
@@ -40,6 +41,32 @@ def same(a, b):
     return a.lower() == b.lower()
 
 
+def nodes(x):
+    if isinstance(x, dict):
+        yield x
+    for y in x.values() if isinstance(x, dict) else x if isinstance(x, list) else ():
+        yield from nodes(y)
+
+
+def wall(day, facet):
+    """the first day of the period that holds the day, on the grid of the facet (ch. 3.2)"""
+    g, start, d = facet["granularity"], facet.get("fixedStart"), datetime.date.fromisoformat(day)
+    if g == "day":
+        return day
+    k = {"month": 1, "quarter": 3, "year": 12}.get(g)
+    if facet.get("count", 1) != 1 or start is None and g not in ("month", "year"):
+        raise replay.Outside("a grid of " + g)
+    a = datetime.date.fromisoformat("2000" + start[1:] if (start or "").startswith("--") else start or "2000-01-01")
+    if k is None:
+        return (d - datetime.timedelta((d - a).days % 7)).isoformat()
+
+    def at(i):
+        y, m = divmod(a.year * 12 + a.month - 1 + i * k, 12)
+        return datetime.date(y, m + 1, min(a.day, calendar.monthrange(y, m + 1)[1]))
+    i = (d.year * 12 + d.month - a.year * 12 - a.month) // k
+    return at(i if at(i) <= d else i - 1).isoformat()
+
+
 class Generator:
     def __init__(self, ir, cases, rnd):
         self.ir, self.model, self.rnd, self.cases = ir, ir["model"], rnd, cases
@@ -47,6 +74,9 @@ class Generator:
         made = {v["target"]["attribute"].lower() for r in ir["rules"].get("rules", []) for v in r["versions"] if v.get("kind") == "characteristic"}
         # the name of each version of a creation in the end state: a form with several numbers them
         self.creations = [c["name"] + (f" #{i + 1}" if len(c["versions"]) > 1 else "") for c in ir["rules"].get("objectCreations", []) for i in range(len(c["versions"]))]
+        # a subject's own total reads the value of one period, where every other reader takes a timeline (ch. 3.6)
+        derived = {str(v["target"].get("attribute")).lower() for x in ir["rules"].get("rules", []) for v in x["versions"]}
+        self.single = {n["arguments"][0]["attribute"].lower() for n in nodes(ir["rules"]) if n.get("kind") == "total" and not {"sourceRole", "sourcePath", "filter"} & set(n) and len(n["arguments"]) == 1 and n["arguments"][0]["node"] == "AttributeReference" and isinstance(n["arguments"][0]["attribute"], str)} - derived
         self.made = made | {g["characteristic"].lower() for g in ir["rules"].get("prioritizedDefaults", []) if "characteristic" in g}
 
     def chain(self, name):
@@ -88,10 +118,10 @@ class Generator:
 
     def periods(self, facet, closed):
         """disjoint periods on the grid of the facet"""
-        g, r = facet["granularity"], self.rnd
-        if g not in ("day", "month", "year") or facet.get("count", 1) != 1:
-            raise replay.Outside("a grid of " + g)
-        days = sorted({(d if g == "day" else d[:7] + "-01" if g == "month" else d[:4] + "-01-01") for d in (self.day() for _ in range(r.randrange(2, 6)))})
+        r = self.rnd
+        if any(t.get("variableStart") and t["name"].lower().endswith(facet.get("timelineName", "-").lower()) for t in self.model.get("timelines", [])):
+            raise replay.Outside("a timeline with a start per object")
+        days = sorted({wall(self.day(), facet) for _ in range(r.randrange(2, 6))})
         cuts = days if closed else ([None] if r.random() < .3 else []) + days + ([None] if r.random() < .3 else [])
         return [{**({"from": a} if a else {}), **({"to": b} if b else {})} for a, b in zip(cuts, cuts[1:]) if r.random() < .8]
 
@@ -107,7 +137,9 @@ class Generator:
                     continue
                 if self.rnd.random() < .25:
                     continue
-                if a.get("timeline"):
+                if a.get("timeline") and a["name"].lower() in self.single and self.rnd.random() < .97:
+                    o["attributes"][a["name"]] = self.value(a["datatype"])
+                elif a.get("timeline"):
                     segs = [{**p, "value": self.value(a["datatype"])} for p in self.periods(a["timeline"], False)]
                     if segs:
                         o["attributes"][a["name"]] = {"timeline": segs}
@@ -122,23 +154,36 @@ class Generator:
                     o["characteristics"].append(c["name"])
         return o
 
+    def relations(self, holder, name):
+        """how many relations a role name can mean on an object"""
+        near = [t["name"].lower() for t in self.chain(holder["objectType"])]
+        return sum(near.count(f["roles"][i]["objectType"].lower()) for f in self.model["factTypes"] for i in range(len(f["roles"]))
+                   if replay.norm(name) in (replay.norm(f["roles"][-1 - i]["name"]), replay.norm(f["roles"][-1 - i].get("plural") or "")))
+
+    def spellings(self, name):
+        return {n for f in self.model["factTypes"] for q in f["roles"] if same(q["name"], name) for n in (q["name"], q.get("plural"))}
+
     def case(self):
         r = self.rnd
         objects = [self.instance(f"{t['name'][0]}{i}{n}", t["name"]) for i, t in enumerate(self.model["objectTypes"]) for n in range(r.choice([0, 1, 1, 2, 3]))]
         fits = lambda role: [o for o in objects if any(same(t["name"], role["objectType"]) for t in self.chain(o["objectType"]))]
         for f in self.model.get("factTypes", []):
-            if len(f["roles"]) != 2:
-                raise replay.Outside("a reciprocal fact type")
-            a, b = f["roles"]
+            a, b = f["roles"] * (2 if f.get("reciprocal") else 1)
             taken = collections.Counter()
             for x in fits(a):
                 for y in fits(b):
-                    if x is y or r.random() < .5 or not b.get("many") and taken["a", x["label"]] or not a.get("many") and taken["b", y["label"]]:
+                    if x is y or f.get("reciprocal") and (x["label"] > y["label"] or not a.get("many") and (taken["b", x["label"]] or taken["a", y["label"]])) or r.random() < .5 or not b.get("many") and taken["a", x["label"]] or not a.get("many") and taken["b", y["label"]]:
                         continue
                     taken["a", x["label"]] += 1
                     taken["b", y["label"]] += 1
-                    holder, role, other = (x, b, y) if r.random() < .5 else (y, a, x)
-                    holder["roles"].setdefault(role["name"], []).append(other["label"])
+                    ways = [(h, n, o) for h, role, o in ((x, b, y), (y, a, x)) for n in {role["name"], role.get("plural") or role["name"]} if self.relations(h, n) == 1
+                            and h["roles"].keys() & self.spellings(role["name"]) <= {n}] # one role name under one key
+                    if not ways:
+                        continue
+                    holder, name, other = r.choice(sorted(ways, key=lambda w: (w[0]["label"], w[1])))
+                    if any(other["label"] in ls for ls in holder["roles"].values()) and f.get("reciprocal"):
+                        continue
+                    holder["roles"].setdefault(name, []).append(other["label"])
         like = r.choice(self.cases)
         parameters = {}
         for k, v in like["input"]["parameters"].items():
@@ -173,8 +218,9 @@ def reference(ir, case):
     for x in lines:
         kind, rest = x.split(" ", 1)
         if kind == "link":
-            m = re.fullmatch(f'("(?:[^"\\\\]|\\\\.)*") "(?:[^"\\\\]|\\\\.)*" ({OBJECT}) "(?:[^"\\\\]|\\\\.)*" ({OBJECT})', rest)
-            links.add((json.loads(m[1]), m[2], m[3]))
+            m = re.fullmatch(f'("(?:[^"\\\\]|\\\\.)*") ("(?:[^"\\\\]|\\\\.)*") ({OBJECT}) ("(?:[^"\\\\]|\\\\.)*") ({OBJECT})', rest)
+            ends = (m[3], m[5]) if m[2] != m[4] else sorted((m[3], m[5])) # one role on both sides: a link that runs both ways
+            links.add((json.loads(m[1]), *ends))
             continue
         m = re.match(f"({OBJECT}) (.*)$", rest)
         if kind == "object":
@@ -219,6 +265,7 @@ def generated(gen, case, manifest, result):
                 codes.add((names[r["id"]], c))
             if "consistency" not in m:
                 rows[m["type"], "characteristic" in m, (m.get("attribute") or m.get("characteristic")).lower(), r["id"]] = r
+    mutual = {f["name"] for f in gen.model.get("factTypes", []) if f.get("reciprocal")} # a link that runs both ways is written once
     for l, o in objects.items():
         given = replay.with_cells(o["attributes"])
         for t in gen.chain(o["objectType"]):
@@ -238,13 +285,16 @@ def generated(gen, case, manifest, result):
                             v = [(g.get("from", ""), g.get("to", "~"), replay.value(g["value"])) for g in v["timeline"] or []]
                         elif v:
                             v = replay.value(v)
+                            if a.get("timeline") and case["asOfDate"]: # uchar shows the value of the period as its segment
+                                days = [wall((datetime.date.fromisoformat(case["asOfDate"]) + datetime.timedelta(i)).isoformat(), a["timeline"]) for i in range(367)]
+                                v = [(days[0], next(d for d in days if d != days[0]), v)]
                     if isinstance(v, list):
                         v = replay.canonical(v)
                         if char:
                             v = [(x, y) for x, y, _ in v]
                     if v is not None and v != [] and not (char and v is False):
                         values[names[l], char, name.lower()] = v
-    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(f, names[x], names[y]) for f, ps in replay.links(gen.ir, case, manifest, result).items() for x, y in ps}, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
+    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(f, *(sorted((names[x], names[y])) if f in mutual else (names[x], names[y]))) for f, ps in replay.links(gen.ir, case, manifest, result).items() for x, y in ps}, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
 
 
 def main():

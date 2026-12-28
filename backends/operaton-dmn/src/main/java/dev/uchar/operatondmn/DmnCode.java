@@ -16,7 +16,7 @@ public enum DmnCode {
     DATATYPE(12, "a value of this datatype"),
     TIMELINE_GRID(13, "a timeline grid with a start point or a count"),
     RECIPROCAL_FACT_TYPE(14, "a reciprocal fact type"),
-    AMBIGUOUS_ROLE(15, "a role name that two fact types share"),
+    // 15 was a role name that two fact types share, which plays now
     READ_BESIDE_SUBJECT(16, "a read of a type its subject is not known to have"),
     TEMPORAL_IN_SCALAR(17, "a time-dependent read in a value without time"),
     EXPRESSION(18, "an expression of this form"),

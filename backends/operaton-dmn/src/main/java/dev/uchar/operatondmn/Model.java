@@ -1,6 +1,8 @@
 package dev.uchar.operatondmn;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,14 +19,26 @@ final class Model {
 
     private final Map<String, JsonNode> dayKinds = new LinkedHashMap<>();
     private final JsonNode declaredDayKinds;
+    private final List<Units.Atom> units = new ArrayList<>();
+    private final Set<String> variable = new HashSet<>();
 
     Model(JsonNode model, JsonNode rules) {
         declaredDayKinds = model.path("dayKinds");
         for (JsonNode d : rules.path("dayKindDefinitions")) dayKinds.put(fold(d.get("dayKind").asText()), d);
+        for (JsonNode s : model.path("unitSystems")) s.path("units").forEach(x -> units.add(Units.atom(x)));
+        for (JsonNode t : model.path("timelines")) if (t.path("variableStart").asBoolean()) variable.add(bare(name(t)));
         for (JsonNode t : model.path("objectTypes")) types.put(fold(name(t)), t);
         for (JsonNode f : model.path("factTypes")) facts.put(fold(name(f)), f);
         for (JsonNode p : model.path("parameters")) parameters.put(fold(name(p)), p);
     }
+
+    /** the units that the document declares */
+    List<Units.Atom> units() { return units; }
+
+    /** whether a timeline, named with or without its article, takes its start per object */
+    boolean variable(String timeline) { return variable.contains(bare(timeline)); }
+
+    private static String bare(String name) { return fold(name).replaceFirst("^(de|het|een) ", ""); }
 
     static String name(JsonNode n) { return n.get("name").asText(); }
 

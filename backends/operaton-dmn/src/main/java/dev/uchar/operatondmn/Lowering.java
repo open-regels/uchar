@@ -61,8 +61,6 @@ final class Lowering extends Expressions {
         if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
         creations();
         factCreations();
-        // a start point is read by the members on its timeline only
-        if (!rules.path("startPointDeterminations").isEmpty() && document.path("model").findValue("timelineName") != null) throw DmnCode.START_POINT.refuse(null);
         for (JsonNode r : rules.path("rules")) {
             known(r, "name", "versions", "statuteAnnotations");
             for (JsonNode v : r.get("versions")) {
@@ -113,7 +111,7 @@ final class Lowering extends Expressions {
                     for (JsonNode f : model.facts())
                         for (int r = 0; r < 2 && f.get("roles").size() == 2; r++)
                             if (fills(created, f, r) && fills(subject, f, 1 - r) && f != fact) {
-                                if (fact != null) throw DmnCode.OBJECT_CREATION.refuse("over more than one relation, " + Model.name(forms.get(i)));
+                                if (fact != null) unclear.add(makings.size());
                                 fact = f;
                                 role = r;
                             }
@@ -189,17 +187,10 @@ final class Lowering extends Expressions {
     /** the links {p, q} of the input, written on either side */
     private List<String> given(JsonNode fact) {
         List<String> rows = new ArrayList<>();
+        int n = fact.get("roles").size(); // the one role of a reciprocal relation is on both sides, and a link of it runs both ways
         for (int i = 0; i < 2; i++) {
-            JsonNode holder = fact.get("roles").get(i), role = fact.get("roles").get(1 - i);
-            Set<String> names = names(role);
-            Set<String> folded = names.stream().map(Model::fold).collect(Collectors.toSet());
-            for (JsonNode g : model.facts())
-                for (int j = 0; j < 2 && g != fact && g.get("roles").size() == 2; j++) {
-                    List<String> shared = new ArrayList<>(model.below(g.get("roles").get(j).get("objectType").asText()));
-                    shared.retainAll(model.below(holder.get("objectType").asText()));
-                    if (!shared.isEmpty() && names(g.get("roles").get(1 - j)).stream().map(Model::fold).anyMatch(folded::contains)) throw DmnCode.AMBIGUOUS_ROLE.refuse(Model.name(role));
-                }
-            String reach = names.stream().map(n -> "f_nn(get value(o1.roles, " + lit(n) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
+            JsonNode holder = fact.get("roles").get(i % n), role = fact.get("roles").get((n - 1) * (1 - i));
+            String reach = names(role).stream().map(x -> "f_nn(get value(o1.roles, " + lit(x) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
             rows.add("flatten(for o1 in given.instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
                     + (i == 0 ? "{p: o1.label, q: t1}" : "{p: t1, q: o1.label}") + ")");
         }
@@ -296,6 +287,7 @@ final class Lowering extends Expressions {
         if (groups.size() > 1 && own.isEmpty() && groups.stream().map(g -> model.type(g.get("subject").asText())).distinct().count() == 1) return new Stack(groups, null, null);
         List<Writer> exceptions = new ArrayList<>();
         Writer base = null, init = null;
+        List<Writer> left = new ArrayList<>();
         for (String level : levels) {
             List<JsonNode> here = groups.stream().filter(g -> model.type(g.get("subject").asText()).equals(level)).toList();
             List<Writer> rulesHere = own.stream().filter(r -> r.type().equals(level)).toList();
@@ -306,11 +298,13 @@ final class Lowering extends Expressions {
             for (Writer d : ds) if (d.initialisation()) init = d;
             ds.removeIf(Writer::initialisation);
             if (!ds.isEmpty() && ds.getLast().value() != null) {
-                if (base != null && base.exceptions() != null) throw DmnCode.DEFAULTS.refuse("an inherited base with exceptions");
+                if (base != null && base.exceptions() != null) // what goes before a base that is replaced stays (ch. 7.10)
+                    left.addFirst(new Writer(base.type(), base.name(), base.annotations(), base.condition(), null, false, base.exceptions(), base.validity()));
                 base = ds.removeLast();
             }
             exceptions.addAll(0, ds);
         }
+        exceptions.addAll(left);
         if (base != null) exceptions.add(base);
         return new Stack(null, exceptions, init);
     }
@@ -320,7 +314,7 @@ final class Lowering extends Expressions {
         Writers info = targets.get(key);
         JsonNode decl = model.member(key);
         boolean characteristic = key.characteristic(), temporal = decl.has("timeline");
-        if (temporal) grid(decl.get("timeline"));
+        start = temporal ? String.valueOf(grid(decl.get("timeline")).start()) : "null";
         Val.Rep rep = characteristic ? BOOL : rep(decl.get("datatype"));
         String place = key.type() + "." + key.name();
         List<String> branches = new ArrayList<>();
@@ -484,6 +478,7 @@ final class Lowering extends Expressions {
                 linked = var("l");
                 makes = "(if " + makes + " then get value(" + linked + ", " + s + ") = null else false)";
             }
+            if (unclear.contains(m.index())) makes = "(if " + makes + " then assert(false, false, " + lit("EF-018 " + m.subject() + " " + m.created()) + ") else false)";
             Env env = Env.of(s, m.subject(), null);
             List<String> attributes = new ArrayList<>(), characteristics = new ArrayList<>(), deposits = new ArrayList<>(List.of("[]"));
             for (JsonNode a : v.path("assignments")) {
@@ -634,6 +629,18 @@ final class Lowering extends Expressions {
         return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
     }
 
+    @Override
+    String facts(String rule) {
+        for (String kind : List.of("consistencies", "uniquenesses"))
+            for (int i = 0; i < rules.path(kind).size(); i++)
+                if (Model.same(Model.name(rules.get(kind).get(i)), rule)) {
+                    String key = (kind.equals("consistencies") ? "consistency " : "uniqueness ") + i;
+                    reads.add(key);
+                    return id(key);
+                }
+        throw DmnCode.CONDITION.refuse("the state of a rule that is no consistency rule, " + rule);
+    }
+
     /** the input with its names in the spelling of the declarations, as every other decision reads it */
     private String given() {
         List<String> types = new ArrayList<>();
@@ -672,7 +679,13 @@ final class Lowering extends Expressions {
         for (String t : model.types()) {
             List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>(), roles = new ArrayList<>(), dimensioned = new ArrayList<>();
             Map<String, List<String>> cells = new LinkedHashMap<>();
+            List<String> keys = new ArrayList<>();
             for (String d : model.chain(t)) {
+                for (JsonNode f : model.facts())
+                    for (int i = 0; i < f.get("roles").size(); i++) {
+                        JsonNode far = f.get("roles").get(f.get("roles").size() - 1 - i);
+                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d) && far.hasNonNull("plural")) for (String n : names(far)) keys.add("{k: " + lit(n) + ", n: " + lit(Model.fold(Model.name(far))) + "}");
+                    }
                 for (JsonNode m : model.members(d, false)) {
                     if (m.has("cell")) { // the input has the cells in a list under the name of their attribute
                         cells.computeIfAbsent(m.get("cell").get("attribute").asText(), k -> new ArrayList<>()).add(list(texts(m.get("cell").get("labels"))));
@@ -689,7 +702,7 @@ final class Lowering extends Expressions {
                 }
             }
             cells.forEach((n, ls) -> dimensioned.add("{n: " + lit(n) + ", l: [" + String.join(", ", ls) + "]}"));
-            types.add("{t: " + lit(t) + ", z: [" + String.join(", ", dimensioned) + "]" + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: [" + String.join(", ", kinds) + "], d: [" + String.join(", ", numbers) + "]}");
+            types.add("{t: " + lit(t) + ", z: [" + String.join(", ", dimensioned) + "]" + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", q: [" + String.join(", ", keys) + "], y: " + list(roles.stream().filter(x -> roles.stream().filter(y -> Model.same(x, y)).count() > 1).distinct().toList()) + ", e: [" + String.join(", ", kinds) + "], d: [" + String.join(", ", numbers) + "]}");
         }
         List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>();
         for (JsonNode p : model.parameters()) {
@@ -713,6 +726,9 @@ final class Lowering extends Expressions {
                         + String.format(undeclared, "f_keys(o1.characteristicTimelines)", "t1.k") + ", "
                         + "(for n1 in f_keys(o1.characteristicTimelines)[list contains(t1.w, item)] return \"EF-041 \" + n1), "
                         + String.format(undeclared, "f_keys(o1.roles)", "t1.r") + ", "
+                        + "(for n1 in f_keys(o1.roles)[list contains(t1.y, item)] return \"EF-001 a role name of two relations: \" + n1), "
+                        // two keys that name one role are one statement in two places
+                        + "(if count(f_keys(o1.roles)) < 2 then [] else for q1 in [for k1 in f_keys(o1.roles) return (for n1 in [t1.q[item.k = k1][1].n] return if n1 = null then k1 else n1)[1]] return if count(distinct values(q1)) < count(q1) then \"DMN-INPUT two keys for one role: \" + o1.label else null), "
                         + "(for n1 in flatten(for k1 in f_keys(o1.roles) return get value(o1.roles, k1)) return if get value(f_ix, n1) = null then \"EF-002 no object: \" + n1 else null), "
                         + String.format(unfit, "t1.e", "o1.attributes") + ", "
                         // a dimensioned attribute has cells and nothing else, another has none (ch. 5.8c)
@@ -754,6 +770,7 @@ final class Lowering extends Expressions {
         int place = open.size(), low = place;
         open.add(key);
         reads = new LinkedHashSet<>();
+        start = "null";
         walks = new LinkedHashMap<>();
         String body, name;
         Collection<JsonNode> forms = List.of();

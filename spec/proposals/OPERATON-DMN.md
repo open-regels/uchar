@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 371 (1028 cases) | 0 | 1 | 79 |
+| `corpus/golden` | 451 | 396 (1081 cases) | 0 | 1 | 54 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 66 | 0 | 0 | 14 |
+| `corpus/red` | 80 | 73 | 0 | 0 | 7 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -450,7 +450,24 @@ The red cases check that the evaluation stops with the right fault.
   spelling, and every other decision reads that. A name given twice in two
   spellings stops the evaluation.
 
+- **Totals over time** (RS ch. 3.6): the total per member of a set, and the
+  subject's own total of a timeline from the input, for which the case gives the
+  value of the period that holds the evaluation date. A rate is integrated by
+  the units that the document declares, and by the calendar between days and
+  months; a period is measured on its own grid, a **fixed start point** (ch. 3.2)
+  included. Refused (DMN-029): a document without one unit for the grid.
+- **The time-proportional part** (RS ch. 3.7) and a day count on a grid with a
+  fixed start. A condition that holds without an end stops the evaluation
+  (DMN-LIMIT). A start point per object is refused only where a member on such a
+  timeline is decided or totalled (DMN-006).
+- **Relations**: a reciprocal one, and a role name that two relations share. A
+  key of the input that can mean two roles stops the evaluation (EF-001), and so
+  do two keys for one role. A creation of links in a reciprocal relation stays
+  refused (DMN-014).
+- **The state of a consistency rule** as a condition (`Regelversie`), and the
+  exceptions of an inherited default whose base a subtype replaces (RS ch. 7.10).
+
 Next: the goal is that all goldens and red cases play, forms that only Catala or
-a hand-written document has included. Of the 79 goldens refused, the largest
-group is lists, structures, sum types and `Match` (about 45), then
-`inferFromEmpty: false` (17), a mode of uchar itself.
+a hand-written document has included. What is still refused falls in two: lists,
+structures, sum types and `Match` (38 documents), and `inferFromEmpty: false`
+(23), a mode of uchar itself.

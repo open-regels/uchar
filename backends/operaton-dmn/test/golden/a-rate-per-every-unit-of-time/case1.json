@@ -1,0 +1,1881 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2024-02-29",
+  "input": {
+    "instances": [
+      {
+        "label": "K1",
+        "objectType": "Kist",
+        "attributes": {
+          "eigen dg op maand": {
+            "number": "36.50"
+          },
+          "eigen wk op maand": {
+            "number": "36.50"
+          },
+          "eigen mnd op maand": {
+            "number": "36.50"
+          },
+          "eigen kw op maand": {
+            "number": "36.50"
+          },
+          "eigen jr op maand": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op maand": {
+            "number": "36.50"
+          },
+          "eigen dg op jaar": {
+            "number": "36.50"
+          },
+          "eigen wk op jaar": {
+            "number": "36.50"
+          },
+          "eigen mnd op jaar": {
+            "number": "36.50"
+          },
+          "eigen kw op jaar": {
+            "number": "36.50"
+          },
+          "eigen jr op jaar": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op jaar": {
+            "number": "36.50"
+          },
+          "eigen dg op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen wk op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen mnd op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen kw op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen jr op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op stormjaar": {
+            "number": "36.50"
+          },
+          "eigen dg op ultimo": {
+            "number": "36.50"
+          },
+          "eigen wk op ultimo": {
+            "number": "36.50"
+          },
+          "eigen mnd op ultimo": {
+            "number": "36.50"
+          },
+          "eigen kw op ultimo": {
+            "number": "36.50"
+          },
+          "eigen jr op ultimo": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op ultimo": {
+            "number": "36.50"
+          },
+          "eigen dg op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen wk op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen mnd op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen kw op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen jr op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op schorkwartaal": {
+            "number": "36.50"
+          },
+          "eigen dg op weekgrid": {
+            "number": "36.50"
+          },
+          "eigen wk op weekgrid": {
+            "number": "36.50"
+          },
+          "eigen mnd op weekgrid": {
+            "number": "36.50"
+          },
+          "eigen kw op weekgrid": {
+            "number": "36.50"
+          },
+          "eigen jr op weekgrid": {
+            "number": "36.50"
+          },
+          "eigen zonder eenheid op weekgrid": {
+            "number": "36.50"
+          },
+          "kwartaalbedrag": {
+            "timeline": [
+              {
+                "from": "2025-01-31",
+                "to": "2025-07-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V1",
+            "V2"
+          ]
+        },
+        "characteristics": [],
+        "characteristicTimelines": {
+          "bewaakt": [
+            {
+              "from": "2025-02-10",
+              "to": "2025-05-02"
+            }
+          ]
+        }
+      },
+      {
+        "label": "K2",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V1",
+        "objectType": "Vondst",
+        "attributes": {
+          "tarief per dg op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op dag": {
+            "timeline": [
+              {
+                "from": "2024-01-30",
+                "to": "2024-03-02",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op maand": {
+            "timeline": [
+              {
+                "from": "2024-02-01",
+                "to": "2025-02-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op jaar": {
+            "timeline": [
+              {
+                "from": "2024-01-01",
+                "to": "2026-01-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op stormjaar": {
+            "timeline": [
+              {
+                "from": "2023-10-01",
+                "to": "2025-10-01",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op ultimo": {
+            "timeline": [
+              {
+                "from": "2024-01-31",
+                "to": "2024-03-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op schorkwartaal": {
+            "timeline": [
+              {
+                "from": "2023-11-30",
+                "to": "2024-05-31",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per dg op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per wk op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per mnd op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per kw op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief per jr op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          },
+          "tarief zonder eenheid op weekgrid": {
+            "timeline": [
+              {
+                "from": "2024-09-30",
+                "to": "2025-01-06",
+                "value": {
+                  "number": "10.00"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V2",
+        "objectType": "Vondst",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op dag",
+      "value": {
+        "number": "320"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op dag",
+      "value": {
+        "number": "320/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op dag",
+      "value": {
+        "number": "340/31"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op dag",
+      "value": {
+        "number": "320/91"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op dag",
+      "value": {
+        "number": "160/183"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op dag",
+      "value": {
+        "number": "320"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op maand",
+      "value": {
+        "number": "3660"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op maand",
+      "value": {
+        "number": "3660/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op maand",
+      "value": {
+        "number": "120"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op maand",
+      "value": {
+        "number": "40"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op maand",
+      "value": {
+        "number": "10"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op maand",
+      "value": {
+        "number": "120"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op jaar",
+      "value": {
+        "number": "7310"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op jaar",
+      "value": {
+        "number": "7310/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op jaar",
+      "value": {
+        "number": "240"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op jaar",
+      "value": {
+        "number": "80"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op jaar",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op jaar",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op stormjaar",
+      "value": {
+        "number": "7310"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op stormjaar",
+      "value": {
+        "number": "7310/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op stormjaar",
+      "value": {
+        "number": "240"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op stormjaar",
+      "value": {
+        "number": "80"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op stormjaar",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op stormjaar",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op ultimo",
+      "value": {
+        "number": "600"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op ultimo",
+      "value": {
+        "number": "600/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op ultimo",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op ultimo",
+      "value": {
+        "number": "20/3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op ultimo",
+      "value": {
+        "number": "5/3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op ultimo",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op schorkwartaal",
+      "value": {
+        "number": "1830"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op schorkwartaal",
+      "value": {
+        "number": "1830/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op schorkwartaal",
+      "value": {
+        "number": "60"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op schorkwartaal",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op schorkwartaal",
+      "value": {
+        "number": "5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op schorkwartaal",
+      "value": {
+        "number": "20"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per dg op weekgrid",
+      "value": {
+        "number": "980"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per wk op weekgrid",
+      "value": {
+        "number": "140"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per mnd op weekgrid",
+      "value": {
+        "number": "2971/93"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per kw op weekgrid",
+      "value": {
+        "number": "4415/414"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som per jr op weekgrid",
+      "value": {
+        "number": "11925/4453"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som zonder eenheid op weekgrid",
+      "value": {
+        "number": "140"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op maand",
+      "value": {
+        "number": "1058.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op maand",
+      "value": {
+        "number": "2117/14"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op maand",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op maand",
+      "value": {
+        "number": "73/6"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op maand",
+      "value": {
+        "number": "73/24"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op maand",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op jaar",
+      "value": {
+        "number": "13359"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op jaar",
+      "value": {
+        "number": "13359/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op jaar",
+      "value": {
+        "number": "438"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op jaar",
+      "value": {
+        "number": "146"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op jaar",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op jaar",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op stormjaar",
+      "value": {
+        "number": "13359"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op stormjaar",
+      "value": {
+        "number": "13359/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op stormjaar",
+      "value": {
+        "number": "438"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op stormjaar",
+      "value": {
+        "number": "146"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op stormjaar",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op stormjaar",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op ultimo",
+      "value": {
+        "number": "1131.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op ultimo",
+      "value": {
+        "number": "2263/14"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op ultimo",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op ultimo",
+      "value": {
+        "number": "73/6"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op ultimo",
+      "value": {
+        "number": "73/24"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op ultimo",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op schorkwartaal",
+      "value": {
+        "number": "3358"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op schorkwartaal",
+      "value": {
+        "number": "3358/7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op schorkwartaal",
+      "value": {
+        "number": "109.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op schorkwartaal",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op schorkwartaal",
+      "value": {
+        "number": "9.125"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op schorkwartaal",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per dg op weekgrid",
+      "value": {
+        "number": "255.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per wk op weekgrid",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per mnd op weekgrid",
+      "value": {
+        "number": "15403/1798"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per kw op weekgrid",
+      "value": {
+        "number": "73/26"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal per jr op weekgrid",
+      "value": {
+        "number": "511/732"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "totaal zonder eenheid op weekgrid",
+      "value": {
+        "number": "36.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "deel van een kwartaal",
+      "value": {
+        "number": "18615/2047"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op dag",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op dag",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op dag",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op dag",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op dag",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op dag"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op maand"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op jaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op stormjaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op ultimo"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op schorkwartaal"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per dg op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per wk op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per mnd op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per kw op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som per jr op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "som zonder eenheid op weekgrid"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op maand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op jaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op stormjaar",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op ultimo",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op schorkwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per dg op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per wk op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per mnd op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per kw op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal per jr op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "totaal zonder eenheid op weekgrid",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "deel van een kwartaal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

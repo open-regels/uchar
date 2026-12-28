@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The lowering of values and conditions to FEEL, for one literal expression at a time. */
-class Expressions {
+abstract class Expressions {
     /** a place in a rule: the subject of the form, the subject of the position (the member of a fold), the first day
      *  of the period that is evaluated (null in a value without time) and the binders in scope */
     record Env(String form, String formType, String elem, String elemType, String period, Map<String, Val> binders, Map<String, Need> needs) {
@@ -76,7 +76,11 @@ class Expressions {
     /** the members that a rule or a default writes */
     final Set<Model.Key> derived = new LinkedHashSet<>();
     final List<Making> makings = new ArrayList<>();
+    /** the creations whose two types have more than one relation */
+    final Set<Integer> unclear = new java.util.HashSet<>();
     final List<Linking> linkings = new ArrayList<>();
+    /** the first day of the grid that the member being decided lies on, "null" on the calendar */
+    String start = "null";
     /** the parameters with a timeline that are read at the evaluation date */
     final Set<String> vintages = new LinkedHashSet<>();
     /** what the expression at hand reads */
@@ -193,7 +197,6 @@ class Expressions {
 
     /** labels of the objects that fill `role` of `fact`, linked to `start` */
     String links(JsonNode fact, String role, String start) {
-        if (fact.path("reciprocal").asBoolean() || fact.get("roles").size() != 2) throw DmnCode.RECIPROCAL_FACT_TYPE.refuse(Model.name(fact));
         String d = "fact " + Model.name(fact);
         reads.add(d);
         for (Making m : makings)
@@ -302,14 +305,14 @@ class Expressions {
 
     // ---- the cut set: every day on which something the node reads can change
     void cuts(JsonNode node, Env env, List<String> out) {
-        boolean whole = node.has("wholePeriod"), counts = node.path("kind").asText().equals("dayCount");
+        boolean whole = node.has("wholePeriod"), counts = Set.of("dayCount", "timeProportionalPart").contains(node.path("kind").asText());
         if (whole || counts) {
             List<String> inner = new ArrayList<>();
             if (counts) cut(counted(node, env).member(), inner);
             else changes(node, env, inner);
             String all = "concatenate(" + String.join(", ", inner) + ")";
             if (inner.isEmpty()) throw DmnCode.WHOLE_PERIOD.refuse("over a value without time");
-            out.add(counts ? "f_grid(f_cuts(" + all + "), " + months(node) + ")" : "f_edges(" + all + ", " + months(node.get("wholePeriod")) + ")");
+            out.add(counts ? "f_grid(f_cuts(" + all + "), " + months(node) + ", " + start + ")" : "f_edges(" + all + ", " + months(node.get("wholePeriod")) + ")");
         } else changes(node, env, out);
     }
 
@@ -532,8 +535,12 @@ class Expressions {
 
     /** the calendar step of a unit, by its spelling (ch. 3.8) */
     private static Step calendar(TreeMap<Units.Atom, Integer> unit) {
-        if (unit.size() == 1 && unit.firstEntry().getValue() == 1)
-            switch (Model.fold(unit.firstKey().abbreviation().trim())) {
+        return calendar(unit.size() == 1 && unit.firstEntry().getValue() == 1 ? unit.firstKey().abbreviation() : null, unit.isEmpty() ? "no unit" : unit.firstKey().abbreviation());
+    }
+
+    private static Step calendar(String abbreviation, String shown) {
+        if (abbreviation != null)
+            switch (Model.fold(abbreviation)) {
                 case "jaar", "jr", "jaren": return new Step(false, 12);
                 case "kwartaal", "kw", "kwartalen": return new Step(false, 3);
                 case "maand", "mnd", "maanden": return new Step(false, 1);
@@ -541,7 +548,7 @@ class Expressions {
                 case "dag", "dg", "dagen": return new Step(true, 1);
                 default:
             }
-        throw DmnCode.CALENDAR_UNIT.refuse(unit.isEmpty() ? "no unit" : unit.firstKey().abbreviation());
+        throw DmnCode.CALENDAR_UNIT.refuse(shown);
     }
 
     /** the day kind that a unit names; the calendar's own spellings go first (ch. 3.8) */
@@ -650,10 +657,25 @@ class Expressions {
             for (JsonNode t : c.dayTests().reversed()) test = "(if " + cond(t, env.binding(DAY, new Val(d, DATE))) + " then " + test + " else false)";
             days = "count((for " + d + " in f_daylist(" + s + ".a, " + s + ".b) return " + test + ")[item = true])";
         }
-        return new Val("f_z(sum(for " + s + " in flatten(f_clip(" + timeline(c.member()) + ", " + env.period() + ", " + months(node) + ")) return " + days + "))", DEC, Units.of(node.path("type")));
+        return new Val("f_z(sum(for " + s + " in flatten(f_clip(" + timeline(c.member()) + ", " + env.period() + ", " + months(node) + ", " + start + ")) return " + days + "))", DEC, Units.of(node.path("type")));
+    }
+
+    /** the value at the start of the bucket times the share of its days on which the condition holds (ch. 3.7) */
+    private Val proportional(JsonNode node, Env env) {
+        known(node, "kind", "arguments", "filter", "granularity");
+        if (env.period() == null) throw DmnCode.TEMPORAL_IN_SCALAR.refuse("timeProportionalPart");
+        Counted c = counted(node, env);
+        Attr base = locate(node.get("arguments").get(0), env);
+        if (!c.dayTests().isEmpty() || !base.decl().has("timeline") || !start.equals("null") || grid(base.decl().get("timeline")).start() != null) throw DmnCode.BUILTIN.refuse("timeProportionalPart of this form");
+        int k = months(node);
+        String s = var("s"), n = var("n"), b = var("b"), first = "f_bs(" + env.period() + ", " + k + ", null)", next = "f_bn(" + env.period() + ", " + k + ", null)";
+        Val x = value(base, first);
+        String days = "f_z(sum(for " + s + " in flatten(f_clip(" + timeline(c.member()) + ", " + env.period() + ", " + k + ", null)) return f_days(" + s + ".a, " + s + ".b, 1)))";
+        return new Val(bind(n, days, "if " + n + " = 0 then null else " + bind(b, rat(x), "if " + b + " = null then null else {n: f_x(" + b + ".n * " + n + "), d: f_x(" + b + ".d * f_days(" + first + ", " + next + ", 1))}")), RAT, x.unit());
     }
 
     private Val builtin(JsonNode node, Env env) {
+        if (node.get("kind").asText().equals("timeProportionalPart")) return proportional(node, env);
         if (node.get("kind").asText().equals("dayCount")) return dayCount(node, env);
         known(node, "kind", "arguments");
         String kind = node.get("kind").asText();
@@ -878,7 +900,10 @@ class Expressions {
         String e = r.element(), es = var("es"), rows = var("a"), q = var("q"), kind = node.get("kind").asText();
         String stop = "if " + es + ".s != null then {v: null, ch: " + es + ".ch, s: " + es + ".s} else f_then(" + es + ".ch, ";
         if (kind.equals("count")) return new Val(bind(es, contributors(node, env, e), stop + "{v: count(" + es + ".v), ch: [], s: null})"), DEC);
-        Val x = effect(node.get("arguments").get(0), env.element(e, r.type()));
+        Env member = env.element(e, r.type());
+        JsonNode arg = node.get("arguments").get(0);
+        Val x = needs(arg, member) ? effect(arg, member) : contributor(kind, arg, member);
+        if (!needs(arg, member)) x = new Val("{v: " + x.code() + ", ch: " + deposit(arg, member) + ", s: null}", x.rep(), x.unit());
         String f = var("f");
         Val fallback = node.has("emptyFallback") ? effect(node.get("emptyFallback"), env) : null;
         Val out = reduce(kind, rows + "[item.v != null].v", x.rep(), x.unit(), fallback == null ? null : new Val(f + ".v", fallback.rep(), fallback.unit()));
@@ -948,7 +973,7 @@ class Expressions {
                 if (node.has("sourcePath")) throw DmnCode.FOLD.refuse("a count over a path");
                 return new Val("count(" + labels + ")", DEC);
             }
-            Val x = expr(args.get(0), inner);
+            Val x = contributor(kind, args.get(0), inner);
             rep = x.rep();
             unit = x.unit();
             values = "(for " + r.element() + " in " + labels + " return " + x.code() + ")[item != null]";
@@ -1010,50 +1035,124 @@ class Expressions {
         }
     }
 
-    static String grid(JsonNode facet) {
-        if (facet.path("count").asInt(1) != 1 || facet.has("fixedStart") || facet.has("timelineName")) throw DmnCode.TIMELINE_GRID.refuse(null);
-        return facet.get("granularity").asText();
+    /** what a member adds to a fold; in a value without time a timeline collapses to its total first (ch. 3.6) */
+    private Val contributor(String kind, JsonNode arg, Env env) {
+        if (env.period() != null || !node(arg).equals("AttributeReference")) return expr(arg, env);
+        Attr m = locate(arg, env);
+        if (!m.decl().has("timeline")) return expr(arg, env);
+        if (Set.of("total", "sum").contains(kind)) return collapse(m, timeline(m));
+        // no moment of the timeline is the one to rank or to count (ch. 3.12)
+        return new Val("assert(null, false, " + lit("EF-021 " + m.key().name()) + ")", rep(m.decl().get("datatype")), Units.of(m.decl().get("datatype")));
     }
 
-    /** the total over time (ch. 3.6): value times length, per period of the cut set */
+    /** the grid of a timeline: its granularity and the day its periods start from as a FEEL text, null on the calendar (ch. 3.2) */
+    record Grid(String granularity, String start) {}
+
+    Grid grid(JsonNode facet) {
+        if (facet.path("count").asInt(1) != 1) throw DmnCode.TIMELINE_GRID.refuse(null);
+        if (facet.has("timelineName") && model.variable(facet.get("timelineName").asText())) throw DmnCode.START_POINT.refuse(facet.get("timelineName").asText());
+        String start = facet.path("fixedStart").asText(null); // a day and a month give the same walls from any year that has the day
+        return new Grid(facet.get("granularity").asText(), start == null ? null : lit(start.startsWith("--") ? "2000" + start.substring(1) : start));
+    }
+
+    /** how a span is measured: the position of a day as a whole number of 1/den units, the constant to the unit that is left, and that unit */
+    private record Measure(Function<String, String> position, int den, Fraction factor, TreeMap<Units.Atom, Integer> unit) {}
+
+    private static Measure periods(String granularity, String start, Fraction factor, TreeMap<Units.Atom, Integer> unit) {
+        if (granularity.equals("day")) return new Measure(s -> "f_pday(" + s + ")", 1, factor, unit);
+        if (granularity.equals("week")) return new Measure(s -> "f_pday(" + s + ")", 7, factor, unit);
+        // a common multiple of the lengths a period can have in days
+        int k = granularity.equals("month") ? 1 : granularity.equals("quarter") ? 3 : 12, den = k == 1 ? 377580 : k == 3 ? 33529860 : 133590;
+        if (start == null && k != 3) return new Measure(s -> (k == 1 ? "f_pmonth(" : "f_pyear(") + s + ")", den, factor, unit);
+        String from = start == null ? "\"2000-01-01\"" : start;
+        return new Measure(s -> "f_pwall(" + s + ", " + k + ", " + from + ", " + den + ")", den, factor, unit);
+    }
+
+    private static String granularity(Units.Atom a) {
+        try {
+            Step s = calendar(a.abbreviation(), a.abbreviation());
+            return s.days() ? s.count() == 1 ? "day" : "week" : s.count() == 1 ? "month" : s.count() == 3 ? "quarter" : "year";
+        } catch (Refusal r) {
+            return "";
+        }
+    }
+
+    /** the length of a span on the grid of a member; where its value is per unit of time, in that unit, which it cancels (ch. 3.6) */
+    private Measure measure(Attr m) {
+        Grid g = grid(m.decl().get("timeline"));
+        TreeMap<Units.Atom, Integer> unit = Units.of(m.decl().get("datatype"));
+        List<Units.Atom> below = unit.entrySet().stream().filter(e -> e.getValue() < 0).map(Map.Entry::getKey).toList();
+        if (below.isEmpty()) return periods(g.granularity(), g.start(), Fraction.ONE, unit);
+        List<Units.Atom> own = model.units().stream().filter(a -> granularity(a).equals(g.granularity())).toList();
+        if (own.isEmpty() || own.stream().map(Units.Atom::unitClass).distinct().count() > 1) throw DmnCode.TOTAL.refuse("in a document without one unit for a " + g.granularity());
+        for (Units.Atom a : below)
+            if (a.unitClass().equals(own.get(0).unitClass())) return periods(g.granularity(), g.start(), own.get(0).factor().over(a.factor()), raised(unit, a));
+        for (Units.Atom a : below)
+            if (!granularity(a).isEmpty()) return periods(granularity(a), null, Fraction.ONE, raised(unit, a));
+        throw DmnCode.TOTAL.refuse("of a unit that no period measures");
+    }
+
+    private static TreeMap<Units.Atom, Integer> raised(TreeMap<Units.Atom, Integer> unit, Units.Atom a) {
+        if (unit.merge(a, 1, Integer::sum) == 0) unit.remove(a);
+        return unit;
+    }
+
+    private static final String OPEN = "assert(0, false, \"EF-036 a total over an open period\")";
+
+    private Val measured(Measure m, String sum, boolean rat) {
+        if (rat) return scale(new Val(sum, RAT, m.unit()), Fraction.of(1, m.den()).times(m.factor()));
+        return scale(m.den() == 1 ? new Val(sum, DEC, m.unit()) : new Val("{n: " + sum + ", d: " + m.den() + "}", RAT, m.unit()), m.factor());
+    }
+
+    private static String part(boolean rat, String v, String length) {
+        return rat ? "(if " + v + ".n = 0 then {n: 0, d: 1} else {n: f_x(" + v + ".n * " + length + "), d: " + v + ".d})" : "(if " + v + " = 0 then 0 else f_x(" + v + " * " + length + "))";
+    }
+
+    /** the sum over the segments {a, b, w} of a member of value times length; an absent timeline and an empty segment add 0 */
+    private Val collapse(Attr m, String segments) {
+        Measure x = measure(m);
+        Val.Rep rep = rep(m.decl().get("datatype"));
+        if (rep != DEC && rep != RAT) throw DmnCode.TOTAL.refuse("over " + rep);
+        boolean rat = rep == RAT;
+        String s = var("s"), v = var("v"), z = rat ? "f_rz(" : "f_z(";
+        String length = "(if " + s + ".a = \"\" or " + s + ".b = \"~\" then " + OPEN + " else " + x.position().apply(s + ".b") + " - " + x.position().apply(s + ".a") + ")";
+        return measured(x, z + (rat ? "f_rsum(" : "f_sum(") + "for " + s + " in " + segments + " return " + bind(v, z + raw(s + ".w", rep) + ")", part(rat, v, length)) + "))", rat);
+    }
+
+    /** the one period that the case gives of a subject's own timeline: that of the evaluation date (ch. 3.6) */
+    private String period(Attr m) {
+        Grid g = grid(m.decl().get("timeline"));
+        String name = m.key().name(), today = "asOfDate", x = var("x"), from, to;
+        if (g.granularity().equals("week") && g.start() != null) {
+            from = "f_dplus(" + g.start() + ", 7 * floor((date(" + today + ") - date(" + g.start() + ")).days / 7, 0), \"P1D\")";
+            to = "f_dplus(" + from + ", 7, \"P1D\")";
+        } else {
+            int k = switch (g.granularity()) { case "month" -> 1; case "quarter" -> 3; case "year" -> 12; default -> 0; };
+            if (k == 0 || k == 3 && g.start() == null) throw DmnCode.TOTAL.refuse("over the period of a calendar " + g.granularity());
+            from = "f_bs(" + today + ", " + k + ", " + g.start() + ")";
+            to = "f_bn(" + today + ", " + k + ", " + g.start() + ")";
+        }
+        return "(if asOfDate = null then assert([], false, " + lit("EF-043 " + name) + ") else flatten(for " + x + " in [f_in(" + m.label() + ", " + lit(name) + ")] return if " + x + " = null then [] else if " + x
+                + ".timeline != null then assert([], false, " + lit("EF-042 " + name) + ") else {a: " + from + ", b: " + to + ", w: get value(" + x + ", " + lit(field(m.decl().get("datatype"))) + ")}))";
+    }
+
+    /** the subject's own total over time (ch. 3.6): value times length, under a clip per period of the cut set */
     private Val total(JsonNode node, Env env) {
         JsonNode arg = node.get("arguments").get(0), when = node.get("filter");
         if (!node(arg).equals("AttributeReference")) throw DmnCode.TOTAL.refuse("of a compound value");
         Attr m = locate(arg, env);
         if (!m.decl().has("timeline")) throw DmnCode.TOTAL.refuse("of a value without time");
-        if (!derived.contains(m.key()) && when == null) throw DmnCode.TOTAL.refuse("of a whole input timeline");
-        String g = grid(m.decl().get("timeline")), position, own;
-        int den;
-        switch (g) {
-            case "day" -> { position = "f_pday"; den = 1; own = "dg"; }
-            case "month" -> { position = "f_pmonth"; den = 377580; own = "mnd"; }
-            case "year" -> { position = "f_pyear"; den = 133590; own = "jr"; }
-            default -> throw DmnCode.TOTAL.refuse("on a grid of " + g);
-        }
-        TreeMap<Units.Atom, Integer> unit = Units.of(m.decl().get("datatype"));
-        if (!unit.isEmpty()) { // ch. 2.6 rule 8: the negative factor of the grid's own unit rises one power
-            Units.Atom a = unit.entrySet().stream().filter(e -> e.getValue() < 0 && e.getKey().abbreviation().equals(own)).map(Map.Entry::getKey).findFirst()
-                    .orElseThrow(() -> DmnCode.TOTAL.refuse("of a unit without " + own));
-            if (unit.merge(a, 1, Integer::sum) == 0) unit.remove(a);
-        }
+        if (when == null) return collapse(m, derived.contains(m.key()) ? timeline(m) : period(m));
+        Measure x = measure(m);
         String k = var("k"), cs = var("cs"), p = cs + "[" + k + "]", v = var("v");
         Env at = env.during(p);
         boolean rat = rep(m.decl().get("datatype")) == RAT;
-        String zero = rat ? "{n: 0, d: 1}" : "0", value = (rat ? "f_rz(" : "f_z(") + expr(arg, at).code() + ")";
         List<String> cut = new ArrayList<>();
         cuts(arg, env, cut);
-        if (when != null) {
-            value = "(if " + cond(when, at) + " then " + value + " else " + zero + ")";
-            cuts(when, env, cut);
-        }
-        String length = "(if " + p + " = \"\" or " + k + " = count(" + cs + ") then assert(0, false, \"EF-036 a total over an open period\") else "
-                + position + "(" + cs + "[" + k + " + 1]) - " + position + "(" + p + "))";
-        String part = rat ? "(if " + v + ".n = 0 then " + zero + " else {n: f_x(" + v + ".n * " + length + "), d: " + v + ".d})"
-                : "(if " + v + " = 0 then 0 else f_x(" + v + " * " + length + "))";
-        String code = "(for " + cs + " in [f_cuts(concatenate(" + String.join(", ", cut) + "))] return " + (rat ? "f_rsum(" : "f_sum(") + "for " + k + " in 1..count(" + cs
-                + ") return (for " + v + " in [" + value + "] return " + part + ")[1]))[1]";
-        if (rat) return scale(new Val(code, RAT, unit), Fraction.of(1, den));
-        return den == 1 ? new Val(code, DEC, unit) : new Val("{n: " + code + ", d: " + den + "}", RAT, unit);
+        cuts(when, env, cut);
+        String value = "(if " + cond(when, at) + " then " + (rat ? "f_rz(" : "f_z(") + expr(arg, at).code() + ") else " + (rat ? "{n: 0, d: 1}" : "0") + ")";
+        String length = "(if " + p + " = \"\" or " + k + " = count(" + cs + ") then " + OPEN + " else " + x.position().apply(cs + "[" + k + " + 1]") + " - " + x.position().apply(p) + ")";
+        return measured(x, bind(cs, "f_cuts(concatenate(" + String.join(", ", cut) + "))", (rat ? "f_rsum(" : "f_sum(") + "for " + k + " in 1..count(" + cs + ") return " + bind(v, value, part(rat, v, length)) + ")"), rat);
     }
 
     // ---- conditions: always true or false, never null
@@ -1115,10 +1214,17 @@ class Expressions {
                 if (b[1] != null) parts.add("f_lt(" + d + ", " + b[1] + ")");
                 return parts.isEmpty() ? "true" : "(" + String.join(" and ", parts) + ")";
             }
+            case "Regelversie": { // whether the channel holds a fact of the rule (ch. 5.6)
+                known(node, "regel", "inconsistent");
+                return "(count(" + facts(node.get("regel").asText()) + ") > 0)";
+            }
             case "Unresolved": return "assert(false, false, \"EF-019 an unresolved part of the source is reached\")";
             default: throw DmnCode.CONDITION.refuse(node(node));
         }
     }
+
+    /** the rows that a consistency or uniqueness rule puts on the channel */
+    abstract String facts(String rule);
 
     /** the condition of a writer */
     String gate(JsonNode node, Env env) {
@@ -1148,7 +1254,8 @@ class Expressions {
     private String dayKind(JsonNode node, Env env) {
         known(node, "kind", "operand", "negated", "digits", "dayKind");
         Val day = env.binders().get(DAY);
-        if (day == null || !node(node.get("operand")).equals("BoundDay")) throw DmnCode.PREDICATE.refuse("dayKind of another day");
+        if (day != null && !node(node.get("operand")).equals("BoundDay")) return "assert(false, false, \"EF-022 a day kind of another day than the bound one\")";
+        if (day == null) throw DmnCode.PREDICATE.refuse("dayKind of another day");
         String code = ofKind(node.get("dayKind").asText(), day.code());
         return node.path("negated").asBoolean() ? "not(" + code + ")" : code;
     }

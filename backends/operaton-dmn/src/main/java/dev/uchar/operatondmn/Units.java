@@ -23,12 +23,16 @@ final class Units {
     static TreeMap<Atom, Integer> of(JsonNode datatype) {
         TreeMap<Atom, Integer> out = none();
         for (JsonNode u : datatype.path("unit")) {
-            JsonNode f = u.path("factorToCanonical");
-            Fraction factor = f.isMissingNode() ? Fraction.ONE : new Fraction(new BigInteger(f.get("num").asText()), new BigInteger(f.get("den").asText()));
-            String abbreviation = u.get("abbreviation").asText();
-            out.put(new Atom(abbreviation, u.path("canonical").asText(abbreviation), factor), u.path("exponent").asInt(1));
+            out.put(atom(u), u.path("exponent").asInt(1));
         }
         return out;
+    }
+
+    static Atom atom(JsonNode u) {
+        JsonNode f = u.path("factorToCanonical");
+        Fraction factor = f.isMissingNode() ? Fraction.ONE : new Fraction(new BigInteger(f.get("num").asText()), new BigInteger(f.get("den").asText()));
+        String abbreviation = u.get("abbreviation").asText();
+        return new Atom(abbreviation, u.path("canonical").asText(abbreviation), factor);
     }
 
     /** rules 2 and 3: the product, or with sign -1 the quotient */
