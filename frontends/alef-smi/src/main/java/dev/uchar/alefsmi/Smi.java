@@ -2,6 +2,7 @@ package dev.uchar.alefsmi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,19 +47,46 @@ public final class Smi {
     /** parameters with a percentage per unit of time ("%/jr"), by id: their value stays that of ALEF */
     private final Set<String> rates = new LinkedHashSet<>();
     private final ObjectNode rules = new ObjectMapper().createObjectNode();
+    private final List<JsonNode> roots = new ArrayList<>();
+    private final Integer year;
+    /** ids of the concepts in the chosen models */
+    private final Set<String> chosen = new LinkedHashSet<>();
+    /** the plural in which the rules write a name whose declaration gives none, by id */
+    private final Map<String, String> plurals = new LinkedHashMap<>();
+    /** the units that the export declares itself, by abbreviation */
+    private final Set<String> ownUnits = new TreeSet<>();
+    /** the rule versions that hold in no part of the chosen year */
+    private final ArrayNode leftOut = new ObjectMapper().createArrayNode();
     private boolean leapDay, timed;
 
-    /** @param periods per characteristic "type.name" the granularity (dag, week, maand, kwartaal, jaar) or "geen" */
-    public Smi(JsonNode export, Map<String, String> periods) {
+    public Smi(JsonNode export, Map<String, String> periods) { this(export, periods, Set.of(), null); }
+
+    /**
+     * @param periods per characteristic "type.name" the granularity (dag, week, maand, kwartaal, jaar) or "geen"
+     * @param models the names of the models to translate; empty for the whole export
+     * @param year the calculation year; a rule version that holds in no part of it is left out. Null keeps them all
+     */
+    public Smi(JsonNode export, Map<String, String> periods, Set<String> models, Integer year) {
         if (!export.path("smiVersion").asText().equals("1.0")) throw new SmiRefusal("no SMI export of version 1.0 but '" + export.path("smiVersion").asText() + "'");
         this.export = export;
         this.periods = periods;
-        index(export);
+        this.year = year;
+        index(export, nodes);
+        Set<String> open = new TreeSet<>(models);
+        for (JsonNode r : export.path("rootnodes")) {
+            String model = r.path("locatie").path("model").asText();
+            open.remove(model);
+            if (models.isEmpty() || models.contains(model)) roots.add(r);
+        }
+        if (!open.isEmpty()) throw new SmiRefusal("no model in the export: " + String.join(", ", open));
+        Map<String, JsonNode> inside = new HashMap<>();
+        for (JsonNode r : roots) index(r, inside);
+        chosen.addAll(inside.keySet());
     }
 
-    private void index(JsonNode n) {
-        if (n.path("id").isTextual()) nodes.putIfAbsent(n.get("id").asText(), n);
-        for (JsonNode x : n) index(x);
+    private static void index(JsonNode n, Map<String, JsonNode> into) {
+        if (n.path("id").isTextual()) into.putIfAbsent(n.get("id").asText(), n);
+        for (JsonNode x : n) index(x, into);
     }
 
     private static String concept(JsonNode n) { return n.path("concept").asText(); }
@@ -70,7 +98,7 @@ public final class Smi {
     /** the RegelSpraak source */
     public String source() {
         List<JsonNode> groups = new ArrayList<>(), models = new ArrayList<>();
-        for (JsonNode r : export.path("rootnodes"))
+        for (JsonNode r : roots)
             switch (concept(r)) {
                 case "ObjectModel" -> models.add(r);
                 case "Regelgroep" -> groups.add(r);
@@ -79,6 +107,10 @@ public final class Smi {
         StringBuilder declarations = new StringBuilder(), text = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("ObjectType")) types.put(name(e).toLowerCase(), Names.type(name(e)));
         askPeriods(models);
+        for (JsonNode g : groups) for (JsonNode r : g.path("inhoud")) for (JsonNode v : r.path("versies")) if (holds(v)) plurals(v.path("linguistics"));
+        // a unit is read before the declarations that use it
+        StringBuilder systems = new StringBuilder();
+        for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("EenheidSysteem")) unitSystem(e, systems);
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) declaration(e, declarations);
         for (String p : periods.keySet()) if (!usedPeriods.contains(p)) throw new SmiRefusal("no characteristic '" + p + "' in the export");
         for (JsonNode g : groups) {
@@ -105,7 +137,7 @@ public final class Smi {
             for (String u : used) out.append("    ").append(DECLARED.get(u)).append("\n");
             out.append("\n");
         }
-        return out.append(declarations).append(text).toString().stripTrailing() + "\n";
+        return out.append(systems).append(declarations).append(text).toString().stripTrailing() + "\n";
     }
 
     /** what a reader needs to go from a uchar result back to ALEF: the id per rule, and the names that were joined */
@@ -113,6 +145,10 @@ public final class Smi {
         ObjectNode out = new ObjectMapper().createObjectNode();
         out.put("alefVersion", export.path("alefVersion").asText());
         out.set("rules", rules);
+        if (year != null) {
+            out.put("calculationYear", year);
+            out.set("leftOut", leftOut);
+        }
         ObjectNode n = out.putObject("names");
         names.joined.forEach(n::put);
         return out;
@@ -121,7 +157,7 @@ public final class Smi {
     // ---- declarations
     /** The export does not say whether a characteristic changes over time, so in a model with time it must be told. */
     private void askPeriods(List<JsonNode> models) {
-        timed = export.toString().contains(" voor elk") || nodes.values().stream().anyMatch(n -> concept(n).equals("Periode"));
+        timed = roots.stream().anyMatch(r -> r.toString().contains(" voor elk")) || chosen.stream().anyMatch(i -> concept(nodes.get(i)).equals("Periode"));
         if (!timed) return;
         List<String> open = new ArrayList<>();
         for (JsonNode m : models)
@@ -133,7 +169,8 @@ public final class Smi {
 
     private void declaration(JsonNode e, StringBuilder out) {
         switch (concept(e)) {
-            case "Domein" -> {} // written out where it is used
+            case "Domein", "EenheidSysteem" -> {} // a domain is written out where it is used, a system of units above all
+            case "FeitType" -> factType(e, out);
             case "Parameter" -> {
                 JsonNode dt = resolved(e.get("datatype"));
                 if (concept(dt).equals("PercentageType") && e.get("datatype").path("eenheid").asText(dt.path("eenheid").asText()).startsWith("%/")) rates.add(e.get("id").asText());
@@ -144,7 +181,7 @@ public final class Smi {
                 out.append("Objecttype ").append(article(e)).append(Names.type(name(e))).append(plural.isEmpty() ? "" : " (mv: " + Names.type(plural) + ")").append(e.path("bezield").asBoolean() ? " (bezield)" : "").append("\n");
                 for (JsonNode m : e.path("elem"))
                     switch (concept(m)) {
-                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(" ").append(datatype(m.get("datatype"), false)).append(";\n");
+                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(plural(m)).append(" ").append(datatype(m.get("datatype"), false)).append(";\n");
                         case "Kenmerk" -> characteristic(name(e) + "." + name(m), m, out);
                         default -> { if (!SKIPPED.contains(concept(m))) throw unknown(m); }
                     }
@@ -153,6 +190,69 @@ public final class Smi {
             default -> { if (!SKIPPED.contains(concept(e))) throw unknown(e); }
         }
     }
+
+    private void unitSystem(JsonNode e, StringBuilder out) {
+        out.append("Eenheidsysteem ").append(name(e)).append("\n");
+        for (JsonNode u : e.path("eenheid")) {
+            if (!concept(u).equals("BasisEenheid")) throw unknown(u);
+            String a = u.path("afkorting").asText();
+            if (UNITS.containsKey(a) || !ownUnits.add(a)) throw new SmiRefusal("the unit '" + a + "' is declared twice");
+            String plural = u.path("meervoudsvorm").asText();
+            out.append("    ").append(article(u)).append(name(u)).append(plural.isEmpty() ? "" : " (mv: " + plural + ")").append(" ").append(a).append("\n");
+        }
+        out.append("\n");
+    }
+
+    private String plural(JsonNode n) {
+        String p = n.path("meervoudsvorm").asText(plurals.getOrDefault(n.path("id").asText(), "")).trim();
+        return p.isEmpty() || p.equalsIgnoreCase(name(n)) ? "" : " (mv: " + names.member(p) + ")";
+    }
+
+    /** a relation; "single" says that an object on the other side has at most one object in this role */
+    private void factType(JsonNode f, StringBuilder out) {
+        JsonNode roles = f.path("rollen");
+        if (roles.size() != 2) throw new SmiRefusal("a FeitType without two roles is not translated: '" + name(f) + "'");
+        out.append("Feittype ").append(name(f)).append("\n");
+        for (JsonNode r : roles) {
+            JsonNode type = nodes.get(r.path("objecttype").path("$ref").asText());
+            if (type == null || !types.containsKey(name(type).toLowerCase())) throw new SmiRefusal("the role '" + name(r) + "' of an object type that is not in the export");
+            out.append("    ").append(article(r)).append(names.member(name(r))).append(plural(r)).append(" ").append(types.get(name(type).toLowerCase())).append("\n");
+        }
+        // the side of which there is one comes first
+        int first = roles.get(0).path("single").asBoolean() || !roles.get(1).path("single").asBoolean() ? 0 : 1;
+        JsonNode a = roles.get(first), b = roles.get(1 - first);
+        boolean one = a.path("single").asBoolean();
+        out.append(one ? "Eén " + names.member(name(a)) + " heeft " : "Meerdere " + many(a) + " hebben ").append(b.path("single").asBoolean() ? "één " + names.member(name(b)) : "meerdere " + many(b)).append("\n\n");
+    }
+
+    private String many(JsonNode role) {
+        String p = role.path("meervoudsvorm").asText(plurals.getOrDefault(role.path("id").asText(), "")).trim();
+        return names.member(p.isEmpty() ? name(role) : p);
+    }
+
+    /** ALEF derives a plural that its declaration does not give; the text of the rules shows it */
+    private void plurals(JsonNode linguistics) {
+        if (linguistics.has("template")) plurals(Template.parse(linguistics.get("template").asText()), linguistics.path("targets"));
+    }
+
+    private void plurals(Template.Mark m, JsonNode targets) {
+        for (Template p : m.parts()) if (p instanceof Template.Mark x) plurals(x, targets);
+        if (m.key().isEmpty() || m.form()) return;
+        String id = targets.path(m.key()).path("$ref").asText(), shown = Template.plain(m).trim();
+        JsonNode to = nodes.get(id);
+        if (to == null || !Set.of("Attribuut", "Rol").contains(concept(to)) || shown.equalsIgnoreCase(name(to)) || shown.equalsIgnoreCase(to.path("meervoudsvorm").asText())) return;
+        String other = plurals.put(id, shown);
+        if (other != null && !other.equalsIgnoreCase(shown)) throw new SmiRefusal("the name '" + name(to) + "' written as '" + other + "' and '" + shown + "'");
+    }
+
+    /** whether a version holds in some part of the calculation year */
+    private boolean holds(JsonNode version) {
+        JsonNode g = version.path("geldigheid");
+        if (year == null || g.path("altijdGeldig").asBoolean()) return true;
+        return (!g.has("van") || year(g.get("van")) <= year) && (!g.has("tm") || year(g.get("tm")) >= year);
+    }
+
+    private static int year(JsonNode date) { return Integer.parseInt(date.asText().substring(0, 4)); }
 
     private static String article(JsonNode n) {
         String a = n.path("lidwoord").asText().trim();
@@ -203,6 +303,7 @@ public final class Smi {
                 if (rate) unit = "1" + unit.substring(1);
                 for (String u : unit.split("[/ .·*]")) {
                     if (u.isEmpty() || u.equals("1")) continue;
+                    if (ownUnits.contains(u)) continue;
                     if (!UNITS.containsKey(u)) throw new SmiRefusal("the unit '" + u + "' is not translated");
                     units.add(u);
                 }
@@ -215,16 +316,21 @@ public final class Smi {
     private void rule(JsonNode r, StringBuilder out) {
         if (SKIPPED.contains(concept(r))) return;
         if (!concept(r).equals("Regel")) throw unknown(r);
+        List<JsonNode> versions = new ArrayList<>();
+        for (JsonNode v : r.path("versies"))
+            if (holds(v)) versions.add(v);
+            else leftOut.add(name(r) + " (geldig " + v.path("geldigheid").path("text").asText() + ")");
+        if (versions.isEmpty()) return;
         for (JsonNode s : r.path("bronverwijzing")) out.append(statute(s));
-        for (JsonNode v : r.path("versies")) for (JsonNode s : v.path("bronverwijzing")) out.append(statute(s));
+        for (JsonNode v : versions) for (JsonNode s : v.path("bronverwijzing")) out.append(statute(s));
         if (rules.has(name(r))) throw new SmiRefusal("two rules with the name '" + name(r) + "'");
         rules.put(name(r), r.get("id").asText());
         out.append("Regel ").append(name(r)).append("\n");
-        for (JsonNode v : r.path("versies")) {
+        for (JsonNode v : versions) {
             if (!concept(v).equals("RegelVersie") || !v.path("linguistics").has("template")) throw unknown(v);
             JsonNode l = v.get("linguistics");
             String text = new Version(l).render();
-            out.append("    geldig ").append(v.path("geldigheid").path("text").asText()).append("\n        ").append(Names.capital(text)).append("\n\n");
+            out.append("    geldig ").append(v.path("geldigheid").path("text").asText().replaceFirst("^van ", "vanaf ")).append("\n        ").append(Names.capital(text)).append("\n\n");
         }
     }
 
@@ -280,12 +386,52 @@ public final class Smi {
                         && ps.get(i + 2) instanceof Template.Text v && v.text().equals(" van ") && subject(ps.get(i + 3))) {
                     out.append(a.text().replaceFirst("(?i)(de|het) $", "zijn ")).append(reference(r, false));
                     i += 3;
+                } else if (kind.equals("Verdeling") && plain(ps, i - 1).endsWith("als onverdeelde rest blijft ")) out.append(remainder((Template.Mark) p));
+                else if (subject(p) && i > 1 && ps.get(i - 2) instanceof Template.Mark && plain(ps, i - 3).matches("(?is).*\\balle ")) { // the subject of a set is written out
+                    List<Template> s = ((Template.Mark) p).parts();
+                    out.append(((Template.Text) s.get(0)).text()).append(reference((Template.Mark) s.get(1), false));
                 } else if (subject(p)) out.append("hij");
                 else if (p instanceof Template.Mark) out.append(part(p, depth + (kind.equals("SamengesteldeVoorwaarde") ? 1 : 0)));
                 else out.append(text(((Template.Text) p).text(), kind, i + 1 < ps.size() ? ps.get(i + 1) : null, depth));
             }
-            return out.toString();
+            return kind.equals("Verdeling") ? allocation(out.toString()) : out.toString();
         }
+
+        /** the attribute of the rest, with the source of the allocation written out */
+        private String remainder(Template.Mark m) {
+            Template.Mark attribute = m.parts().stream().filter(p -> p instanceof Template.Mark r && !r.form()).map(p -> (Template.Mark) p).findFirst().orElseThrow(() -> new SmiRefusal("a rest of another form: '" + Template.plain(m) + "'"));
+            Template.Mark source = source(root);
+            if (source == null) throw new SmiRefusal("an allocation without a source: '" + Template.plain(root) + "'");
+            return article(nodes.get(target(attribute))) + reference(attribute, false) + " van " + article(nodes.get(target(source))) + reference(source, false);
+        }
+
+        /** the object type in the subject of the rule ("een Verdeler") */
+        private Template.Mark source(Template.Mark m) {
+            for (Template p : m.parts())
+                if (p instanceof Template.Mark x) {
+                    if (concept(x).equals("UnivOnderwerp")) return (Template.Mark) x.parts().stream().filter(r -> r instanceof Template.Mark).findFirst().orElse(null);
+                    Template.Mark found = source(x);
+                    if (found != null) return found;
+                }
+            return null;
+        }
+
+        /** the lines of an allocation: ALEF writes the way of dividing before the colon and the rest as a member of the list */
+        private String allocation(String s) {
+            int at = s.indexOf("waarbij wordt verdeeld");
+            if (at < 0) throw new SmiRefusal("an allocation of another form: '" + s + "'");
+            String line = "\n        - ", head = s.substring(0, at + 22), rest = s.substring(at + 22).trim();
+            if (rest.startsWith(": - ")) rest = rest.substring(4);
+            List<String> parts = new ArrayList<>(List.of(rest.split(":? - ")));
+            if (parts.stream().anyMatch(p -> p.contains(" en daarbinnen op volgorde van "))) throw new SmiRefusal("an allocation in the order of more than one attribute has no counterpart in uchar");
+            if (parts.get(0).equals("in gelijke delen") && parts.stream().anyMatch(p -> p.startsWith("met een maximum van ")))
+                throw new SmiRefusal("an allocation in equal shares with a maximum has no counterpart in uchar (WF-025)");
+            String left = parts.get(parts.size() - 1).startsWith("als onverdeelde rest blijft ") ? parts.remove(parts.size() - 1) : null;
+            if (parts.size() == 1 && left == null) return head + " " + parts.get(0);
+            return head + ":" + line + String.join("," + line, parts) + (left == null ? "" : ".\n        " + Names.capital(left));
+        }
+
+        private static String plain(List<Template> ps, int i) { return i < 0 ? "" : Template.plain(ps.get(i)); }
 
         private String part(Template p, int depth) {
             if (subject(p)) return "hij";
@@ -299,18 +445,23 @@ public final class Smi {
                 s = s.replaceFirst("\\s*[-•]+ ?$", "\n        " + "    ".repeat(depth) + "•".repeat(depth + 1) + " ");
             // the exception of a condition behind such a list starts a line as well
             if (s.equals(" indien ")) s = "\n        indien ";
+            // uchar writes the article of the attribute that gives the order
+            if (kind.equals("Verdeling") && next instanceof Template.Mark r && s.matches("(?s).*op volgorde van (toenemende?|afnemende?) $"))
+                s = s.replaceFirst("(toenemend|afnemend)e? $", "$1e " + article(nodes.getOrDefault(target(r), export)));
+            if (s.contains("half richting nul")) throw new SmiRefusal("rounding with a half towards zero has no counterpart in uchar");
             if (kind.equals("Expressie")) s = s.replace(" afgerond op een geheel getal", " afgerond op 0 decimalen");
             return s;
         }
 
         /** a reference as uchar spells its name; the text may carry an article or a plural */
         private String reference(Template.Mark t, boolean rate) {
-            String shown = Template.plain(t), id = target(t);
+            String shown = Template.plain(t).trim(), id = target(t);
             JsonNode to = nodes.get(id);
             if (to == null) { // a base concept of ALEF: a unit, a period or a day kind
                 if (shown.equals("schrikkeldag")) leapDay = true;
                 return shown;
             }
+            if (!chosen.contains(id)) throw new SmiRefusal("a reference to another model: '" + shown + "' of " + to.path("locatie").path("model").asText(id));
             String name = name(to);
             switch (Smi.concept(to)) {
                 case "ObjectType", "UnivOnderwerp" -> {
@@ -320,9 +471,12 @@ public final class Smi {
                     if (shown.equalsIgnoreCase(plural)) return Names.type(plural);
                     throw new SmiRefusal("the object type '" + name + "' written as '" + shown + "'");
                 }
-                case "Attribuut", "Kenmerk", "Parameter" -> {
+                case "BasisEenheid" -> { return to.path("afkorting").asText(); }
+                case "Attribuut", "Kenmerk", "Parameter", "Rol" -> {
                     if (rates.contains(id) && !rate) throw new SmiRefusal("a percentage per unit of time is translated as a percentage of a value only: '" + shown + "'");
-                    int at = shown.indexOf(name);
+                    String plural = to.path("meervoudsvorm").asText(plurals.getOrDefault(id, "")).trim();
+                    if (!plural.isEmpty() && shown.equalsIgnoreCase(plural)) return names.member(shown);
+                    int at = shown.toLowerCase().indexOf(name.toLowerCase());
                     if (at < 0) {
                         if (names.member(name).equals(name)) return shown;
                         throw new SmiRefusal("the name '" + name + "' written as '" + shown + "'");

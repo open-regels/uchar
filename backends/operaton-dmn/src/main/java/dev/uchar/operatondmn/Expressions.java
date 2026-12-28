@@ -161,6 +161,9 @@ class Expressions {
         throw DmnCode.UNKNOWN_NAME.refuse("role " + binding.get("role").asText());
     }
 
+    /** the objects that fill the role a binding names, linked to `start` */
+    String roleLinks(JsonNode binding, String start) { return hop(binding, start)[0]; }
+
     Attr locate(JsonNode node, Env env) {
         known(node, "attribute", "subjectType", "anchor", "path");
         String s = node.has("anchor") ? env.form() : env.elem(), t = node.has("anchor") ? env.formType() : env.elemType();
@@ -195,14 +198,21 @@ class Expressions {
         return label(raw("get value(f_in(" + m.label() + ", " + lit(m.key().name()) + "), " + lit(field(dt)) + ")", rep(dt)), dt);
     }
 
-    private Val read(JsonNode node, Env env) {
-        Attr m = locate(node, env);
+    /** the value of an attribute without time of an object of this type */
+    Val member(String label, String type, String attribute) {
+        Model.Key key = model.key(type, attribute, false);
+        return value(new Attr(label, key, model.member(key)), null);
+    }
+
+    private Val read(JsonNode node, Env env) { return value(locate(node, env), env.period()); }
+
+    private Val value(Attr m, String period) {
         JsonNode dt = m.decl().get("datatype");
         Val.Rep rep = rep(dt);
         String code;
         if (m.decl().has("timeline")) {
-            if (env.period() == null) throw DmnCode.TEMPORAL_IN_SCALAR.refuse(m.key().name());
-            code = raw("f_at(" + timeline(m) + ", " + env.period() + ")", rep);
+            if (period == null) throw DmnCode.TEMPORAL_IN_SCALAR.refuse(m.key().name());
+            code = raw("f_at(" + timeline(m) + ", " + period + ")", rep);
         } else code = derived.contains(m.key()) ? raw(row(m.key(), m.label()) + ".w", rep) : givenValue(m);
         return new Val(code, rep, Units.of(dt));
     }

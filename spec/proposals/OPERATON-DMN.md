@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Refused by code |
 |---|---|---|---|---|
-| `corpus/golden` | 451 | 232 (704 cases) | 0 | 219 |
-| `toka/cases` | 29 | 19 | 0 | 10 |
-| `corpus/red` | 80 | 21, of which 2 known deviations | 0 | 59 |
+| `corpus/golden` | 451 | 255 (745 cases) | 0 | 196 |
+| `toka/cases` | 29 | 25 | 0 | 4 |
+| `corpus/red` | 80 | 25, of which 2 known deviations | 0 | 55 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -292,4 +292,33 @@ The red cases check that the evaluation stops with the right fault.
   in this repository. 100 payments take 0.4 s on Operaton, one payment over 20
   years 0.04 s (single runs).
 
-Next: the importer for the SMI export, allocation, then a gate of its own.
+- **Allocation** (RS ch. 4). One decision per allocation gives the shares and
+  the rest; each member reads them as candidates beside its other writers, so
+  a clash or an amount that does not fit is found where every other is. All
+  three ways of dividing, the maximum, the rounding, the units and the facts on
+  the §9.5 channel are lowered. Refused: an order by something other than a
+  number or a date, and an allocation beside a defaults group on one member.
+- **Validity windows** (RS ch. 8.2) gate a writer, a defaults group, an
+  allocation and a consistency. Refused on a time-dependent member, where the
+  spec leaves the reading open.
+- **Allocation compared with ALEF's own Java**, for ten rules of two of its test
+  models, on both engines: its own 33 test cases for those rules and 2000 random
+  situations, 0 different. ALEF and uchar do differ in situations that a model
+  can rule out, and here the DMN follows uchar:
+
+  | Situation | ALEF 14.10.1 | uchar |
+  |---|---|---|
+  | the amount to divide is empty | every share 0 | nothing written |
+  | the amount is negative, no order | every share 0 | negative shares |
+  | no recipients | the rest is the whole amount | nothing written |
+  | an empty weight | error | left out, or 0 within an order; EF-028, EF-029 |
+  | a negative weight | takes part, so a negative share | counts as 0, EF-038 |
+  | every weight 0, no order | every share 0 | nothing written |
+  | a negative maximum | a negative share | no maximum, EF-030 |
+  | an empty order value | error | last in the order |
+
+  ALEF can also say three things that uchar cannot: a maximum with equal
+  shares, an order by more than one attribute, and several allocations on one
+  attribute, each for its own years (WF-026).
+
+Next: creation of objects, then a gate of its own.

@@ -14,13 +14,20 @@ rule in ALEF and its legal source. Not a gate yet.
 
    The export does not say whether a characteristic (*kenmerk*) changes over time. If the model has time in it, the
    command stops and lists the characteristics; give each its period (`dag`, `week`, `maand`, `kwartaal`, `jaar`) or
-   `geen`. `out` then holds:
+   `geen`.
+
+   An export with several models needs `--model <name>` for each model to take, as in `--model strand.kustpost`. ALEF
+   allows several rules for one attribute, each for its own year, where uchar allows one allocation per attribute:
+   `--rekenjaar 2026` leaves out the rule versions that hold in no part of that year and lists them in `names.json`.
+   The DMN is then for that year only: in another year the rules that were left out are missing, without a warning.
+
+   `out` then holds:
 
    | File | What it is |
    |---|---|
    | `source.rgs` | the rules in uchar's RegelSpraak, to read beside ALEF |
    | `ir.json` | the uchar IR, with the names of ALEF |
-   | `names.json` | the id in ALEF of each rule |
+   | `names.json` | the id in ALEF of each rule, and what `--rekenjaar` left out |
    | `model.dmn` | the DMN for Operaton 2.1.5 and the edge-rule-engine |
 
 3. **Write a case**: the objects, their attributes and the parameters, as in `test/afdracht/case1.json`. The export has
@@ -50,14 +57,20 @@ searching the text:
 - a name with a keyword in it is joined with hyphens in the source; the IR gets the name of ALEF back;
 - a percentage per unit of time (`%/jr`) becomes a number per unit of time, divided by 100 where it is used;
 - the day kind `schrikkeldag`, which ALEF has built in, is written out;
-- a *Bronverwijzing* on a rule becomes a `// Bron:` line above it.
+- a *Bronverwijzing* on a rule becomes a `// Bron:` line above it;
+- a fact type gets its cardinality from the roles, and a plural that ALEF derives is read from the text of the rules;
+- an allocation (*verdeling*) gets the lines uchar expects, with the source of the undivided rest written out.
 
-**Everything else is refused by name**, and nothing is written: fact types, dimensions, enumerations, extensions of an
-object type, timelines of one's own, parameter sets, decision tables, times of day and units other than €, dg, wk, mnd,
-kw and jr. They follow when there is an export to check them against. The form of a *Bronverwijzing* was read from
-ALEF's generator, not yet from an export.
+**Everything else is refused by name**, and nothing is written: dimensions, enumerations, extensions of an object type,
+timelines of one's own, parameter sets, decision tables and times of day. uchar itself has no counterpart for:
+
+- an allocation in equal shares with a maximum (WF-025);
+- an allocation in the order of more than one attribute (`en daarbinnen op volgorde van`);
+- rounding with a half towards zero (`met half richting nul`).
+
+A creation of objects is translated, but `backends/operaton-dmn` refuses it (DMN-002).
 
 ## Tests
 
-`mvn package` runs the unit tests on `test/afdracht`, own material in the shape of an export. The chain is checked by
-running it on that directory as above.
+`mvn package` runs the unit tests on `test/afdracht` and `test/kustpost`, own material in the shape of an export. The
+chain is checked by running it on those directories as above; `kustpost` needs `--model strand.kustpost --rekenjaar 2026`.

@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The names of an ALEF model as uchar's RegelSpraak can read them. An object type is capitalised. A name with a word
@@ -22,12 +23,16 @@ final class Names {
     /** words that open a function ("het aantal …") */
     private static final Set<String> OPENERS = Set.of("aantal", "totaal", "som", "eerste", "laatste", "maximale", "minimale");
 
+    /** phrases that uchar reads as one sign, wherever they stand in a name */
+    private static final Pattern PHRASES = Pattern.compile("(?i)\\b(gedeeld door|verminderd met|verenigd met|afgerond op|naar beneden|naar boven|richting nul|weg van nul|tot de macht|in gelijke delen"
+            + "|naar rato van|op volgorde van|wordt (verdeeld over|voldaan|bepaald door)|met eenheid|van( de)? maand|ten minste|ten hoogste|geen van de)\\b");
+
     /** the names that were joined, with the name in ALEF */
     final Map<String, String> joined = new LinkedHashMap<>();
 
     String member(String name) {
         List<String> words = Arrays.asList(name.trim().split("\\s+"));
-        if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase())) return name;
+        if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase()) && !PHRASES.matcher(String.join(" ", words)).find()) return name;
         if (words.size() == 1) throw new SmiRefusal("the name '" + name + "' is a keyword of RegelSpraak in uchar");
         String out = String.join("-", words);
         String other = joined.put(out, name);

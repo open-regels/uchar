@@ -1,0 +1,27 @@
+Eenheidsysteem Gewicht
+    de kilogram kg
+
+Objecttype de Kustpost
+    de vangstruimte Numeriek (geheel getal) met eenheid kg;
+    de ongebruikte vangstruimte Numeriek (getal) met eenheid kg;
+
+Objecttype de Jutter (bezield)
+    de toegewezen ruimte (mv: toegewezen ruimtes) Numeriek (getal) met eenheid kg;
+    het aanmeldjaar Numeriek (geheel getal);
+    het aantal-karren Numeriek (geheel getal);
+    de aangevraagde ruimte Numeriek (geheel getal) met eenheid kg;
+
+Feittype aanmelding
+    de kustpost Kustpost
+    de aangemelde jutter (mv: aangemelde jutters) Jutter
+Eén kustpost heeft meerdere aangemelde jutters
+
+// Bron: Jutterswet art. 21
+Regel verdeling 2026
+    geldig vanaf 2026 t/m 2026
+        De vangstruimte van een Kustpost wordt verdeeld over de toegewezen ruimtes van zijn aangemelde jutters, waarbij wordt verdeeld:
+        - op volgorde van toenemende het aanmeldjaar,
+        - bij een even groot criterium naar rato van het aantal-karren,
+        - met een maximum van de aangevraagde ruimte,
+        - afgerond op 0 decimalen naar beneden.
+        Als onverdeelde rest blijft de ongebruikte vangstruimte van de Kustpost over.

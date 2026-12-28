@@ -1,0 +1,317 @@
+{
+ "smiVersion": "1.0",
+ "alefVersion": "14.10.1",
+ "rootnodes": [
+  {
+   "id": "om",
+   "concept": "ObjectModel",
+   "presentation": "Kustpost",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.kustpost"
+   },
+   "elem": [
+    {
+     "id": "es",
+     "concept": "EenheidSysteem",
+     "presentation": "Gewicht",
+     "eenheid": [
+      {
+       "id": "kg",
+       "concept": "BasisEenheid",
+       "presentation": "kilogram",
+       "lidwoord": "de",
+       "afkorting": "kg"
+      }
+     ]
+    },
+    {
+     "id": "post",
+     "concept": "ObjectType",
+     "presentation": "kustpost",
+     "lidwoord": "de",
+     "elem": [
+      {
+       "id": "a1",
+       "concept": "Attribuut",
+       "presentation": "vangstruimte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal in kg)",
+        "range": "getal",
+        "eenheid": "kg",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "a2",
+       "concept": "Attribuut",
+       "presentation": "ongebruikte vangstruimte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(getal in kg)",
+        "range": "getal",
+        "eenheid": "kg",
+        "soortGetal": "getal"
+       }
+      }
+     ]
+    },
+    {
+     "id": "jut",
+     "concept": "ObjectType",
+     "presentation": "jutter",
+     "lidwoord": "de",
+     "bezield": true,
+     "elem": [
+      {
+       "id": "a3",
+       "concept": "Attribuut",
+       "presentation": "toegewezen ruimte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(getal in kg)",
+        "range": "getal",
+        "eenheid": "kg",
+        "soortGetal": "getal"
+       }
+      },
+      {
+       "id": "a4",
+       "concept": "Attribuut",
+       "presentation": "aanmeldjaar",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "a5",
+       "concept": "Attribuut",
+       "presentation": "aantal karren",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "a6",
+       "concept": "Attribuut",
+       "presentation": "aangevraagde ruimte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal in kg)",
+        "range": "getal",
+        "eenheid": "kg",
+        "soortGetal": "geheel getal"
+       }
+      }
+     ]
+    },
+    {
+     "id": "ft",
+     "concept": "FeitType",
+     "presentation": "aanmelding",
+     "rollen": [
+      {
+       "id": "r1",
+       "concept": "Rol",
+       "presentation": "kustpost",
+       "lidwoord": "de",
+       "single": true,
+       "objecttype": {
+        "$ref": "post"
+       },
+       "eigenaar": {
+        "$ref": "jut"
+       }
+      },
+      {
+       "id": "r2",
+       "concept": "Rol",
+       "presentation": "aangemelde jutter",
+       "lidwoord": "de",
+       "meervoudsvorm": "aangemelde jutters",
+       "objecttype": {
+        "$ref": "jut"
+       },
+       "eigenaar": {
+        "$ref": "post"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rg",
+   "concept": "Regelgroep",
+   "presentation": "Verdeling",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.kustpost"
+   },
+   "inhoud": [
+    {
+     "id": "c1",
+     "concept": "Commentaar",
+     "presentation": "De verdeling is in 2026 gewijzigd."
+    },
+    {
+     "id": "g1",
+     "concept": "Regel",
+     "presentation": "verdeling 2025",
+     "versies": [
+      {
+       "id": "v2025",
+       "concept": "RegelVersie",
+       "presentation": "2025",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "van": "2025-01-01",
+        "tm": "2025-01-01",
+        "text": "van 2025 t/m 2025"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:de {{t0:vangstruimte}} van {{o2:een {{t1:kustpost}}}}}} wordt verdeeld over {{o3:de {{t2:toegewezen ruimtes}} van {{o4:zijn {{t3:aangemelde jutters}}}}}}, waarbij wordt verdeeld in gelijke delen}}.",
+        "targets": {
+         "t0": {
+          "$ref": "a1"
+         },
+         "t1": {
+          "$ref": "post"
+         },
+         "t2": {
+          "$ref": "a3"
+         },
+         "t3": {
+          "$ref": "r2"
+         }
+        },
+        "origins": {
+         "o0": {
+          "concept": "Verdeling"
+         },
+         "o2": {
+          "concept": "UnivOnderwerp"
+         },
+         "o1": {
+          "concept": "Selectie"
+         },
+         "o3": {
+          "concept": "Selectie"
+         },
+         "o4": {
+          "concept": "Selectie"
+         },
+         "o5": {
+          "concept": "Selectie"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "g2",
+     "concept": "Regel",
+     "presentation": "verdeling 2026",
+     "bronverwijzing": [
+      {
+       "type": "CognitatieVerwijzing",
+       "tekst": "Jutterswet art. 21"
+      }
+     ],
+     "versies": [
+      {
+       "id": "v2026",
+       "concept": "RegelVersie",
+       "presentation": "2026",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "van": "2026-01-01",
+        "tm": "2026-01-01",
+        "text": "van 2026 t/m 2026"
+       },
+       "linguistics": {
+        "template": "{{o0:{{o1:de {{t0:vangstruimte}} van {{o2:een {{t1:kustpost}}}}}} wordt verdeeld over {{o3:de {{t2:toegewezen ruimtes}} van {{o4:zijn {{t3:aangemelde jutters}}}}}}, waarbij wordt verdeeld: - op volgorde van toenemend {{t4:aanmeldjaar}} - bij een even groot criterium naar rato van het {{t5:aantal karren}} - met een maximum van de {{t6:aangevraagde ruimte}} - afgerond op 0 decimalen naar beneden - als onverdeelde rest blijft {{o5:zijn {{t7:ongebruikte vangstruimte}}}} over}}.",
+        "targets": {
+         "t0": {
+          "$ref": "a1"
+         },
+         "t1": {
+          "$ref": "post"
+         },
+         "t2": {
+          "$ref": "a3"
+         },
+         "t3": {
+          "$ref": "r2"
+         },
+         "t4": {
+          "$ref": "a4"
+         },
+         "t5": {
+          "$ref": "a5"
+         },
+         "t6": {
+          "$ref": "a6"
+         },
+         "t7": {
+          "$ref": "a2"
+         }
+        },
+        "origins": {
+         "o0": {
+          "concept": "Verdeling"
+         },
+         "o2": {
+          "concept": "UnivOnderwerp"
+         },
+         "o1": {
+          "concept": "Selectie"
+         },
+         "o3": {
+          "concept": "Selectie"
+         },
+         "o4": {
+          "concept": "Selectie"
+         },
+         "o5": {
+          "concept": "Selectie"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "om2",
+   "concept": "ObjectModel",
+   "presentation": "Elders",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.elders"
+   },
+   "elem": [
+    {
+     "id": "dim",
+     "concept": "Dimensie",
+     "presentation": "taal"
+    }
+   ]
+  }
+ ]
+}

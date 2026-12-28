@@ -4,7 +4,7 @@ package dev.uchar.operatondmn;
 public enum DmnCode {
     INFER_FROM_EMPTY(1, "a document with inferFromEmpty: false"),
     OBJECT_CREATION(2, "a creation of objects"),
-    ALLOCATION(3, "an allocation over recipients"),
+    ALLOCATION(3, "an allocation of this form"),
     UNIQUENESS(4, "a uniqueness rule"),
     FACT_CREATION(5, "a creation of facts"),
     START_POINT(6, "a timeline with a determined start point"),

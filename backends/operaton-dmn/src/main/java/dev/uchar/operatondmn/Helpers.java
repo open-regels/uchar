@@ -27,6 +27,7 @@ final class Helpers {
         {"f_x", "function(v) if v = null then null else if string length(string(v)) < 34 then v else assert(v, false, \"" + DIGITS + "\")"},
         // the evaluation date and a parameter, which a case that does not give them cannot read (EF-011, EF-014)
         {"f_today", "function(u) if asOfDate = null then assert(null, false, \"EF-011 no evaluation date\") else asOfDate"},
+        {"f_win", "function(a, b) if asOfDate = null then assert(false, false, \"EF-012 a validity window without an evaluation date\") else a <= asOfDate and (b = \"~\" or asOfDate <= b)"},
         {"f_par", "function(n) if get value(parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(parameters, n)"},
         // the objects of the input by their label
         {"f_ix", "context(for x in instances return {key: x.label, value: x})"},
@@ -106,6 +107,23 @@ final class Helpers {
         {"f_sum", "function(l) if count(l) = 0 then null else if f_x(sum(for x in l return abs(x))) = null then null else sum(l)"},
         // an exact sum of fractions, over the engine's `partial` (the results of the loop so far)
         {"f_rsum", "function(l) if count(l) = 0 then null else (for i in 1..count(l) return if i = 1 then l[1] else f_radd(partial[-1], l[i]))[-1]"},
+        // an allocation (ch. 4.2): a share is capped, then floored; r holds per recipient the weight v, the cap m and the key k
+        {"f_neg", "function(v) v != null and v.n < 0"},
+        {"f_pos", "function(v) if v.n < 0 then {n: 0, d: 1} else v"},
+        {"f_least", "function(v, m) if m = null or f_neg(m) then v else if f_rlt(m, v) then m else v"},
+        {"f_floor", "function(v, k) if k = null then f_red(v) else {n: floor(f_q(v, k), k), d: 1}"},
+        {"f_part", "function(a, w, t, m, k) f_floor(f_least(if t.n = 0 then {n: 0, d: 1} else f_rdiv(f_rmul(a, w), t), m), k)"},
+        {"f_badcap", "function(m, c) if c and (m = null or f_neg(m)) then [\"EF-030\"] else []"},
+        {"f_rest", "function(a, l) if count(l) = 0 then a else f_red(f_rsub(a, f_rsum(l)))"},
+        {"f_split", "function(a, rs, k, c) (for ws in [for r in rs return if r.v = null then null else f_pos(r.v)] return (for t in [f_rz(f_rsum(ws[item != null]))] return (for sh in [for i in 1..count(rs) return "
+                + "{q: rs[i].q, y: if ws[i] = null or t.n = 0 then null else f_part(a, ws[i], t, rs[i].m, k), ch: concatenate(if ws[i] = null then [\"EF-028\"] else if f_neg(rs[i].v) then [\"EF-038\"] else [], "
+                + "if ws[i] = null or t.n = 0 then [] else f_badcap(rs[i].m, c))}] return {sh: sh, rest: if t.n = 0 then null else f_rest(a, sh.y[item != null])})[1])[1])[1]"},
+        // the groups in order: each divides what the groups before it left
+        {"f_order", "function(ks, down) concatenate(sort(distinct values(ks)[item != null], function(x, y) if down then x > y else x < y), if count(ks[item = null]) > 0 then [null] else [])"},
+        {"f_group", "function(z, g, k, c) (for ws in [for r in g return f_pos(f_rz(r.v))] return (for t in [f_rsum(ws)] return for i in 1..count(g) return "
+                + "{q: g[i].q, y: f_pos(f_part(z, ws[i], t, g[i].m, k)), ch: concatenate(if g[i].v = null then [\"EF-029\"] else [], f_badcap(g[i].m, c))})[1])[1]"},
+        {"f_ordered", "function(a, rs, ks, k, c) (for gs in [for i in 1..count(ks) return (for z in [if i = 1 then a else partial[-1].z] return (for sh in [f_group(z, rs[item.k = ks[i]], k, c)] return "
+                + "{sh: sh, z: f_pos(f_rest(z, sh.y))})[1])[1]] return (for sh in [flatten(gs.sh)] return {sh: sh, rest: f_rest(a, sh.y)})[1])[1]"},
         // on a conflict of unordered groups nothing is written: the input stands
         {"f_keep", "function(g, i) if g.x = null then g else {n: null, s: [], w: i, x: g.x, ch: g.ch}"},
         // merge the periods of a cut set to maximal runs and drop the empty ones

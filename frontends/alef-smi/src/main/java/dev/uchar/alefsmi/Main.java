@@ -7,10 +7,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * {@code smi.json out-dir [--kenmerk type.name=dag]…}: writes source.rgs and names.json.
+ * {@code smi.json out-dir [--model name]… [--rekenjaar 2025] [--kenmerk type.name=dag]…}: writes source.rgs and names.json.
  * {@code --names names.json ir.json}: puts the names of ALEF back in the IR that the RegelSpraak frontend made.
  * A refusal prints its reason, writes nothing and exits with 2.
  */
@@ -28,18 +30,31 @@ public final class Main {
             return;
         }
         Map<String, String> periods = new LinkedHashMap<>();
+        Set<String> models = new LinkedHashSet<>();
+        Integer year = null;
         boolean usage = args.length < 2 || args.length % 2 != 0 || args[0].startsWith("--");
         for (int i = 2; !usage && i < args.length; i += 2) {
-            int eq = args[i + 1].lastIndexOf('=');
-            usage = !args[i].equals("--kenmerk") || eq < 0;
-            if (!usage) periods.put(args[i + 1].substring(0, eq), args[i + 1].substring(eq + 1));
+            String value = args[i + 1];
+            int eq = value.lastIndexOf('=');
+            switch (args[i]) {
+                case "--model" -> models.add(value);
+                case "--rekenjaar" -> {
+                    usage = year != null || !value.matches("\\d{4}");
+                    if (!usage) year = Integer.valueOf(value);
+                }
+                case "--kenmerk" -> {
+                    usage = eq < 0;
+                    if (!usage) periods.put(value.substring(0, eq), value.substring(eq + 1));
+                }
+                default -> usage = true;
+            }
         }
         if (usage) {
-            System.err.println("usage: <smi.json> <out-dir> [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]… | --names <names.json> <ir.json>");
+            System.err.println("usage: <smi.json> <out-dir> [--model <name>]… [--rekenjaar <jjjj>] [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]… | --names <names.json> <ir.json>");
             System.exit(1);
         }
         try {
-            Smi smi = new Smi(json.readTree(Path.of(args[0]).toFile()), periods);
+            Smi smi = new Smi(json.readTree(Path.of(args[0]).toFile()), periods, models, year);
             String source = smi.source();
             Path out = Files.createDirectories(Path.of(args[1]));
             Files.writeString(out.resolve("source.rgs"), source);

@@ -1,0 +1,111 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-07-01",
+  "input": {
+    "instances": [
+      {
+        "label": "K1",
+        "objectType": "Kustpost",
+        "attributes": {
+          "vangstruimte": {
+            "number": "100"
+          }
+        },
+        "roles": {
+          "aangemelde jutter": [
+            "J1",
+            "J2",
+            "J3"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "J1",
+        "objectType": "Jutter",
+        "attributes": {
+          "aanmeldjaar": {
+            "number": "2010"
+          },
+          "aantal karren": {
+            "number": "1"
+          },
+          "aangevraagde ruimte": {
+            "number": "50"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "J2",
+        "objectType": "Jutter",
+        "attributes": {
+          "aanmeldjaar": {
+            "number": "2010"
+          },
+          "aantal karren": {
+            "number": "2"
+          },
+          "aangevraagde ruimte": {
+            "number": "50"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "J3",
+        "objectType": "Jutter",
+        "attributes": {
+          "aanmeldjaar": {
+            "number": "2015"
+          },
+          "aantal karren": {
+            "number": "1"
+          },
+          "aangevraagde ruimte": {
+            "number": "10"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "J1",
+      "attribute": "toegewezen ruimte",
+      "value": {
+        "number": "33"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J2",
+      "attribute": "toegewezen ruimte",
+      "value": {
+        "number": "50"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J3",
+      "attribute": "toegewezen ruimte",
+      "value": {
+        "number": "10"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "ongebruikte vangstruimte",
+      "value": {
+        "number": "7"
+      }
+    }
+  ]
+}

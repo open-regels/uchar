@@ -44,7 +44,7 @@ class OperatonDmnTest {
     @Test
     void whatIsNotLoweredIsRefusedWithItsCode() throws Exception {
         String ir = example();
-        assertEquals(DmnCode.ALLOCATION, refusal(ir.replaceFirst("\"allocations\"\\s*:\\s*\\[\\s*]", "\"allocations\": [{\"name\": \"x\"}]")));
+        assertEquals(DmnCode.OBJECT_CREATION, refusal(ir.replaceFirst("\"objectCreations\"\\s*:\\s*\\[\\s*]", "\"objectCreations\": [{\"name\": \"x\"}]")));
         assertEquals(DmnCode.UNKNOWN_NAME, refusal(ir.replace("\"attribute\": \"toetsingsinkomen\"", "\"attribute\": \"inkomen\"")));
         assertEquals(DmnCode.DOCUMENT, refusal(ir.replace("uchar-ir-v1", "uchar-ir-v0")));
     }

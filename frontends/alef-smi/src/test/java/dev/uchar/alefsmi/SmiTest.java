@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SmiTest {
@@ -68,5 +69,45 @@ class SmiTest {
         assertTrue(export().contains(simple));
         String source = new Smi(JSON.readTree(export().replace(simple, nested)), TOLD).source();
         assertTrue(source.contains("\n        • er aan alle volgende voorwaarden wordt voldaan:\n            •• de dag is geen schrikkeldag"), source);
+    }
+
+    @Test
+    void aNameWithAKeywordOrAPhraseIsJoined() {
+        assertEquals("gewicht-afgerond-half-richting-nul", new Names().member("gewicht afgerond half richting nul"));
+        assertEquals("aantal-karren", new Names().member("aantal karren"));
+        assertEquals("te betalen bedrag", new Names().member("te betalen bedrag"));
+    }
+
+    private static String kustpost(String from, String to, Integer year) throws Exception {
+        String export = Files.readString(Path.of("test/kustpost/smi.json"));
+        assertTrue(export.contains(from), from);
+        return new Smi(JSON.readTree(export.replace(from, to)), Map.of(), Set.of("strand.kustpost"), year).source();
+    }
+
+    private static String refusedKustpost(String from, String to, Integer year) { return assertThrows(SmiRefusal.class, () -> kustpost(from, to, year)).getMessage(); }
+
+    @Test
+    void anAllocationOfTheCalculationYearBecomesTheSource() throws Exception {
+        assertEquals(Files.readString(Path.of("test/kustpost/source.rgs")), kustpost("", "", 2026));
+        String equal = kustpost("", "", 2025);
+        assertTrue(equal.contains("waarbij wordt verdeeld in gelijke delen."), equal);
+        assertFalse(equal.contains("verdeling 2026"));
+        Smi smi = new Smi(JSON.readTree(Path.of("test/kustpost/smi.json").toFile()), Map.of(), Set.of("strand.kustpost"), 2026);
+        smi.source();
+        assertEquals("[\"verdeling 2025 (geldig van 2025 t/m 2025)\"]", smi.names().path("leftOut").toString());
+    }
+
+    @Test
+    void whatAnAllocationInUcharCannotSayIsRefused() throws Exception {
+        assertTrue(refusedKustpost("toenemend {{t4:aanmeldjaar}}", "toenemend {{t4:aanmeldjaar}} en daarbinnen op volgorde van afnemend {{t5:aantal karren}}", 2026).contains("more than one attribute"));
+        assertTrue(refusedKustpost("verdeeld in gelijke delen}}", "verdeeld in gelijke delen: - met een maximum van de {{t0:vangstruimte}}}}", 2025).contains("maximum"));
+        assertTrue(refusedKustpost("afgerond op 0", "met half richting nul afgerond op 0", 2026).contains("half towards zero"));
+    }
+
+    @Test
+    void aModelIsChosenByName() throws Exception {
+        JsonNode export = JSON.readTree(Path.of("test/kustpost/smi.json").toFile());
+        assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of(), Set.of("strand"), null)).getMessage().contains("strand"));
+        assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of()).source()).getMessage().contains("Dimensie"));
     }
 }
