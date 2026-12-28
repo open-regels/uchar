@@ -38,7 +38,7 @@ final class Lowering extends Expressions {
     private final Set<Object> done = new HashSet<>(), active = new HashSet<>();
 
     Lowering(JsonNode document) {
-        super(new Model(document.path("model")));
+        super(new Model(document.path("model"), document.path("rules")));
         if (!document.path("format").asText().equals("uchar-ir-v1")) throw DmnCode.DOCUMENT.refuse(document.path("format").asText());
         rules = document.path("rules");
         if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
@@ -131,7 +131,7 @@ final class Lowering extends Expressions {
 
     /** one writer: j justified, y the exact value, u whether there is one, w the value as its target holds it, ch what it deposits */
     private String candidate(Writer d, Env env, JsonNode decl, boolean characteristic) {
-        String head = "{n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + ", j: " + (d.condition() == null ? "true" : cond(d.condition(), env));
+        String head = "{n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + ", j: " + (d.condition() == null ? "true" : gate(d.condition(), env));
         if (characteristic) return head + ", w: " + (d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean()) + ", ch: []}";
         Val x = expr(d.value(), env);
         JsonNode dt = decl.get("datatype");
@@ -282,8 +282,10 @@ final class Lowering extends Expressions {
             List<String> cut = new ArrayList<>(List.of(bounds + ".a", bounds + ".b"));
             for (Writer d : all) cutsOf(d, env.at(d.type()).during(null), characteristic, cut);
             String q = var("q"), k = var("k");
+            // a characteristic holds in closed periods: a rule that writes an open one is a fault (EF-023)
             branches.add("for " + s + " in " + objects + " return (for " + q + " in [for " + p + " in f_cuts(concatenate(" + String.join(", ", cut) + ")) return " + row + "] return {id: " + s
-                    + ", t: f_runs(" + q + ", f_starts(" + q + ")), x: " + q + "[item.x != null][1].x, ch: distinct values(flatten(" + q + ".ch)), why: for " + k + " in " + q
+                    + ", t: " + (characteristic ? "if count([" + q + "[1], " + q + "[-1]][item.w = true and item.r != null]) > 0 then assert([], false, " + lit("EF-023 " + place) + ") else " : "")
+                    + "f_runs(" + q + ", f_starts(" + q + ")), x: " + q + "[item.x != null][1].x, ch: distinct values(flatten(" + q + ".ch)), why: for " + k + " in " + q
                     + " return {from: " + k + ".a, r: " + k + ".r, s: " + k + ".s}})[1]");
         }
         return branches.size() == 1 ? branches.get(0) : branches.stream().map(b -> "(" + b + ")").collect(Collectors.joining(", ", "concatenate(", ")"));

@@ -54,11 +54,13 @@ final class Helpers {
                 + "else assert(0, false, \"" + DIGITS + "\")"},
         // a fraction as text for the next decision: the shortest decimal where there is one, else n/d without the
         // common factors that units and calendars bring in; padding would use up the digits
+        {"f_int", "function(r) (for p in [1, 100, 10000, 1000000, 1000000000, 1000000000000, 1000000000000000] return if decimal(f_x(r.n * p), 0) = r.n * p and decimal(f_x(r.d * p), 0) = r.d * p "
+                + "then {n: decimal(r.n * p, 0), d: decimal(r.d * p, 0)} else null)[item != null][1]"},
         {"f_low", "function(r) (for p in [1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 5, 5, 5, 5, 5, 5, 7, 29, 31, 61, 73] return if p = 1 then r "
                 + "else if modulo(partial[-1].n, p) = 0 and modulo(partial[-1].d, p) = 0 then {n: partial[-1].n / p, d: partial[-1].d / p} else partial[-1])[-1]"},
         {"f_dec", "function(r) (for k in [0, 2, 5, 10, 15] return if string length(string(decimal(r.n / r.d, k) * r.d)) < 34 and decimal(r.n / r.d, k) * r.d = r.n "
                 + "then string(decimal(r.n / r.d, k)) else null)[item != null][1]"},
-        {"f_rtext", "function(r, t) if t != null then t else string(f_low(r).n) + \"/\" + string(f_low(r).d)"},
+        {"f_rtext", "function(r, t) if t != null then t else (for g in [f_int(r)] return if g = null then assert(null, false, \"" + DIGITS + "\") else for h in [f_low(g)] return string(h.n) + \"/\" + string(h.d))[1][1]"},
         {"f_rout", "function(r) if r = null then null else f_rtext(r, f_dec(r))"},
         {"f_fit", "function(r, k) if r = null then null else if f_x(decimal(r.n / r.d, k) * r.d) = r.n then decimal(r.n / r.d, k) else null"},
         {"f_lt", "function(a, b) if a = null or b = null then false else a < b"},
@@ -75,6 +77,20 @@ final class Helpers {
         {"f_days", "function(a, b, k) if a = null or b = null then null else round down((date(b) - date(a)).days / k, 0)"},
         {"f_months", "function(a, b, k) if a = null or b = null then null else round down(round down((f_pack(b) - f_pack(a)) / 32, 0) / k, 0)"},
         {"f_clamp", "function(x, lo, hi) if x = null then null else if hi != null and (if lo != null and x < lo then lo else x) > hi then hi else if lo != null and x < lo then lo else x"},
+        // buckets of k months: the first day of the one that holds a day, and of the next one
+        {"f_bs", "function(c, k) if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},
+        {"f_bn", "function(c, k) f_dplus(f_bs(c, k), k, \"P1M\")"},
+        // the days on which a truth per bucket can change, and every bucket from the first to the last of the days
+        {"f_edges", "function(cs, k) flatten(for c in distinct values(cs)[item != null and item != \"\" and item != \"~\"] return [f_bs(c, k), f_bn(c, k)])"},
+        {"f_grid", "function(cs, k) if count(cs) < 2 then [] else for i in 0..(f_months(f_bs(cs[2], k), f_bs(cs[-1], k), k) + 1) return f_dplus(f_bs(cs[2], k), i * k, \"P1M\")"},
+        // the days within the bucket of q on which something changes, its first day included; before every change all days are alike
+        {"f_within", "function(cs, q, k) if q = \"\" then [\"\"] else for lo in [f_bs(q, k)] return for hi in [f_bn(q, k)] return concatenate([lo], cs[item != null and item > lo and item < hi])"},
+        // the periods of a characteristic, clipped to the bucket of q; an open one has no count (ch. 3.1)
+        {"f_clip", "function(t, q, k) if count(t[item.w = true and (item.a = \"\" or item.b = \"~\")]) > 0 then assert([], false, \"DMN-LIMIT a day count over an open period\") "
+                + "else if q = \"\" then [] else for lo in [f_bs(q, k)] return for hi in [f_bn(q, k)] return for s in t[item.w = true and item.a < hi and item.b > lo and item.a < item.b] "
+                + "return {a: if s.a < lo then lo else s.a, b: if s.b > hi then hi else s.b}"},
+        {"f_daylist", "function(a, b) for i in 1..f_days(a, b, 1) return string(date(a) + (i - 1) * duration(\"P1D\"))"},
+        {"f_digits", "function(s, n) s != null and string length(s) = n and replace(s, \"[0-9]\", \"\") = \"\""},
         {"f_first", "function(l) if count(l) = 0 then null else sort(l, function(x, y) x < y)[1]"},
         {"f_last", "function(l) if count(l) = 0 then null else sort(l, function(x, y) x > y)[1]"},
         // the sum of the magnitudes bounds every partial sum

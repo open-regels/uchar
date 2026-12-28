@@ -33,4 +33,4 @@ whose records keep an older shape of the document.
     OPERATON=http://127.0.0.1:8095/engine-rest \
     python3 test/replay.py --refused ../../corpus/golden
 
-It takes any folder of cases: `corpus/golden`, `corpus/red`, `toka/cases`, `example` and `test/red`.
+It takes any folder of cases: `corpus/golden`, `corpus/red`, `example`, `test/golden` and `test/red`, or another zone.

@@ -227,16 +227,16 @@ totalled over the year. Amounts and articles are fictitious.
 - Can ALEF be run headless here (it needs an MPS home) to produce the
   SMI JSON, and the Java service for the comparison of values?
 
-## 5. The backend (phase 2, first part, 2026-12-28)
+## 5. The backend (phase 2, 2026-12-28)
 
 The Java backend replaces the prototype. Where this section differs from
 §3 and §4, this section holds.
 
 | Zone | With cases | Played | Failed | Refused by code |
 |---|---|---|---|---|
-| `corpus/golden` | 451 | 213 (625 cases) | 0 | 238 |
+| `corpus/golden` | 451 | 232 (704 cases) | 0 | 219 |
 | `toka/cases` | 29 | 19 | 0 | 10 |
-| `corpus/red` | 80 | 18, of which 2 known deviations | 0 | 62 |
+| `corpus/red` | 80 | 21, of which 2 known deviations | 0 | 59 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -268,4 +268,20 @@ The red cases check that the evaluation stops with the right fault.
 - A date outside the years 1 to 9999 stops the evaluation, where uchar's range
   is wider.
 
-Next: day count and whole period, allocation, then a gate of its own.
+- **Day count and whole period** (RS ch. 3.8, 3.9). The cut set gets the first
+  days of the buckets, so each period of a target lies in one bucket, or in a
+  run of buckets that all read alike. A day count visits every bucket between
+  the first and the last change; its day-kind tests are asked of each day. A
+  whole period is a truth per bucket in the condition of a writer over time,
+  and one truth over the touched buckets elsewhere. Refused: a qualifier inside
+  a value over time, a leeg or gevuld test per bucket, and a day count over
+  more than one characteristic; the reference interpreter has no reading for
+  these either. A day count over an open period stops the evaluation.
+- **A model from ALEF.** `Renteplichtig`, a test model of ALEF, exported as SMI
+  JSON by ALEF 14.10.1 and converted by a throwaway script with edits by hand,
+  gives on both engines every value of ALEF's own test: days, monthly interest
+  as exact fractions (5/6, 100/3, 20/9) and the total of 178. The model is not
+  in this repository. 100 payments take 0.4 s on Operaton, one payment over 20
+  years 0.04 s (single runs).
+
+Next: the importer for the SMI export, allocation, then a gate of its own.

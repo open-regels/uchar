@@ -15,7 +15,10 @@ final class Model {
     private final Map<String, JsonNode> facts = new LinkedHashMap<>();
     private final Map<String, JsonNode> parameters = new LinkedHashMap<>();
 
-    Model(JsonNode model) {
+    private final Map<String, JsonNode> dayKinds = new LinkedHashMap<>();
+
+    Model(JsonNode model, JsonNode rules) {
+        for (JsonNode d : rules.path("dayKindDefinitions")) dayKinds.put(fold(d.get("dayKind").asText()), d);
         for (JsonNode t : model.path("objectTypes")) types.put(fold(name(t)), t);
         for (JsonNode f : model.path("factTypes")) facts.put(fold(name(f)), f);
         for (JsonNode p : model.path("parameters")) parameters.put(fold(name(p)), p);
@@ -38,6 +41,9 @@ final class Model {
     }
 
     JsonNode parameter(String name) { return find(parameters, "parameter", name); }
+
+    /** the condition that defines a day kind */
+    JsonNode dayKind(String name) { return find(dayKinds, "day kind", name).get("condition"); }
 
     JsonNode fact(String name) { return find(facts, "fact type", name); }
 

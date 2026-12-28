@@ -54,6 +54,11 @@ class Expressions {
     /** what the expression at hand reads */
     Set<Object> reads = new LinkedHashSet<>();
     private int fresh;
+    /** whether the condition at hand is that of a writer, where a whole-period qualifier is a truth per bucket */
+    private boolean gating;
+    private final Set<String> openDayKinds = new LinkedHashSet<>();
+    /** the binder of the counted day, which no document can name */
+    private static final String DAY = "\0day";
 
     Expressions(Model model) { this.model = model; }
 
@@ -218,6 +223,27 @@ class Expressions {
 
     // ---- the cut set: every day on which something the node reads can change
     void cuts(JsonNode node, Env env, List<String> out) {
+        boolean whole = node.has("wholePeriod"), counts = node.path("kind").asText().equals("dayCount");
+        if (whole || counts) {
+            List<String> inner = new ArrayList<>();
+            if (counts) cut(counted(node, env).member(), inner);
+            else changes(node, env, inner);
+            String all = "concatenate(" + String.join(", ", inner) + ")";
+            if (inner.isEmpty()) throw DmnCode.WHOLE_PERIOD.refuse("over a value without time");
+            out.add(counts ? "f_grid(f_cuts(" + all + "), " + months(node) + ")" : "f_edges(" + all + ", " + months(node.get("wholePeriod")) + ")");
+        } else changes(node, env, out);
+    }
+
+    /** the length in months of the bucket a node names */
+    private static int months(JsonNode node) {
+        return switch (node.path("granularity").asText()) {
+            case "month" -> 1;
+            case "year" -> 12;
+            default -> throw DmnCode.WHOLE_PERIOD.refuse("a bucket of a " + node.path("granularity").asText());
+        };
+    }
+
+    private void changes(JsonNode node, Env env, List<String> out) {
         switch (node(node)) {
             case "AttributeReference" -> cut(locate(node, env), out);
             case "CharacteristicCheck" -> cut(check(node, env).member(), out);
@@ -297,6 +323,10 @@ class Expressions {
                 yield v;
             }
             case "Aggregation" -> aggregation(node, env);
+            case "BoundDay" -> {
+                if (!env.binders().containsKey(DAY)) throw DmnCode.BINDER.refuse("the bound day outside a day kind and a day count");
+                yield env.binders().get(DAY);
+            }
             default -> throw DmnCode.EXPRESSION.refuse(node(node));
         };
     }
@@ -432,7 +462,37 @@ class Expressions {
         return new Val(code + ")", DEC, base.unit());
     }
 
+    private record Counted(Attr member, List<JsonNode> dayTests) {}
+
+    /** the condition of a day count: one own characteristic over time and tests of the counted day (WF-058) */
+    private Counted counted(JsonNode node, Env env) {
+        JsonNode f = node.path("filter");
+        List<JsonNode> checks = new ArrayList<>(), days = new ArrayList<>();
+        if (node(f).equals("Compound") && f.get("quantifier").asText().equals("all")) f.get("parts").forEach(p -> (node(p).equals("CharacteristicCheck") ? checks : days).add(p));
+        else checks.add(f);
+        if (checks.size() != 1 || !node(checks.get(0)).equals("CharacteristicCheck") || checks.get(0).path("negated").asBoolean() || checks.get(0).has("wholePeriod")
+                || days.stream().anyMatch(d -> !d.path("kind").asText().equals("dayKind"))) throw DmnCode.BUILTIN.refuse("dayCount over another condition");
+        Check c = check(checks.get(0), env);
+        if (c.navigated() || c.narrow() != null || !c.member().decl().has("timeline")) throw DmnCode.BUILTIN.refuse("dayCount over another condition");
+        return new Counted(c.member(), days);
+    }
+
+    /** the number of days in the bucket of the period on which the condition holds (ch. 3.8) */
+    private Val dayCount(JsonNode node, Env env) {
+        known(node, "kind", "arguments", "filter", "granularity");
+        if (env.period() == null) throw DmnCode.TEMPORAL_IN_SCALAR.refuse("dayCount");
+        Counted c = counted(node, env);
+        String s = var("s"), d = var("d"), days = "f_days(" + s + ".a, " + s + ".b, 1)";
+        if (!c.dayTests().isEmpty()) {
+            String test = "true";
+            for (JsonNode t : c.dayTests().reversed()) test = "(if " + cond(t, env.binding(DAY, new Val(d, DATE))) + " then " + test + " else false)";
+            days = "count((for " + d + " in f_daylist(" + s + ".a, " + s + ".b) return " + test + ")[item = true])";
+        }
+        return new Val("f_z(sum(for " + s + " in flatten(f_clip(" + timeline(c.member()) + ", " + env.period() + ", " + months(node) + ")) return " + days + "))", DEC, Units.of(node.path("type")));
+    }
+
     private Val builtin(JsonNode node, Env env) {
+        if (node.get("kind").asText().equals("dayCount")) return dayCount(node, env);
         known(node, "kind", "arguments");
         String kind = node.get("kind").asText();
         List<Val> xs = new ArrayList<>();
@@ -629,7 +689,7 @@ class Expressions {
 
     // ---- conditions: always true or false, never null
     String cond(JsonNode node, Env env) {
-        if (node.has("wholePeriod")) throw DmnCode.WHOLE_PERIOD.refuse(null);
+        if (node.has("wholePeriod")) return wholePeriod(node, env);
         if (divides(node)) throw DmnCode.DIVISION_IN_CONDITION.refuse(null);
         switch (node(node)) {
             case "Compound": {
@@ -645,10 +705,8 @@ class Expressions {
             }
             case "Comparison": return comparison(node, env);
             case "Predicate": {
-                known(node, "kind", "operand", "negated", "digits");
-                String kind = node.get("kind").asText();
-                if (!kind.equals("empty") && !kind.equals("filled")) throw DmnCode.PREDICATE.refuse(kind);
-                return "(" + expr(node.get("operand"), env).code() + (kind.equals("empty") != node.path("negated").asBoolean() ? " = null)" : " != null)");
+                if (node.path("kind").asText().equals("dayKind")) return dayKind(node, env);
+                return predicate(node, expr(node.get("operand"), env));
             }
             case "CharacteristicCheck": return characteristic(node, env);
             case "RoleMembership": {
@@ -683,6 +741,101 @@ class Expressions {
         }
     }
 
+    /** the condition of a writer */
+    String gate(JsonNode node, Env env) {
+        gating = true;
+        try {
+            return cond(node, env);
+        } finally {
+            gating = false;
+        }
+    }
+
+    private String predicate(JsonNode node, Val x) {
+        known(node, "kind", "operand", "negated", "digits", "wholePeriod");
+        boolean negated = node.path("negated").asBoolean();
+        return switch (node.get("kind").asText()) {
+            case "empty" -> "(" + x.code() + (negated ? " != null)" : " = null)");
+            case "filled" -> "(" + x.code() + (negated ? " = null)" : " != null)");
+            case "exactDigits" -> {
+                if (x.rep() != TEXT) throw DmnCode.OPERANDS.refuse("exactDigits of " + x.rep());
+                yield "((f_digits(" + x.code() + ", " + node.get("digits").asText() + ") = true) = " + !negated + ")";
+            }
+            default -> throw DmnCode.PREDICATE.refuse(node.get("kind").asText());
+        };
+    }
+
+    /** a day kind of the bound day: its definition, a function of that day alone (ch. 3.8) */
+    private String dayKind(JsonNode node, Env env) {
+        known(node, "kind", "operand", "negated", "digits", "dayKind");
+        Val day = env.binders().get(DAY);
+        String name = Model.fold(node.get("dayKind").asText());
+        if (day == null || !node(node.get("operand")).equals("BoundDay")) throw DmnCode.PREDICATE.refuse("dayKind of another day");
+        if (!openDayKinds.add(name)) throw DmnCode.CYCLE.refuse("day kind " + name);
+        String code = cond(model.dayKind(name), new Env(null, null, null, null, null, Map.of(DAY, day)));
+        openDayKinds.remove(name);
+        return node.path("negated").asBoolean() ? "not(" + code + ")" : code;
+    }
+
+    /**
+     * "Gedurende de gehele maand" (ch. 3.9). In the condition of a writer over time it is a truth per bucket: every day
+     * of the bucket passes the test. Elsewhere it folds to one truth: every bucket in which the tested timeline has a
+     * value passes. A day is read on the first day of its run, since between two changes all days are alike.
+     */
+    private String wholePeriod(JsonNode node, Env env) {
+        boolean perBucket = env.period() != null;
+        if (perBucket && (!gating || !env.elem().equals(env.form()))) throw DmnCode.WHOLE_PERIOD.refuse("inside a value over time");
+        String day = var("d"), value, test;
+        Env at = env.during(day);
+        Attr m;
+        switch (node(node)) {
+            case "CharacteristicCheck" -> {
+                Check c = check(node, env);
+                if (c.narrow() != null || perBucket && c.navigated()) throw DmnCode.WHOLE_PERIOD.refuse("over the characteristic of another object");
+                m = c.member();
+                value = "(f_at(" + timeline(m) + ", " + day + ") = true)";
+                test = node.path("negated").asBoolean() ? "not(" + value + ")" : value;
+            }
+            case "Predicate" -> {
+                if (perBucket || !node(node.get("operand")).equals("AttributeReference")) throw DmnCode.WHOLE_PERIOD.refuse(node.get("kind").asText());
+                m = locate(node.get("operand"), env);
+                value = "(f_at(" + timeline(m) + ", " + day + ") != null)";
+                test = m.decl().has("timeline") ? predicate(node, expr(node.get("operand"), at)) : null;
+            }
+            case "Comparison" -> {
+                known(node, "op", "left", "right", "wholePeriod");
+                boolean left = overTime(node.get("left"), env);
+                if (left == overTime(node.get("right"), env)) throw DmnCode.WHOLE_PERIOD.refuse("a comparison of two values over time or of none");
+                JsonNode other = node.get(left ? "right" : "left");
+                List<String> moves = new ArrayList<>();
+                cuts(other, env, moves);
+                if (perBucket && !moves.isEmpty()) throw DmnCode.WHOLE_PERIOD.refuse("against a bound that changes");
+                m = locate(node.get(left ? "left" : "right"), env);
+                if (rep(m.decl().get("datatype")) == DATE) throw DmnCode.WHOLE_PERIOD.refuse("a comparison of dates");
+                value = "(f_at(" + timeline(m) + ", " + day + ") != null)";
+                test = comparison(node, expr(node.get("left"), left ? at : env), expr(node.get("right"), left ? env : at));
+            }
+            default -> throw DmnCode.WHOLE_PERIOD.refuse(node(node));
+        }
+        if (!m.decl().has("timeline")) throw DmnCode.WHOLE_PERIOD.refuse("over a value without time");
+        List<String> cut = new ArrayList<>();
+        cut(m, cut);
+        JsonNode period = node.get("wholePeriod");
+        int k = months(period);
+        String code, all = "concatenate(" + String.join(", ", cut) + ")", cs = var("cs");
+        if (perBucket) code = "(count((for " + day + " in flatten(f_within(" + all + ", " + env.period() + ", " + k + ")) return " + test + ")[item = false]) = 0)";
+        else {
+            String b = var("b"), r = var("r");
+            code = "(for " + cs + " in [" + all + "] return count((for " + b + " in f_cuts(f_edges(" + cs + ", " + k + ")) return for " + r + " in [for " + day + " in flatten(f_within(" + cs + ", " + b
+                    + ", " + k + ")) return {v: " + value + ", t: " + test + "}] return count(" + r + "[item.v = true]) > 0 and count(" + r + "[item.t = false]) > 0)[item = [true]]) = 0)[1]";
+        }
+        return period.path("negated").asBoolean() ? "not(" + code + ")" : code;
+    }
+
+    private boolean overTime(JsonNode node, Env env) {
+        return node(node).equals("AttributeReference") && !node.has("path") && locate(node, env).decl().has("timeline");
+    }
+
     /** the parts in order, each read only while the count can still change the outcome (the table of ch. 5.10) */
     private String untilSettled(JsonNode node, List<String> parts) {
         String i = var("i"), h = "count(partial[item = true])", rest = h + " + " + (parts.size() + 1) + " - " + i, d = node.get("threshold").asText(), pick = "false";
@@ -707,7 +860,10 @@ class Expressions {
 
     private String comparison(JsonNode node, Env env) {
         known(node, "op", "left", "right");
-        Val l = expr(node.get("left"), env), r = expr(node.get("right"), env);
+        return comparison(node, expr(node.get("left"), env), expr(node.get("right"), env));
+    }
+
+    private String comparison(JsonNode node, Val l, Val r) {
         if (!(l.number() && r.number()) && l.rep() != r.rep()) throw DmnCode.OPERANDS.refuse("a comparison of " + l.rep() + " and " + r.rep());
         r = scale(r, Units.convert(r.unit(), l.unit()));
         boolean rat = l.rep() == RAT || r.rep() == RAT;
@@ -724,7 +880,7 @@ class Expressions {
     }
 
     private Check check(JsonNode node, Env env) {
-        known(node, "characteristic", "negated", "host", "anchor", "navigation");
+        known(node, "characteristic", "negated", "host", "anchor", "navigation", "wholePeriod");
         String s = node.has("anchor") ? env.form() : env.elem(), t = model.type(node.has("anchor") ? env.formType() : env.elemType()), narrow = null;
         boolean navigated = node.has("navigation");
         if (navigated) {
