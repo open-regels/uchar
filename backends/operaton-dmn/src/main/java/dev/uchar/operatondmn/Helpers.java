@@ -32,6 +32,11 @@ final class Helpers {
         {"f_par", "function(n) if get value(given.parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(given.parameters, n)"},
         // names of the input in the spelling of the declarations `ns`; one that is not declared stays as it is
         {"f_name", "function(s) lower case(string join(split(s, \"[ \\t]+\")[item != \"\"], \" \"))"},
+        // the value of a name in a record of the input, its name folded as `n` is
+        {"f_field", "function(c, n) get entries(c)[f_name(key) = n][1].value"},
+        {"f_same", "function(l, m) count(l) = count(m) and count(l[not(list contains(m, item))]) = 0 and count(m[not(list contains(l, item))]) = 0"},
+        // a number inside a list or a record of the input
+        {"f_flawn", "function(n, k, p) if n = null or number(n) = null then [\"DMN-INPUT not a number: \" + p] else if k != null and decimal(number(n), k) != number(n) then [\"EF-004 \" + p + \" \" + n] else []"},
         {"f_known", "function(ks, ns) count(ks[not(list contains(ns, item))]) = 0"},
         {"f_spell", "function(k, ns) if list contains(ns, k) then k else (for f in [f_name(k)] return for d in [ns[f_name(item) = f][1]] return if d = null then k else d)[1][1]"},
         {"f_respell", "function(c, ns) if c = null or f_known(f_keys(c), ns) then c else (for es in [for e in get entries(c) return {key: f_spell(e.key, ns), value: e.value}] return if count(distinct values(es.key)) < count(es) then assert(null, false, \"DMN-INPUT a name given twice\") else context(es))[1]"},
@@ -67,23 +72,24 @@ final class Helpers {
         {"f_r", "function(a) if a = null then null else {n: a, d: 1}"},
         {"f_rin", "function(s) if s = null then null else if contains(s, \"/\") then {n: number(substring before(s, \"/\")), d: number(substring after(s, \"/\"))} else {n: number(s), d: 1}"},
         {"f_rz", "function(a) if a = null then {n: 0, d: 1} else a"},
-        // a common factor of two denominators, sought by Euclid when their product gets long, so that a sum of many
-        // fractions keeps a small denominator; a search that does not end gives 1, which is exact as well
-        {"f_gcd", "function(a, b) if string length(string(a * b)) < 15 then 1 else (for g in [(for i in 1..80 return if i = 1 then {a: a, b: b} "
+        // the greatest common divisor by Euclid, in the steps that the digits of the smaller number allow; 1, which is exact
+        // as well, where the 34 digits of a remainder do not decide it
+        {"f_euclid", "function(a, b) (for g in [(for i in 1..(5 * string length(string(min(a, b))) + 3) return if i = 1 then {a: a, b: b} "
                 + "else if partial[-1].b = 0 then partial[-1] else {a: partial[-1].b, b: modulo(partial[-1].a, partial[-1].b)})[-1]] "
                 + "return if g.b = 0 and modulo(a, g.a) = 0 and modulo(b, g.a) = 0 then g.a else 1)[1]"},
+        // a common factor of two denominators, sought when their product gets long, so that a sum of many fractions keeps a small one
+        {"f_gcd", "function(a, b) if string length(string(a * b)) < 15 then 1 else f_euclid(a, b)"},
         {"f_radd", "function(a, b) if a.d = b.d then {n: f_x(a.n + b.n), d: a.d} else (for g in [f_gcd(a.d, b.d)] return "
                 + "{n: f_x(f_x(a.n * (b.d / g)) + f_x(b.n * (a.d / g))), d: f_x(a.d * (b.d / g))})[1]"},
         {"f_rsub", "function(a, b) if b = null then null else f_radd(a, {n: -b.n, d: b.d})"},
         {"f_rmul", "function(a, b) {n: f_x(a.n * b.n), d: f_x(a.d * b.d)}"},
         {"f_rdiv", "function(a, b) if a = null then {n: 0, d: 1} else if b = null then null else if b.n = 0 then null "
                 + "else if b.n < 0 then {n: -f_x(a.n * b.d), d: -f_x(a.d * b.n)} else {n: f_x(a.n * b.d), d: f_x(a.d * b.n)}"},
-        // a fraction as text for the next decision: the shortest decimal where there is one, else n/d without the
-        // common factors that units and calendars bring in; padding would use up the digits
+        // a fraction as text for the next decision: the shortest decimal where there is one, else n/d in lowest terms, so that
+        // one number has one text; padding would use up the digits
         {"f_int", "function(r) (for p in [1, 100, 10000, 1000000, 1000000000, 1000000000000, 1000000000000000] return if p > 1 and partial[-1] != null then partial[-1] else if decimal(f_x(r.n * p), 0) = r.n * p and decimal(f_x(r.d * p), 0) = r.d * p "
                 + "then {n: decimal(r.n * p, 0), d: decimal(r.d * p, 0)} else null)[-1]"},
-        {"f_low", "function(r) (for p in [1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 5, 5, 5, 5, 5, 5, 7, 29, 31, 61, 73] return if p = 1 then r "
-                + "else if modulo(partial[-1].n, p) = 0 and modulo(partial[-1].d, p) = 0 then {n: partial[-1].n / p, d: partial[-1].d / p} else partial[-1])[-1]"},
+        {"f_low", "function(r) (for g in [f_euclid(abs(r.n), r.d)] return {n: decimal(r.n / g, 0), d: decimal(r.d / g, 0)})[1]"},
         {"f_short", "function(r, k) string length(string(r.n)) + string length(string(r.d)) + k < 33"},
         // whole parts without a common factor: trailing zeros and calendar weights take digits that say nothing
         {"f_red", "function(r) (for h in [f_int(r)] return if h = null then r else (for g in [f_gcd(abs(h.n), h.d)] return {n: decimal(h.n / g, 0), d: decimal(h.d / g, 0)})[1])[1]"},
@@ -92,8 +98,13 @@ final class Helpers {
                 + "else assert(0, false, \"" + DIGITS + "\"))[1]"},
         {"f_dec", "function(r) (for k in [0, 2, 5, 10, 15] return if string length(string(decimal(r.n / r.d, k) * r.d)) < 34 and decimal(r.n / r.d, k) * r.d = r.n "
                 + "then string(decimal(r.n / r.d, k)) else null)[item != null][1]"},
-        {"f_rtext", "function(r, t) if t != null then t else (for g in [f_int(r)] return if g = null then assert(null, false, \"" + DIGITS + "\") else for h in [f_low(g)] return string(h.n) + \"/\" + string(h.d))[1][1]"},
+        {"f_rtext", "function(r, t) if t != null then t else (for g in [f_int(r)] return if g = null then assert(null, false, \"" + DIGITS + "\") else for h in [f_low(g)] return for u in [f_dec(h)] return if u != null then u else string(h.n) + \"/\" + string(h.d))[1][1][1]"},
         {"f_rout", "function(r) if r = null then null else f_rtext(r, f_dec(r))"},
+        // the text of a number in a text part (ch. 1.2): in k decimals, or exact without zeros at the end; and that of a day
+        {"f_places", "function(r, k) (for m in [f_x(decimal(r.n * 10 ** k / r.d, 0))] return for s in [string(abs(m))] return for p in [if string length(s) > k then s else substring(\"0000000000000000000000000000000000\", 1, k + 1 - string length(s)) + s] "
+                + "return (if m < 0 then \"-\" else \"\") + (if k = 0 then p else substring(p, 1, string length(p) - k) + \",\" + substring(p, string length(p) - k + 1)))[1][1][1]"},
+        {"f_exact", "function(r) (for k in [(for i in 0..33 return if decimal(r.n / r.d, i) * r.d = r.n then i else null)[item != null][1]] return if k != null then f_places(r, k) else f_rtext(r, null))[1]"},
+        {"f_day", "function(s) substring(s, 9, 2) + \"-\" + substring(s, 6, 2) + \"-\" + substring(s, 1, 4)"},
         {"f_fit", "function(r, k) if r = null then null else if f_x(decimal(r.n / r.d, k) * r.d) = r.n then decimal(r.n / r.d, k) else null"},
         {"f_lt", "function(a, b) if a = null or b = null then false else a < b"},
         {"f_le", "function(a, b) if a = null or b = null then false else a <= b"},

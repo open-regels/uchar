@@ -10,5 +10,5 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public record OperatonDmn(String dmn, JsonNode manifest) {
     /** @throws Refusal for a form this backend does not lower */
-    public static OperatonDmn of(JsonNode document) { return new Lowering(Cells.expand(document)).lower(); }
+    public static OperatonDmn of(JsonNode document) { return new Lowering(Cells.expand(Model.inlined(document))).lower(); }
 }

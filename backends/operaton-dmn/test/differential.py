@@ -114,6 +114,13 @@ class Generator:
             return {"boolean": r.random() < .5}
         if node == "Enumeration":
             return {"enumeration": r.choice(dt["values"])}
+        if node == "ListType":
+            return {"list": [self.value(dt["element"]) for _ in range(r.choice([0, 1, 2, 3, 5]))]}
+        if node == "StructType":
+            return {"struct": {f["name"]: self.value(f["datatype"]) for f in dt["fields"]}}
+        if node == "SumType":
+            c = r.choice(dt["constructors"])
+            return {"constructor": c["name"], **({"payload": self.value(c["payload"])} if c.get("payload") else {})}
         raise replay.Outside("a value of " + node)
 
     def periods(self, facet, closed):
@@ -202,6 +209,64 @@ def scalar(text):
     return {"true": True, "false": False}.get(text, json.loads(text) if text.startswith('"') else text)
 
 
+TOKEN = re.compile(r'\s*("(?:[^"\\]|\\.)*"|[\[\]{}(),=]|[^\s\[\]{}(),="]+)')
+
+
+def parsed(text):
+    """a list, a record or a constructor value of the canonical text of ch. 5.12, in the form of `comparable`"""
+    tokens = TOKEN.findall(text)[::-1]
+
+    def one():
+        t = tokens.pop()
+        if t == "[":
+            out = []
+            while tokens[-1] != "]":
+                out.append(one())
+                tokens[-1] == "," and tokens.pop()
+            tokens.pop()
+            return out
+        if t == "{":
+            out = {}
+            while tokens[-1] != "}":
+                name = json.loads(tokens.pop())
+                assert tokens.pop() == "="
+                out[replay.norm(name)] = one()
+                tokens[-1] == "," and tokens.pop()
+            tokens.pop()
+            return out
+        w = scalar(t)
+        if isinstance(w, str) and tokens and tokens[-1] == "(":
+            tokens.pop()
+            out = {"c": replay.norm(w), "p": one()}
+            assert tokens.pop() == ")"
+            return out
+        if isinstance(w, Fraction) and tokens and tokens[-1][0] == '"': # its unit
+            tokens.pop()
+        return comparable(w)
+    out = one()
+    assert not tokens, text
+    return out
+
+
+def comparable(w):
+    """a nested value with names and texts folded, since the text of ch. 5.12 writes a constructor without a payload as a text"""
+    if isinstance(w, dict):
+        return w["c"] if w.keys() == {"c", "p"} and w["p"] is None else {k: comparable(x) for k, x in w.items()}
+    if isinstance(w, list):
+        return [comparable(x) for x in w]
+    return replay.norm(w) if isinstance(w, str) else w
+
+
+NESTED = {"ListType", "StructType", "SumType"}
+
+
+def nested(ir, cache={}):
+    """the names of the attributes that hold a list, a record or a constructor value"""
+    if ir not in cache:
+        cache[ir] = {a["name"].lower() for t in json.loads(pathlib.Path(ir).read_text())["model"]["objectTypes"] for a in t.get("attributes", []) if a["datatype"]["node"] in NESTED}
+    return cache[ir]
+
+
 def reference(ir, case):
     """the end state (objects, values, codes) or the codes of the fault"""
     with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
@@ -230,7 +295,9 @@ def reference(ir, case):
             key = (m[1], False, json.loads(n[1]).lower())
             if c := re.match(r'(\["(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")*\]) (.*)$', n[2]):
                 n, key = c, (*key[:2], f"{key[2]}[{', '.join(json.loads(c[1]))}]".lower())
-            if n[2].startswith("[["):
+            if key[2] in nested(ir):
+                values[key] = parsed(n[2])
+            elif n[2].startswith("[["):
                 body = n[2][:n[2].rindex("]]") + 2]
                 values[key] = replay.canonical([("" if a == "-" else a, "~" if b == "-" else b, scalar(w)) for a, b, w in re.findall(r"\[+(\S+) (\S+) (.*?)\](?=,|\])", body)])
             else:
@@ -288,11 +355,13 @@ def generated(gen, case, manifest, result):
                             if a.get("timeline") and case["asOfDate"]: # uchar shows the value of the period as its segment
                                 days = [wall((datetime.date.fromisoformat(case["asOfDate"]) + datetime.timedelta(i)).isoformat(), a["timeline"]) for i in range(367)]
                                 v = [(days[0], next(d for d in days if d != days[0]), v)]
-                    if isinstance(v, list):
+                    if not char and a["datatype"]["node"] in NESTED:
+                        v = comparable(replay.plain(v))
+                    elif isinstance(v, list):
                         v = replay.canonical(v)
                         if char:
-                            v = [(x, y) for x, y, _ in v]
-                    if v is not None and v != [] and not (char and v is False):
+                            v = replay.Segments((x, y) for x, y, _ in v)
+                    if v is not None and not (isinstance(v, replay.Segments) and not v) and not (char and v is False):
                         values[names[l], char, name.lower()] = v
     return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(f, *(sorted((names[x], names[y])) if f in mutual else (names[x], names[y]))) for f, ps in replay.links(gen.ir, case, manifest, result).items() for x, y in ps}, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
 

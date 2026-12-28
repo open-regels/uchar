@@ -1,0 +1,217 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "K1",
+        "objectType": "Kist",
+        "attributes": {
+          "getallen": {
+            "list": [
+              {
+                "number": "2"
+              }
+            ]
+          },
+          "noemer": {
+            "number": "4"
+          },
+          "delen": {
+            "list": [
+              {
+                "struct": {
+                  "STAND": {
+                    "constructor": "op  datum",
+                    "payload": {
+                      "date": "2025-01-01"
+                    }
+                  },
+                  "Grootte": {
+                    "number": "2"
+                  },
+                  "vind  dag": {
+                    "date": "2025-06-01"
+                  }
+                }
+              }
+            ]
+          },
+          "besluit": {
+            "constructor": "Toegekend",
+            "payload": {
+              "number": "3"
+            }
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "quotienten",
+      "value": {
+        "list": [
+          {
+            "number": "6"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "grote quotienten",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "onder een naam",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "hoogste deel",
+      "value": {
+        "struct": {
+          "grootte": {
+            "number": "2"
+          },
+          "Vind Dag": {
+            "date": "2025-06-01"
+          },
+          "stand": {
+            "constructor": "Op Datum",
+            "payload": {
+              "date": "2025-01-01"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "hoogste grootte",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "uit besluit",
+      "value": {
+        "number": "0.75"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "laatste toekenning",
+      "value": {
+        "constructor": "Afgewezen"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "verslag",
+      "value": {
+        "text": "besluit Toegekend(3,00), deel 2,00, per 3, dag 01-06-2025"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "verslag onder een naam",
+      "value": {
+        "text": "k 3,000, 0,75, 2,50"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "paar",
+      "value": {
+        "list": [
+          {
+            "number": "4"
+          },
+          {
+            "number": "0.25"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "gedeeld door elk",
+      "value": {
+        "number": "30"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "begin zonder waarde",
+      "value": {
+        "number": "6"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K1",
+      "attribute": "alleen het eerste"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "omvang van de kopie",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "honderdvoud",
+      "value": {
+        "text": "x 200"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "tekst van een functie",
+      "value": {
+        "text": "a 5,00"
+      }
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K1",
+      "characteristic": "gelijk"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "K1",
+      "characteristic": "verschillend"
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

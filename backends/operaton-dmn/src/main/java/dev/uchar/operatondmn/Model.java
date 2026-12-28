@@ -1,11 +1,13 @@
 package dev.uchar.operatondmn;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 /** The declarations of a document. A name is matched without regard to the case of A–Z (IR-SPEC ch. 2.1). */
@@ -21,11 +23,15 @@ final class Model {
     private final JsonNode declaredDayKinds;
     private final List<Units.Atom> units = new ArrayList<>();
     private final Set<String> variable = new HashSet<>();
+    private final Map<String, String> symbols = new HashMap<>();
 
     Model(JsonNode model, JsonNode rules) {
         declaredDayKinds = model.path("dayKinds");
         for (JsonNode d : rules.path("dayKindDefinitions")) dayKinds.put(fold(d.get("dayKind").asText()), d);
-        for (JsonNode s : model.path("unitSystems")) s.path("units").forEach(x -> units.add(Units.atom(x)));
+        for (JsonNode s : model.path("unitSystems")) for (JsonNode x : s.path("units")) {
+            units.add(Units.atom(x));
+            symbols.merge(fold(x.get("abbreviation").asText()), x.path("symbol").asText(x.get("abbreviation").asText()), (a, b) -> a.equals(b) ? a : "");
+        }
         for (JsonNode t : model.path("timelines")) if (t.path("variableStart").asBoolean()) variable.add(bare(name(t)));
         for (JsonNode t : model.path("objectTypes")) types.put(fold(name(t)), t);
         for (JsonNode f : model.path("factTypes")) facts.put(fold(name(f)), f);
@@ -35,10 +41,38 @@ final class Model {
     /** the units that the document declares */
     List<Units.Atom> units() { return units; }
 
+    /** the symbol of a unit, or its abbreviation where it is declared without one */
+    String symbol(String abbreviation) {
+        String s = symbols.getOrDefault(fold(abbreviation), abbreviation);
+        if (s.isEmpty()) throw DmnCode.EXPRESSION.refuse("the text of the unit " + abbreviation + ", which two systems declare");
+        return s;
+    }
+
     /** whether a timeline, named with or without its article, takes its start per object */
     boolean variable(String timeline) { return variable.contains(bare(timeline)); }
 
     private static String bare(String name) { return fold(name).replaceFirst("^(de|het|een) ", ""); }
+
+    /** the document with the parameters and the body of a function in every place that names it; no function calls itself (WF-067) */
+    static JsonNode inlined(JsonNode document) {
+        Map<String, JsonNode> functions = new HashMap<>();
+        for (JsonNode f : document.path("model").path("functionDefs")) functions.put(fold(name(f)), f);
+        if (functions.isEmpty()) return document;
+        JsonNode out = document.deepCopy();
+        inline(out.path("rules"), functions);
+        return out;
+    }
+
+    private static void inline(JsonNode node, Map<String, JsonNode> functions) {
+        if (node.isObject() && node.path("function").isTextual()) {
+            JsonNode f = functions.get(fold(node.get("function").asText()));
+            if (f == null) throw DmnCode.UNKNOWN_NAME.refuse("function " + node.get("function").asText());
+            ObjectNode called = ((ObjectNode) node).putObject("function").put("node", "Lambda");
+            called.set("parameters", f.get("parameters"));
+            called.set("body", f.get("body").deepCopy());
+        }
+        for (JsonNode x : node) inline(x, functions);
+    }
 
     static String name(JsonNode n) { return n.get("name").asText(); }
 

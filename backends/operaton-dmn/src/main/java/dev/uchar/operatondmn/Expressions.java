@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -34,23 +35,26 @@ abstract class Expressions {
 
         Env binding(String name, Val v) {
             Map<String, Val> b = new HashMap<>(binders);
-            b.put(name, v);
+            b.put(bound(name), v);
             Map<String, Need> n = new HashMap<>(needs);
-            n.remove(name);
+            n.remove(bound(name));
             return new Env(form, formType, elem, elemType, period, b, n);
         }
 
         Env needing(String name, Need need) {
             Map<String, Val> b = new HashMap<>(binders);
-            b.remove(name);
+            b.remove(bound(name));
             Map<String, Need> n = new HashMap<>(needs);
-            n.put(name, need);
+            n.put(bound(name), need);
             return new Env(form, formType, elem, elemType, period, b, n);
         }
     }
 
-    /** what a binder of a Let stands for: the record of its value (see `effect`) and the mark of the Let that a read of an empty one ends */
-    record Need(String mark, Val value) {}
+    /** a binder as names compare; one that this class makes starts with a zero */
+    private static String bound(String name) { return name.startsWith("\0") ? name : Model.fold(name); }
+
+    /** what a binder of a Let stands for: the record of its value (see `effect`), the mark of the Let that a read of an empty one ends, and the bound of the value */
+    record Need(String mark, Val value, IntSupplier bound) {}
 
     record Attr(String label, Model.Key key, JsonNode decl) {}
 
@@ -139,6 +143,7 @@ abstract class Expressions {
             case "Number": return datatype.path("whole").asBoolean() || datatype.path("decimals").asInt() > 0 ? DEC : RAT;
             case "Text", "Enumeration": return TEXT;
             case "Boolean": return BOOL;
+            case "ListType", "StructType", "SumType": return NESTED;
             case "Date": return datatype.path("precision").asText("day").equals("day") ? DATE : TIME;
             default:
         }
@@ -153,11 +158,191 @@ abstract class Expressions {
             case "Text" -> "text";
             case "Enumeration" -> "enumeration";
             case "Boolean" -> "boolean";
+            case "ListType" -> "list";
+            case "StructType" -> "struct";
+            case "SumType" -> "constructor";
             default -> throw DmnCode.DATATYPE.refuse(node(datatype));
         };
     }
 
     static String raw(String code, Val.Rep rep) { return rep == DEC ? "number(" + code + ")" : rep == RAT ? "f_rin(" + code + ")" : rep == TIME ? "f_time(" + code + ")" : code; }
+
+    // ---- the text of a value (ch. 1.2)
+    /** no finite bound */
+    private static final int EXACT = Integer.MAX_VALUE;
+
+    private static int declared(JsonNode datatype) { return datatype.path("whole").asBoolean() ? 0 : datatype.path("decimals").asInt() == 0 ? EXACT : datatype.get("decimals").asInt(); }
+
+    /** the most decimals a value can carry, from the declarations and the shape of the expression (ch. 2.3) */
+    private int bound(JsonNode node, Env env) {
+        switch (node(node)) {
+            case "AttributeReference": return declared(locate(node, env).decl().get("datatype"));
+            case "ParameterReference": return declared(model.parameter(node.get("parameter").asText()).get("datatype"));
+            case "FieldAccess": return declared(shape(node, env).type());
+            case "Rounding": return node.get("decimals").asInt();
+            case "Literal": return decimals(Fraction.parse(node.get("value").get("number").asText()));
+            case "BinderRef": {
+                Need n = env.needs().get(bound(node.get("name").asText()));
+                if (n != null) return n.bound().getAsInt();
+                Val v = env.binders().get(bound(node.get("name").asText()));
+                if (v != null && v.type() != null) return declared(v.type());
+                break;
+            }
+            case "Binary": {
+                JsonNode l = node.get("left"), r = node.get("right");
+                String op = node.get("op").asText();
+                TreeMap<Units.Atom, Integer> u = shape(l, env).unit(), w = shape(r, env).unit();
+                if (Set.of("plus", "minus", "reducedBy").contains(op) && Units.convert(u, w).equals(Fraction.ONE)) return Math.max(bound(l, env), bound(r, env));
+                if (Set.of("times", "dividedBy").contains(op) && Units.times(u, w, op.equals("times") ? 1 : -1).factor().equals(Fraction.ONE)) {
+                    Fraction a = constant(l), b = constant(r);
+                    if (op.equals("dividedBy")) return b == null || b.num().signum() == 0 ? EXACT : a != null ? decimals(a.over(b)) : scaled(bound(l, env), Fraction.ONE.over(b));
+                    if (a != null || b != null) return a != null && b != null ? decimals(a.times(b)) : a != null ? scaled(bound(r, env), a) : scaled(bound(l, env), b);
+                    int x = bound(l, env), y = bound(r, env);
+                    return x == EXACT || y == EXACT ? EXACT : x + y;
+                }
+                break;
+            }
+            default:
+        }
+        throw DmnCode.EXPRESSION.refuse("the text of a " + node(node) + (node.has("op") ? " " + node.get("op").asText() : ""));
+    }
+
+    /** the kind of a value, whatever its code */
+    private Val shape(JsonNode node, Env env) { return needs(node, env) ? effect(node, env) : expr(node, env); }
+
+    private static Fraction constant(JsonNode node) { return node(node).equals("Literal") ? Fraction.parse(node.get("value").get("number").asText()) : null; }
+
+    private static int decimals(Fraction f) { return f.decimal() == null ? EXACT : Math.max(0, new java.math.BigDecimal(f.decimal()).stripTrailingZeros().scale()); }
+
+    /** the bound of a value of d decimals times a factor */
+    private static int scaled(int d, Fraction f) {
+        if (f.num().signum() == 0) return 0;
+        if (d == EXACT || f.decimal() == null) return EXACT;
+        int tens = 0;
+        for (BigInteger n = f.num(); n.mod(BigInteger.TEN).signum() == 0; n = n.divide(BigInteger.TEN)) tens++;
+        return Math.max(0, d + decimals(f) - tens);
+    }
+
+    private String text(JsonNode part, Env env) {
+        known(part, "expr", "unit", "decimals");
+        JsonNode node = part.get("expr");
+        Val x = expr(node, env);
+        if (!x.number()) return text(x);
+        int d = part.has("decimals") ? part.get("decimals").asInt() : node(node).equals("Literal") ? written(node.get("value").get("number").asText()) : bound(node, env);
+        return text(x, d, part.path("unit").asBoolean() ? " (" + spelled(x.unit()) + ")" : "");
+    }
+
+    /** the decimals of a literal as it is written */
+    private static int written(String lexeme) { return lexeme.contains("/") ? EXACT : lexeme.contains(".") ? lexeme.length() - lexeme.indexOf('.') - 1 : 0; }
+
+    private String text(Val x, int decimals, String unit) {
+        return bind("n1", rat(x), "if n1 = null then \"\" else " + (decimals == EXACT ? "f_exact(n1)" : "f_places(n1, " + decimals + ")") + (unit.isEmpty() ? "" : " + " + lit(unit)));
+    }
+
+    private String text(Val x) {
+        String v = var("v"), some = switch (x.rep()) {
+            case TEXT -> v;
+            case BOOL -> "if " + v + " then \"waar\" else \"onwaar\"";
+            case DATE -> "f_day(" + v + ")";
+            case TIME -> "f_day(" + v + ") + \" \" + substring(" + v + ", 12)";
+            default -> {
+                if (!node(x.type()).equals("SumType")) throw DmnCode.OPERANDS.refuse("the text of a " + node(x.type()));
+                String out = "null";
+                for (JsonNode c : x.type().get("constructors")) {
+                    JsonNode p = c.path("payload");
+                    Val held = p.isObject() ? inside(v + ".p", p) : null;
+                    out = "if " + v + ".c = " + lit(Model.fold(Model.name(c))) + " then " + lit(Model.name(c)) + (held == null ? "" : " + \"(\" + " + (held.number() ? text(held, declared(p), "") : text(held)) + " + \")\"") + " else " + out;
+                }
+                yield out;
+            }
+        };
+        return bind(v, x.code(), "if " + v + " = null then \"\" else " + some);
+    }
+
+    /** a unit by the symbols of its declaration: the factors of the numerator, then each of the denominator */
+    private String spelled(TreeMap<Units.Atom, Integer> unit) {
+        List<String> above = new ArrayList<>(), below = new ArrayList<>();
+        unit.forEach((a, e) -> (e > 0 ? above : below).add(model.symbol(a.abbreviation()) + (Math.abs(e) == 1 ? "" : "^" + Math.abs(e))));
+        // the order of more factors is that of the document, which the algebra of units does not keep
+        if (above.size() > 1 || below.size() > 1) throw DmnCode.EXPRESSION.refuse("the text of a unit of several factors");
+        return (above.isEmpty() ? "1" : above.get(0)) + (below.isEmpty() ? "" : "/" + below.get(0));
+    }
+
+    // ---- lists, records and constructor values
+    static boolean nested(JsonNode datatype) { return Set.of("ListType", "StructType", "SumType").contains(node(datatype)); }
+
+    /** a value inside a nested one, read by the datatype that declares it */
+    private static Val inside(String code, JsonNode datatype) {
+        return node(datatype).equals("Number") ? new Val("f_rin(" + code + ")", RAT, Units.of(datatype), datatype) : new Val(code, rep(datatype), Units.none(), datatype);
+    }
+
+    /** a value as it stands inside a nested one of this datatype */
+    private String outside(Val x, JsonNode datatype) {
+        if (node(datatype).equals("Number")) return "f_rout(" + rat(scale(x, Units.convert(x.unit(), Units.of(datatype)))) + ")";
+        if (x.rep() != rep(datatype)) throw DmnCode.OPERANDS.refuse("a value of " + x.rep() + " for " + node(datatype));
+        return x.code();
+    }
+
+    /** a value of the case format as it stands inside a nested one; the names of the input may differ from the declared ones in case and white space */
+    String wire(String code, JsonNode datatype) {
+        String v = var("v");
+        return switch (node(datatype)) {
+            case "Number" -> "f_rout(f_rin(" + code + ".number))";
+            case "ListType" -> "(for " + v + " in " + code + ".list return " + wire(v, datatype.get("element")) + ")";
+            case "StructType" -> bind(v, code + ".struct", fields(datatype, f -> wire("f_field(" + v + ", " + lit(Model.fold(Model.name(f))) + ")", f.get("datatype"))));
+            case "SumType" -> {
+                String payload = "null";
+                for (JsonNode c : datatype.get("constructors"))
+                    if (c.hasNonNull("payload")) payload = "if " + v + " = " + lit(Model.fold(Model.name(c))) + " then " + wire(code + ".payload", c.get("payload")) + " else " + payload;
+                yield bind(v, "f_name(" + code + ".constructor)", "{c: " + v + ", p: " + payload + "}");
+            }
+            default -> label(raw(code + "." + field(datatype), rep(datatype)), datatype);
+        };
+    }
+
+    private static String fields(JsonNode struct, Function<JsonNode, String> value) {
+        List<String> all = new ArrayList<>();
+        for (JsonNode f : struct.get("fields")) all.add(lit(Model.fold(Model.name(f))) + ": " + value.apply(f));
+        return "{" + String.join(", ", all) + "}";
+    }
+
+    /** what is wrong with a nested value of the case format, a list of messages; `place` names its member */
+    String flaws(String code, JsonNode datatype, String place) {
+        String wrong = lit("DMN-INPUT not a value of kind " + field(datatype) + ": " + place), v = var("v");
+        return switch (node(datatype)) {
+            case "Number" -> "f_flawn(" + code + ".number, " + (rep(datatype) == RAT ? "null" : datatype.path("whole").asBoolean() ? "0" : datatype.get("decimals").asText()) + ", " + lit(place) + ")";
+            case "ListType" -> "(if " + code + ".list = null then [" + wrong + "] else flatten(for " + v + " in " + code + ".list return " + flaws(v, datatype.get("element"), place) + "))";
+            case "StructType" -> {
+                List<String> parts = new ArrayList<>(), names = new ArrayList<>();
+                for (JsonNode f : datatype.get("fields")) {
+                    names.add(Model.fold(Model.name(f)));
+                    parts.add(flaws("f_field(" + v + ", " + lit(Model.fold(Model.name(f))) + ")", f.get("datatype"), place + "." + Model.name(f)));
+                }
+                yield bind(v, code + ".struct", "if " + v + " = null then [" + wrong + "] else if not(f_same(for k1 in f_keys(" + v + ") return f_name(k1), " + list(names) + ")) then ["
+                        + lit("DMN-INPUT not the declared fields: " + place) + "] else concatenate(" + String.join(", ", parts) + ", [])");
+            }
+            case "SumType" -> {
+                String out = "[" + lit("DMN-INPUT not a declared constructor: " + place) + "]";
+                for (JsonNode c : datatype.get("constructors"))
+                    out = "if " + v + " = " + lit(Model.fold(Model.name(c))) + " then " + (c.hasNonNull("payload") ? flaws(code + ".payload", c.get("payload"), place + "." + Model.name(c))
+                            : "(if " + code + ".payload = null then [] else [" + lit("DMN-INPUT a payload that is not declared: " + place) + "])") + " else " + out;
+                yield bind(v, "if " + code + ".constructor = null then null else f_name(" + code + ".constructor)", out);
+            }
+            case "Date" -> "(if " + code + "." + field(datatype) + " = null then [" + wrong + "] else if " + (rep(datatype) == DATE ? "date(" : "date and time(") + code + "." + field(datatype) + ") = null then [" + lit("EF-003 no date: " + place) + "] else [])";
+            default -> "(if " + label(code + "." + field(datatype), datatype) + " = null then [" + wrong + "] else [])";
+        };
+    }
+
+    private static JsonNode constructor(JsonNode sum, String name) {
+        for (JsonNode c : sum.get("constructors")) if (Model.same(Model.name(c), name)) return c;
+        throw DmnCode.UNKNOWN_NAME.refuse("constructor " + name);
+    }
+
+    /** a value of the input that is written to a place of its own: absent, laid by a creation, or as the case format has it */
+    private String supplied(String code, JsonNode datatype) {
+        String v = var("v");
+        return bind(v, code, "if " + v + " = null then null else if " + v + ".w != null then " + v + ".w else " + wire(v, datatype));
+    }
 
     /** an enumeration value of the input as its declared label (it ignores case) */
     static String label(String code, JsonNode datatype) {
@@ -267,6 +452,7 @@ abstract class Expressions {
         JsonNode cell = m.decl().path("cell");
         String in = cell.isMissingNode() ? "f_in(" + m.label() + ", " + lit(m.key().name()) + ")"
                 : "f_cell(" + m.label() + ", " + lit(m.key().name()) + ", " + lit(cell.get("attribute").asText()) + ", " + list(texts(cell.get("labels"))) + ")";
+        if (nested(dt)) return supplied(in, dt);
         return label(raw("get value(" + in + ", " + lit(field(dt)) + ")", rep(dt)), dt);
     }
 
@@ -286,7 +472,7 @@ abstract class Expressions {
             if (period == null) throw DmnCode.TEMPORAL_IN_SCALAR.refuse(m.key().name());
             code = raw("f_at(" + timeline(m) + ", " + period + ")", rep);
         } else code = derived.contains(m.key()) ? raw(row(m.key(), m.label()) + ".w", rep) : givenValue(m);
-        return new Val(code, rep, Units.of(dt));
+        return new Val(code, rep, Units.of(dt), dt);
     }
 
     private Param param(JsonNode node) {
@@ -350,8 +536,8 @@ abstract class Expressions {
             }
             default -> node.fields().forEachRemaining(e -> {
                 if (e.getKey().equals("type") || e.getKey().equals("source")) return;
-                if (e.getValue().isArray()) e.getValue().forEach(x -> { if (x.has("node")) cuts(x, env, out); });
-                else if (e.getValue().has("node")) cuts(e.getValue(), env, out);
+                if (e.getValue().isArray()) e.getValue().forEach(x -> { if (x.isObject()) cuts(x, env, out); });
+                else if (e.getValue().isObject()) cuts(e.getValue(), env, out);
             });
         }
     }
@@ -369,6 +555,12 @@ abstract class Expressions {
             case "Literal" -> literal(node);
             case "AttributeReference" -> read(node, env);
             case "ParameterReference" -> {
+                JsonNode declared = model.parameter(node.get("parameter").asText()), dt = declared.get("datatype");
+                if (nested(dt)) { // an absent list is empty, any other absent parameter is a fault (ch. 10.5)
+                    if (declared.has("timeline")) throw DmnCode.DATATYPE.refuse(node(dt) + " over time");
+                    known(node, "parameter");
+                    yield new Val(supplied(node(dt).equals("ListType") ? "get value(given.parameters, " + lit(Model.name(declared)) + ")" : "f_par(" + lit(Model.name(declared)) + ")", dt), NESTED, Units.none(), dt);
+                }
                 Param p = param(node);
                 String v = p.temporal() ? vintage(node, p, env)
                         : "get value(" + p.code() + ", " + p.field() + ")";
@@ -389,6 +581,7 @@ abstract class Expressions {
             case "IfThenElse" -> {
                 known(node, "condition", "then", "else");
                 Val a = expr(node.get("then"), env), b = expr(node.get("else"), env);
+                if (a.rep() == NESTED && b.rep() == NESTED) yield a.as("(if " + cond(node.get("condition"), env) + " then " + a.code() + " else " + b.code() + ")");
                 TreeMap<Units.Atom, Integer> unit = Units.join(a.unit(), b.unit());
                 b = scale(b, Units.convert(b.unit(), a.unit()));
                 if (a.rep() != b.rep()) {
@@ -399,15 +592,60 @@ abstract class Expressions {
             }
             case "Let" -> {
                 Val x = effect(node, env);
-                yield new Val(x.code() + ".v", x.rep(), x.unit());
+                yield x.as(x.code() + ".v");
             }
             case "TemporalRead" -> temporalRead(node, env);
             case "Unresolved" -> new Val("assert(null, false, \"EF-019 an unresolved part of the source is reached\")", node.has("type") ? rep(node.get("type")) : DEC, Units.of(node.path("type")));
             case "BinderRef" -> {
                 known(node, "name");
-                Val v = env.binders().get(node.get("name").asText());
+                Val v = env.binders().get(bound(node.get("name").asText()));
                 if (v == null) throw DmnCode.BINDER.refuse(node.get("name").asText());
                 yield v;
+            }
+            case "Match", "Fold", "MapList", "FilterList", "Invoke" -> {
+                Val x = effect(node, env);
+                yield x.as(x.code() + ".v");
+            }
+            case "Construct" -> {
+                known(node, "constructor", "argument");
+                JsonNode c = constructor(node.get("type"), node.get("constructor").asText());
+                String tag = lit(Model.fold(Model.name(c)));
+                String code = !c.hasNonNull("payload") ? "{c: " + tag + ", p: null}" : whenFilled(outside(expr(node.get("argument"), env), c.get("payload")), v -> "{c: " + tag + ", p: " + v + "}");
+                yield new Val(code, NESTED, Units.none(), node.get("type"));
+            }
+            case "StructLiteral" -> { // a record has no hole (ch. 11.1)
+                known(node, "fields");
+                String s = var("s");
+                List<String> holes = new ArrayList<>();
+                String all = fields(node.get("type"), f -> {
+                    holes.add("get value(" + s + ", " + lit(Model.fold(Model.name(f))) + ") = null");
+                    for (JsonNode w : node.get("fields")) if (Model.same(Model.name(w), Model.name(f))) return outside(expr(w.get("value"), env), f.get("datatype"));
+                    throw DmnCode.UNKNOWN_NAME.refuse("no value for field " + Model.name(f));
+                });
+                yield new Val(bind(s, all, "if " + String.join(" or ", holes) + " then null else " + s), NESTED, Units.none(), node.get("type"));
+            }
+            case "FieldAccess" -> {
+                known(node, "base", "field");
+                Val x = expr(node.get("base"), env);
+                for (JsonNode f : x.type().get("fields"))
+                    if (Model.same(Model.name(f), node.get("field").asText())) yield inside("get value(" + x.code() + ", " + lit(Model.fold(Model.name(f))) + ")", f.get("datatype"));
+                throw DmnCode.UNKNOWN_NAME.refuse("field " + node.get("field").asText());
+            }
+            case "ListLiteral" -> {
+                known(node, "elements");
+                List<String> all = new ArrayList<>();
+                for (JsonNode x : node.get("elements")) all.add(outside(expr(x, env), node.get("type").get("element")));
+                yield new Val(whole("[" + String.join(", ", all) + "]"), NESTED, Units.none(), node.get("type"));
+            }
+            case "TextComposition" -> {
+                known(node, "parts");
+                List<String> parts = new ArrayList<>();
+                for (JsonNode p : node.get("parts")) parts.add(p.has("text") ? lit(p.get("text").asText()) : text(p, env));
+                yield new Val("(" + String.join(" + ", parts) + ")", TEXT);
+            }
+            case "ListLength" -> {
+                known(node, "list");
+                yield new Val(whenFilled(expr(node.get("list"), env).code(), v -> "count(" + v + ")"), DEC);
             }
             case "Aggregation" -> aggregation(node, env);
             case "BoundDay" -> {
@@ -415,6 +653,12 @@ abstract class Expressions {
             }
             default -> throw DmnCode.EXPRESSION.refuse(node(node));
         };
+    }
+
+    /** a list, or empty where one of its elements is: a list has no hole (ch. 10.1) */
+    private String whole(String list) {
+        String l = var("l"), h = var("h");
+        return bind(l, list, "if (some " + h + " in " + l + " satisfies " + h + " = null) then null else " + l);
     }
 
     /** a value that is evaluated once and is empty when it is empty */
@@ -748,12 +992,15 @@ abstract class Expressions {
 
     /** whether the node reads a binder of a Let around it */
     private static boolean needs(JsonNode n, Env env) {
-        if (node(n).equals("BinderRef") && env.needs().containsKey(n.get("name").asText())) return true;
+        if (node(n).equals("BinderRef") && env.needs().containsKey(bound(n.get("name").asText()))) return true;
         for (JsonNode x : n) if (needs(x, env)) return true;
         return false;
     }
 
     private static String bind(String name, String code, String body) { return "(for " + name + " in [" + code + "] return " + body + ")[1]"; }
+
+    /** the forms that choose what they evaluate or evaluate it more than once: only their record has code */
+    private static final Set<String> CONTROL = Set.of("Let", "Match", "Fold", "MapList", "FilterList", "Invoke");
 
     private static final Set<String> CONDITIONS = Set.of("Compound", "Comparison", "Predicate", "CharacteristicCheck", "IdentityCheck", "RoleMembership", "QuantifierFold", "TimeWindow");
 
@@ -763,33 +1010,38 @@ abstract class Expressions {
      */
     Val effect(JsonNode node, Env env) {
         boolean condition = CONDITIONS.contains(node(node));
-        if (!needs(node, env) && !node(node).equals("Let")) {
+        if (!needs(node, env) && !CONTROL.contains(node(node))) {
             Val x = condition ? new Val(cond(node, env), BOOL) : expr(node, env);
-            return new Val("{v: " + x.code() + ", ch: " + (condition ? conditionDeposit(node, env) : deposit(node, env)) + ", s: null}", x.rep(), x.unit());
+            return new Val("{v: " + x.code() + ", ch: " + (condition ? conditionDeposit(node, env) : deposit(node, env)) + ", s: null}", x.rep(), x.unit(), x.type());
         }
         if (node.has("wholePeriod")) throw DmnCode.BINDER.refuse("a name inside a whole period");
         return switch (node(node)) {
             case "BinderRef" -> {
-                Need n = env.needs().get(node.get("name").asText());
-                yield new Val("f_need(" + n.value().code() + ", " + lit(n.mark()) + ")", n.value().rep(), n.value().unit());
+                Need n = env.needs().get(bound(node.get("name").asText()));
+                yield n.value().as("f_need(" + n.value().code() + ", " + lit(n.mark()) + ")");
             }
             case "Let" -> {
                 known(node, "binder", "value", "body");
                 String mark = var("let"), need = var("r"), b = var("b");
                 Val x = effect(node.get("value"), env);
                 boolean late = holds(node.get("value"), FAULTY);
-                Val body = effect(node.get("body"), env.needing(node.get("binder").asText(), new Need(mark, late ? x : new Val(need, x.rep(), x.unit()))));
+                Val body = effect(node.get("body"), env.needing(node.get("binder").asText(), new Need(mark, late ? x : x.as(need), () -> bound(node.get("value"), env))));
                 String code = bind(b, body.code(), "if " + b + ".s = " + lit(mark) + " then {v: null, ch: " + b + ".ch, s: null} else " + b);
-                yield new Val(late ? code : bind(need, x.code(), code), body.rep(), body.unit());
+                yield body.as(late ? code : bind(need, x.code(), code));
             }
             case "IfThenElse" -> {
                 known(node, "condition", "then", "else");
                 Val a = effect(node.get("then"), env), b = effect(node.get("else"), env);
-                Map.Entry<Val, Val> ab = alike(a, b);
+                List<Val> ab = alike(List.of(a, b));
                 String c = var("c");
-                yield new Val(bind(c, effect(node.get("condition"), env).code(), "if " + c + ".s != null then " + c + " else f_then(" + c + ".ch, if " + c + ".v then " + ab.getKey().code() + " else " + ab.getValue().code() + ")"),
-                        ab.getKey().rep(), ab.getKey().unit());
+                yield new Val(bind(c, effect(node.get("condition"), env).code(), "if " + c + ".s != null then " + c + " else f_then(" + c + ".ch, if " + c + ".v then " + ab.get(0).code() + " else " + ab.get(1).code() + ")"),
+                        ab.get(0).rep(), ab.get(0).unit(), ab.get(0).type());
             }
+            case "Match" -> match(node, env);
+            case "Fold" -> fold(node, env);
+            case "MapList" -> map(node, env);
+            case "FilterList" -> filter(node, env);
+            case "Invoke" -> invoke(node, env);
             case "Compound" -> new Val(compound(node, env, 0, "0"), BOOL);
             case "QuantifierFold" -> quantified(node, env);
             case "Aggregation" -> ranged(node) ? folded(node, env) : strict(node, env, false);
@@ -797,16 +1049,105 @@ abstract class Expressions {
         };
     }
 
-    /** two records whose values get one representation and one unit */
-    private Map.Entry<Val, Val> alike(Val a, Val b) {
-        TreeMap<Units.Atom, Integer> unit = Units.join(a.unit(), b.unit());
+    /** records whose values get one representation and one unit */
+    private List<Val> alike(List<Val> records) {
+        TreeMap<Units.Atom, Integer> unit = records.stream().map(Val::unit).reduce(Units.none(), Units::join);
         String x = var("x");
-        Val va = new Val(x + ".v", a.rep(), a.unit()), vb = scale(new Val(x + ".v", b.rep(), b.unit()), Units.convert(b.unit(), a.unit()));
-        if (va.rep() != vb.rep()) {
-            va = new Val(rat(va), RAT);
-            vb = new Val(rat(vb), RAT);
+        List<Val> values = records.stream().map(v -> scale(v.as(x + ".v"), Units.convert(v.unit(), unit))).toList();
+        boolean mixed = values.stream().map(Val::rep).distinct().count() > 1;
+        List<Val> out = new ArrayList<>();
+        for (int i = 0; i < records.size(); i++) {
+            Val v = mixed ? new Val(rat(values.get(i)), RAT) : values.get(i);
+            out.add(new Val(changed(x, records.get(i), v), v.rep(), unit, v.type()));
         }
-        return Map.entry(new Val(changed(x, a, va), va.rep(), unit), new Val(changed(x, b, vb), va.rep(), unit));
+        return out;
+    }
+
+    /** what follows the record `c`, unless that ends a Let or is empty */
+    private static String after(String c, String body) { return "if " + c + ".s != null then " + c + " else if " + c + ".v = null then {v: null, ch: " + c + ".ch, s: null} else f_then(" + c + ".ch, " + body + ")"; }
+
+    private Val match(JsonNode node, Env env) {
+        known(node, "scrutinee", "arms");
+        String c = var("c");
+        Val x = effect(node.get("scrutinee"), env);
+        List<Val> arms = new ArrayList<>();
+        for (JsonNode a : node.get("arms"))
+            arms.add(effect(a.get("body"), !a.hasNonNull("binder") ? env : env.binding(a.get("binder").asText(), inside(c + ".v.p", constructor(x.type(), a.get("constructor").asText()).get("payload")))));
+        arms = alike(arms);
+        String out = arms.get(arms.size() - 1).code(); // the arms cover the declaration (WF-063)
+        for (int i = arms.size() - 2; i >= 0; i--)
+            out = "if " + (x.rep() == NESTED ? c + ".v.c" : "f_name(" + c + ".v)") + " = " + lit(Model.fold(node.get("arms").get(i).get("constructor").asText())) + " then " + arms.get(i).code() + " else " + out;
+        return arms.get(0).as(bind(c, x.code(), after(c, out)));
+    }
+
+    /** the body of a function: it reads its parameters and nothing else around it (WF-067, WF-069) */
+    private static Env closed(Env env, JsonNode function, List<Val> arguments) {
+        Env e = new Env(env.form(), env.formType(), env.elem(), env.elemType(), env.period(), Map.of(), Map.of());
+        for (int i = 0; i < arguments.size(); i++) e = e.binding(Model.name(function.get("parameters").get(i)), arguments.get(i));
+        return e;
+    }
+
+    /** a left fold (ch. 10.2); the accumulator can become empty in it, by a division by zero */
+    private Val fold(JsonNode node, Env env) {
+        known(node, "list", "function", "init");
+        JsonNode f = node.get("function"), held = f.get("parameters").get(0).get("datatype");
+        String l = var("l"), z = var("z"), q = var("q"), p = var("p"), e = var("e"), i = var("i");
+        Val list = effect(node.get("list"), env);
+        boolean number = node(held).equals("Number");
+        Val acc = new Val(p + ".v", number ? RAT : rep(held), Units.of(held), held);
+        Val body = held(effect(f.get("body"), closed(env, f, List.of(acc, inside(e, list.type().get("element"))))), acc);
+        String steps = "for " + i + " in 0..count(" + l + ".v) return if " + i + " = 0 then {v: " + z + ".v, ch: [], s: null} else " + bind(p, "partial[-1]", bind(e, l + ".v[" + i + "]", "f_then(" + p + ".ch, " + body.code() + ")"));
+        return acc.as(bind(l, list.code(), after(l, bind(z, held(effect(node.get("init"), env), acc).code(), after(z, "(" + steps + ")[-1]")))));
+    }
+
+    /** a record with its value in the unit and the representation of the accumulator */
+    private Val held(Val x, Val acc) {
+        if (!acc.number() && x.rep() != acc.rep()) throw DmnCode.OPERANDS.refuse("a fold of " + acc.rep() + " with a step of " + x.rep());
+        String y = var("y");
+        return acc.as(acc.number() ? changed(y, x, new Val(rat(scale(x.as(y + ".v"), Units.convert(x.unit(), acc.unit()))), RAT)) : x.code());
+    }
+
+    private Val map(JsonNode node, Env env) {
+        known(node, "list", "function");
+        JsonNode f = node.get("function"), element = node.get("type").get("element");
+        String l = var("l"), e = var("e"), q = var("q"), y = var("y");
+        Val list = effect(node.get("list"), env), body = effect(f.get("body"), closed(env, f, List.of(inside(e, list.type().get("element")))));
+        String each = changed(y, body, new Val(outside(body.as(y + ".v"), element), TEXT));
+        return new Val(bind(l, list.code(), after(l, bind(q, "for " + e + " in " + l + ".v return " + each, "{v: " + whole(q + ".v") + ", ch: flatten(" + q + ".ch), s: null}"))), NESTED, Units.none(), node.get("type"));
+    }
+
+    private Val filter(JsonNode node, Env env) {
+        known(node, "list", "binder", "condition");
+        String l = var("l"), e = var("e"), q = var("q"), all = var("a"), x = var("x");
+        Val list = effect(node.get("list"), env);
+        String rows = "for " + e + " in " + l + ".v return " + bind(x, effect(node.get("condition"), env.binding(node.get("binder").asText(), inside(e, list.type().get("element")))).code(),
+                "{e: " + e + ", v: " + x + ".v, ch: " + x + ".ch, s: " + x + ".s}");
+        return list.as(bind(l, list.code(), after(l, bind(all, rows, bind(q, "f_each(" + all + ")", "{v: if " + q + ".s != null then null else " + all + "[item.v = true].e, ch: " + q + ".ch, s: " + q + ".s}")))));
+    }
+
+    /** a call: every argument, and the body where none is empty (ch. 10.2) */
+    private Val invoke(JsonNode node, Env env) {
+        known(node, "function", "arguments");
+        List<String> names = new ArrayList<>(), codes = new ArrayList<>();
+        List<Val> arguments = new ArrayList<>();
+        for (JsonNode a : node.get("arguments")) {
+            String x = var("x");
+            Val v = effect(a, env);
+            names.add(x);
+            codes.add(v.code());
+            arguments.add(new Val(x + ".v", v.rep(), v.unit(), node.get("function").get("parameters").get(arguments.size()).get("datatype")));
+        }
+        Val body = effect(node.get("function").get("body"), closed(env, node.get("function"), arguments));
+        if (names.isEmpty()) return body;
+        String deposits = "concatenate(" + String.join(", ", names.stream().map(n -> n + ".ch").toList()) + ", [])";
+        String code = "if " + String.join(" or ", names.stream().map(n -> n + ".v = null").toList()) + " then {v: null, ch: " + deposits + ", s: null} else f_then(" + deposits + ", " + body.code() + ")";
+        for (int i = names.size() - 1; i >= 0; i--) code = bind(names.get(i), codes.get(i), "if " + names.get(i) + ".s != null then " + stopped(names, i) + " else " + code);
+        return body.as(code);
+    }
+
+    /** the record that ends a Let, with what the records before it deposit */
+    private static String stopped(List<String> names, int i) {
+        return i == 0 ? names.get(0) : "f_then(concatenate(" + String.join(", ", names.subList(0, i).stream().map(n -> n + ".ch").toList()) + ", []), " + names.get(i) + ")";
     }
 
     private static String changed(String x, Val from, Val to) { return to.code().equals(x + ".v") ? from.code() : bind(x, from.code(), "{v: " + to.code() + ", ch: " + x + ".ch, s: " + x + ".s}"); }
@@ -815,21 +1156,28 @@ abstract class Expressions {
     private Val strict(JsonNode node, Env env, boolean condition) {
         ObjectNode rest = node.deepCopy();
         List<String[]> slots = new ArrayList<>();
-        for (String k : List.of("left", "right", "base", "minimum", "maximum", "operand", "date", "arguments", "emptyFallback"))
+        for (String k : List.of("left", "right", "base", "minimum", "maximum", "operand", "date", "arguments", "emptyFallback", "list", "argument", "elements", "fields", "parts"))
             if (node.path(k).isArray()) for (int i = 0; i < node.get(k).size(); i++) slots.add(new String[] {k, String.valueOf(i)});
             else if (node.has(k)) slots.add(new String[] {k, null});
         List<String> names = new ArrayList<>(), codes = new ArrayList<>();
         Env inner = env;
         for (String[] slot : slots) {
             JsonNode child = slot[1] == null ? node.get(slot[0]) : node.get(slot[0]).get(Integer.parseInt(slot[1]));
+            String at = slot[0].equals("fields") ? "value" : slot[0].equals("parts") ? "expr" : null;
+            if (at != null) child = child.path(at);
             if (!needs(child, env) && !divides(child) && !holds(child, FAULTY)) continue;
             String x = var("x");
             Val v = effect(child, env);
             names.add(x);
             codes.add(v.code());
-            inner = inner.binding("\0" + x, new Val(x + ".v", v.rep(), v.unit()));
+            inner = inner.binding("\0" + x, v.as(x + ".v"));
             ObjectNode ref = rest.objectNode().put("node", "BinderRef").put("name", "\0" + x);
-            if (slot[1] == null) rest.set(slot[0], ref);
+            if (at != null) {
+                ObjectNode place = (ObjectNode) rest.get(slot[0]).get(Integer.parseInt(slot[1]));
+                place.set(at, ref);
+                if (at.equals("expr") && v.number()) place.put("decimals", bound(child, env));
+            }
+            else if (slot[1] == null) rest.set(slot[0], ref);
             else ((ArrayNode) rest.get(slot[0])).set(Integer.parseInt(slot[1]), ref);
         }
         if (names.isEmpty() || needs(rest, inner)) throw DmnCode.BINDER.refuse("a name inside " + node(node));
@@ -837,10 +1185,9 @@ abstract class Expressions {
         String deposits = names.stream().map(n -> n + ".ch").collect(Collectors.joining(", ", "concatenate(", ", " + (condition ? conditionDeposit(rest, inner) : deposit(rest, inner)) + ")"));
         String code = "{v: " + x.code() + ", ch: " + deposits + ", s: null}";
         for (int i = names.size() - 1; i >= 0; i--) {
-            String before = i == 0 ? names.get(0) : "f_then(concatenate(" + String.join(", ", names.subList(0, i).stream().map(n -> n + ".ch").toList()) + ", []), " + names.get(i) + ")";
-            code = bind(names.get(i), codes.get(i), "if " + names.get(i) + ".s != null then " + before + " else " + code);
+            code = bind(names.get(i), codes.get(i), "if " + names.get(i) + ".s != null then " + stopped(names, i) + " else " + code);
         }
-        return new Val(code, x.rep(), x.unit());
+        return x.as(code);
     }
 
     /** whether the outcome of a quantifier stands with `hits` of `all` members true and `rest` to go (ch. 5.10), and whether it holds when they are none */
@@ -1457,7 +1804,17 @@ abstract class Expressions {
                 if (!node.get("kind").asText().equals("count") && divides(node.get("arguments"))) all.add("flatten(for " + r.element() + " in " + filtered(node, r, inner) + " return " + deposit(node.get("arguments").get(0), inner) + ")");
                 return "concatenate(" + String.join(", ", all) + ")";
             }
-            case "Let": return effect(node, env).code() + ".ch";
+            case "Let", "Match", "Fold", "MapList", "FilterList", "Invoke": return effect(node, env).code() + ".ch";
+            case "FieldAccess": return deposit(node.get("base"), env);
+            case "ListLength": return deposit(node.get("list"), env);
+            case "Construct": return deposit(node.get("argument"), env);
+            case "ListLiteral", "StructLiteral", "TextComposition": {
+                List<String> all = new ArrayList<>(List.of("[]"));
+                for (JsonNode x : node.path("elements")) all.add(deposit(x, env));
+                for (JsonNode x : node.path("fields")) all.add(deposit(x.get("value"), env));
+                for (JsonNode x : node.path("parts")) if (x.has("expr")) all.add(deposit(x.get("expr"), env));
+                return "concatenate(" + String.join(", ", all) + ")";
+            }
             case "TemporalRead": return union(node, env, "date");
             case "IfThenElse":
                 return "concatenate(" + conditionDeposit(node.get("condition"), env) + ", if " + cond(node.get("condition"), env) + " then " + deposit(node.get("then"), env) + " else " + deposit(node.get("else"), env) + ")";

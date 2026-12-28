@@ -108,9 +108,34 @@ def lower(files):
     return [json.loads(x) for x in r.stdout.splitlines()]
 
 
+def inside(v):
+    """a list, a record or a constructor value of a case as the DMN holds it, names folded"""
+    (k, x), *payload = v.items()
+    if k == "w": # laid by a creation
+        return x
+    if k == "list":
+        return [inside(y) for y in x]
+    if k == "struct":
+        return {norm(n): inside(y) for n, y in x.items()}
+    if k == "constructor":
+        return {"c": norm(x), "p": inside(payload[0][1]) if payload else None}
+    return value(v)
+
+
+def plain(w):
+    """a value that the DMN gives, with the numbers inside a list, a record or a constructor value as numbers"""
+    if isinstance(w, dict):
+        return {k: plain(x) for k, x in w.items()} | ({"c": w["c"]} if w.keys() == {"c", "p"} else {})
+    if isinstance(w, list):
+        return [plain(x) for x in w]
+    return Fraction(w) if isinstance(w, str) and re.fullmatch(r"-?(0|[1-9]\d*)(\.\d+)?(/\d+)?", w) else w
+
+
 def value(v):
     if v is None:
         return None
+    if v.keys() & {"list", "struct", "constructor", "w"}:
+        return inside(v)
     if len(v) > 1:
         raise Outside("a case value with a unit")
     (k, x), = v.items()
@@ -119,8 +144,12 @@ def value(v):
     return Fraction(x) if k == "number" else x + ".000" if k == "dateTime" and len(x) == 19 else x
 
 
+class Segments(list):
+    """a timeline, told apart from a list value"""
+
+
 def canonical(segs):
-    out = []
+    out = Segments()
     for a, b, w in segs:
         if out and out[-1][1] == a and out[-1][2] == w:
             out[-1] = (out[-1][0], b, w)
@@ -209,7 +238,7 @@ def compare(ir, case, manifest, result):
             if char:
                 return norm(name) in map(norm, inputs[l]["characteristics"])
             v = with_cells(inputs[l]["attributes"]).get(norm(name))
-            return [(g.get("from", ""), g.get("to", "~"), value(g["value"])) for g in v["timeline"]] if v and "timeline" in v else value(v)
+            return Segments((g.get("from", ""), g.get("to", "~"), value(g["value"])) for g in v["timeline"]) if v and "timeline" in v else value(v)
         if "t" in r:
             return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
         return conv(r["w"])
@@ -235,7 +264,9 @@ def compare(ir, case, manifest, result):
         k = e["kind"]
         if k in ("attributeValue", "attributeEmpty", "cellValue", "cellEmpty"):
             g, w = got(e["label"], e["attribute"] + (f"[{', '.join(e['labels'])}]" if "labels" in e else ""), False), value(e.get("value"))
-            ok = g == w or (w is None and g == [])
+            if isinstance(g, (dict, list)): # one text per number, whatever its number of zeros
+                g, w = plain(g), plain(w)
+            ok = g == w or (w is None and isinstance(g, Segments) and not g)
         elif k == "attributeTimeline":
             g, w = got(e["label"], e["attribute"], False), canonical([(s.get("from", ""), s.get("to", "~"), value(s["value"])) for s in e["timeline"]])
             ok = g == w

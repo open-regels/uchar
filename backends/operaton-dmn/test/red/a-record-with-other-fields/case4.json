@@ -1,0 +1,45 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "J1",
+        "objectType": "Jutter",
+        "attributes": {
+          "dossier": {
+            "struct": {
+              "waarde": {
+                "number": "120.50"
+              },
+              "telling": {
+                "number": "3"
+              }
+            }
+          },
+          "dossiers": {
+            "struct": {
+              "waarde": {
+                "number": "1"
+              },
+              "telling": {
+                "number": "1"
+              }
+            }
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "opslag": {
+        "number": "5.00"
+      }
+    }
+  },
+  "expectedFault": {
+    "code": "DMN-INPUT",
+    "params": {}
+  }
+}

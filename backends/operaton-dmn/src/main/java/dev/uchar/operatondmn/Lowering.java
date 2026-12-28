@@ -316,6 +316,7 @@ final class Lowering extends Expressions {
         boolean characteristic = key.characteristic(), temporal = decl.has("timeline");
         start = temporal ? String.valueOf(grid(decl.get("timeline")).start()) : "null";
         Val.Rep rep = characteristic ? BOOL : rep(decl.get("datatype"));
+        if (rep == NESTED && (temporal || decl.has("cell"))) throw DmnCode.DATATYPE.refuse(node(decl.get("datatype")) + (temporal ? " over time" : " with dimensions"));
         String place = key.type() + "." + key.name();
         List<String> branches = new ArrayList<>();
         for (String type : model.below(key.type())) {
@@ -494,7 +495,7 @@ final class Lowering extends Expressions {
                     characteristics.add("if " + x.code() + " = true then " + lit(key.name()) + " else null");
                     continue;
                 }
-                attributes.add("{key: " + lit(key.name()) + ", value: " + (decl.has("timeline") ? perDay(value, env, key, decl) : "{" + field(decl.get("datatype")) + ": " + text(value, env, key, decl) + "}") + "}");
+                attributes.add("{key: " + lit(key.name()) + ", value: " + (decl.has("timeline") ? perDay(value, env, key, decl) : "{" + (nested(decl.get("datatype")) ? "w" : field(decl.get("datatype"))) + ": " + text(value, env, key, decl) + "}") + "}");
                 deposits.add(deposit(value, env));
             }
             String row = "{label: " + lit("oc" + m.index() + "::") + " + " + s + ", objectType: " + lit(m.created()) + ", attributes: " + (attributes.isEmpty() ? "null" : "context([" + String.join(", ", attributes) + "])")
@@ -596,6 +597,7 @@ final class Lowering extends Expressions {
     private String carried(Attr k) {
         JsonNode dt = k.decl().get("datatype");
         Val.Rep rep = rep(dt);
+        if (rep == NESTED) throw DmnCode.UNIQUENESS.refuse("over a " + node(dt));
         if (rep == RAT) throw DmnCode.UNIQUENESS.refuse("over a number without declared decimals, " + k.key().name());
         String values = !k.decl().has("timeline") ? "[" + member(k.label(), k.key().type(), k.key().name()).code() + "]" : null;
         if (values == null) {
@@ -675,7 +677,7 @@ final class Lowering extends Expressions {
      * absent value, so each stops the evaluation, like the faults of the case input in RUNTIME-SEMANTICS ch. 5.7b.
      */
     private String inputCheck() {
-        List<String> types = new ArrayList<>();
+        List<String> types = new ArrayList<>(), nestings = new ArrayList<>();
         for (String t : model.types()) {
             List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>(), roles = new ArrayList<>(), dimensioned = new ArrayList<>();
             Map<String, List<String>> cells = new LinkedHashMap<>();
@@ -692,6 +694,11 @@ final class Lowering extends Expressions {
                         continue;
                     }
                     names.add(Model.name(m));
+                    if (nested(m.get("datatype"))) {
+                        if (d.equals(t)) nestings.add("flatten(for o1 in given.instances[f_is(item.label, " + typeList(t) + ")] return for x1 in [get value(o1.attributes, " + lit(Model.name(m)) + ")] return if x1 = null then [] else "
+                                + flaws("x1", m.get("datatype"), t + "." + Model.name(m)) + ")");
+                        continue;
+                    }
                     numeric(m, numbers);
                     kinds.add(kind(m));
                 }
@@ -707,6 +714,10 @@ final class Lowering extends Expressions {
         List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>();
         for (JsonNode p : model.parameters()) {
             parameters.add(Model.name(p));
+            if (nested(p.get("datatype"))) {
+                nestings.add("flatten(for x1 in [get value(given.parameters, " + lit(Model.name(p)) + ")] return if x1 = null then [] else " + flaws("x1", p.get("datatype"), "parameter " + Model.name(p)) + ")");
+                continue;
+            }
             numeric(p, numbers);
             kinds.add(kind(p));
         }
@@ -741,6 +752,7 @@ final class Lowering extends Expressions {
                 String.format(undeclared, "f_keys(given.parameters)", list(parameters)),
                 String.format(unfit, "[" + String.join(", ", kinds) + "]", "given.parameters"),
                 String.format(misfit, "[" + String.join(", ", numbers) + "]", "given.parameters")));
+        checks.addAll(nestings);
         // a parameter read at the evaluation date has a value on it (ch. 8.4)
         for (String v : vintages)
             checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");

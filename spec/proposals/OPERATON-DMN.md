@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 396 (1081 cases) | 0 | 1 | 54 |
+| `corpus/golden` | 451 | 432 (1186 cases) | 0 | 1 | 18 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 73 | 0 | 0 | 7 |
+| `corpus/red` | 80 | 75 | 0 | 0 | 5 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -467,7 +467,21 @@ The red cases check that the evaluation stops with the right fault.
 - **The state of a consistency rule** as a condition (`Regelversie`), and the
   exceptions of an inherited default whose base a subtype replaces (RS ch. 7.10).
 
+- **Lists, records and constructor values** (RS ch. 9 to 11): `Match`, also over
+  an enumeration, `Fold`, `MapList`, `FilterList`, functions, and structural
+  equality. A list is a FEEL list, a record a context, a constructor value a
+  context with its tag and its payload. The names in them are folded and the
+  numbers in them are the one text that a number has between decisions, so that
+  equal values are equal in FEEL. A fold is a FEEL loop that reads its previous
+  step. The input check follows the declaration into every element and field.
+  Refused (DMN-012): such a value over time or in a cell, which no executor
+  carries.
+- **The text of a value** in a text (RS ch. 1.2): a number in the decimals that
+  the precision bound of ch. 2.3 gives, computed by the generator. Refused
+  (DMN-018): a part of another shape than a read, a literal, a rounding, a sum, a
+  product or a quotient.
+
 Next: the goal is that all goldens and red cases play, forms that only Catala or
-a hand-written document has included. What is still refused falls in two: lists,
-structures, sum types and `Match` (38 documents), and `inferFromEmpty: false`
-(23), a mode of uchar itself.
+a hand-written document has included. What is still refused is
+`inferFromEmpty: false` (18 goldens and 5 red cases), a mode of uchar itself in
+which an absent value is open instead of empty (RS ch. 1.5).
