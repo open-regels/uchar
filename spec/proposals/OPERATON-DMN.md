@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 320 (915 cases) | 0 | 1 | 130 |
-| `toka/cases` | 29 | 26 | 0 | 0 | 3 |
-| `corpus/red` | 80 | 33 | 0 | 2 | 45 |
+| `corpus/golden` | 451 | 328 (941 cases) | 0 | 2 | 121 |
+| `toka/cases` | 29 | 29 | 0 | 0 | 0 |
+| `corpus/red` | 80 | 42 | 0 | 2 | 36 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -394,8 +394,20 @@ The red cases check that the evaluation stops with the right fault.
 - **The check of the input** is a decision of its own that goes first, so that
   a wrong input is reported as such and not by the rule that reads it.
 
-Next: what RegelSpraak can write and this backend refuses. Of the 130 goldens
+- **Dates with a time, date construction and Easter** (RS ch. 3.8). An
+  instant is a text of fixed length, `2026-03-15T06:30:00.000`, so that texts
+  compare as the instants do. Steps and durations in hours to milliseconds,
+  the time of day that a calendar step keeps, the borrow rule for whole days,
+  `dateWith`, `dateTimeWith` and `easterSunday` are lowered. FEEL has the years
+  1 to 9999; a date outside them stops the evaluation. For that reason
+  `date-with-parts`, with a case in the year 12026, counts as a known deviation.
+  A step in days of a declared kind is refused (DMN-025), with a time or without.
+- **A value of another kind than the declared one**, or an enumeration value
+  that is not declared, stops the evaluation, as it does in uchar. Before, such
+  an input was read as empty.
+
+Next: what RegelSpraak can write and this backend refuses. Of the 121 goldens
 refused, DMN-018 is the largest group (32), but 31 of those are forms that only
 Catala or a hand-written document has. From a RegelSpraak source come, among
-others, dates with a time (3), recursion (7), and
+others, steps in day kinds (4), recursion (7), and
 `inferFromEmpty: false` (17), a mode of uchar itself.

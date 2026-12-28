@@ -1,0 +1,983 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Getijdenpaar",
+        "plural": "Getijdenparen",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "aankomst",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "vertrek",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "jaar",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "uren",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "span in minuten",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "minuten"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "span in seconden",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "s"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "span in milliseconden",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "ms"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "span in weken",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "weken"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "span in maanden",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "maanden"
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "half uur eerder",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "kwartaal later",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "dag eerder",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "halve seconde later",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "opening",
+            "datatype": {
+              "node": "Date",
+              "precision": "millisecond"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "pasen",
+            "datatype": {
+              "node": "Date",
+              "precision": "day"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "dag",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "februaridag",
+            "datatype": {
+              "node": "Date",
+              "precision": "day"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "span in minuten",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "span in minuten",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De span in minuten van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "duration",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "aankomst",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn aankomst"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vertrek",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn vertrek"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "minuten"
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de tijdsduur van zijn aankomst tot zijn vertrek in hele minuten"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "span in seconden",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "span in seconden",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De span in seconden van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "duration",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "aankomst",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn aankomst"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vertrek",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn vertrek"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "s"
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de tijdsduur van zijn aankomst tot zijn vertrek in hele s"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "span in milliseconden",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "span in milliseconden",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De span in milliseconden van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "duration",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "aankomst",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn aankomst"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vertrek",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn vertrek"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "ms"
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de tijdsduur van zijn aankomst tot zijn vertrek in hele ms"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "span in weken",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "span in weken",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De span in weken van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "duration",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "aankomst",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn aankomst"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vertrek",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn vertrek"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "weken"
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de tijdsduur van zijn aankomst tot zijn vertrek in hele weken"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "span in maanden",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "span in maanden",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De span in maanden van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "duration",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "aankomst",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn aankomst"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vertrek",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn vertrek"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "maanden"
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de tijdsduur van zijn aankomst tot zijn vertrek in hele maanden"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "half uur eerder",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "half uur eerder",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De half uur eerder van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "Binary",
+              "op": "minus",
+              "left": {
+                "node": "AttributeReference",
+                "attribute": "aankomst",
+                "subjectType": "Getijdenpaar",
+                "source": {
+                  "snippet": "zijn aankomst"
+                }
+              },
+              "right": {
+                "node": "Literal",
+                "value": {
+                  "number": "30"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified",
+                  "unit": [
+                    {
+                      "node": "Unit",
+                      "abbreviation": "minuten"
+                    }
+                  ]
+                },
+                "source": {
+                  "snippet": "30 minuten"
+                }
+              },
+              "type": {
+                "node": "Date",
+                "precision": "millisecond"
+              },
+              "source": {
+                "snippet": "half uur eerder"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "kwartaal later",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "kwartaal later",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De kwartaal later van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "Binary",
+              "op": "plus",
+              "left": {
+                "node": "AttributeReference",
+                "attribute": "aankomst",
+                "subjectType": "Getijdenpaar",
+                "source": {
+                  "snippet": "zijn aankomst"
+                }
+              },
+              "right": {
+                "node": "Literal",
+                "value": {
+                  "number": "1"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified",
+                  "unit": [
+                    {
+                      "node": "Unit",
+                      "abbreviation": "kwartaal"
+                    }
+                  ]
+                },
+                "source": {
+                  "snippet": "1 kwartaal"
+                }
+              },
+              "type": {
+                "node": "Date",
+                "precision": "millisecond"
+              },
+              "source": {
+                "snippet": "kwartaal later"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "dag eerder",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "dag eerder",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De dag eerder van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "Binary",
+              "op": "minus",
+              "left": {
+                "node": "AttributeReference",
+                "attribute": "aankomst",
+                "subjectType": "Getijdenpaar",
+                "source": {
+                  "snippet": "zijn aankomst"
+                }
+              },
+              "right": {
+                "node": "Literal",
+                "value": {
+                  "number": "1"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified",
+                  "unit": [
+                    {
+                      "node": "Unit",
+                      "abbreviation": "dag"
+                    }
+                  ]
+                },
+                "source": {
+                  "snippet": "1 dag"
+                }
+              },
+              "type": {
+                "node": "Date",
+                "precision": "millisecond"
+              },
+              "source": {
+                "snippet": "dag eerder"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "halve seconde later",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "halve seconde later",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De halve seconde later van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "Binary",
+              "op": "plus",
+              "left": {
+                "node": "AttributeReference",
+                "attribute": "aankomst",
+                "subjectType": "Getijdenpaar",
+                "source": {
+                  "snippet": "zijn aankomst"
+                }
+              },
+              "right": {
+                "node": "Literal",
+                "value": {
+                  "number": "500"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified",
+                  "unit": [
+                    {
+                      "node": "Unit",
+                      "abbreviation": "ms"
+                    }
+                  ]
+                },
+                "source": {
+                  "snippet": "500 ms"
+                }
+              },
+              "type": {
+                "node": "Date",
+                "precision": "millisecond"
+              },
+              "source": {
+                "snippet": "halve seconde later"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "opening",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "opening",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De opening van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "dateTimeWith",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "jaar",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn jaar"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "12"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "12"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "31"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "31"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "uren",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn uren"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "59"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "59"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "59"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "59"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "999"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "999"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Date",
+                "precision": "millisecond"
+              },
+              "source": {
+                "snippet": "de datumtijd met zijn jaar"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "pasen",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "pasen",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De pasen van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "easterSunday",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "jaar",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn jaar"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Date",
+                "precision": "day"
+              },
+              "source": {
+                "snippet": "de eerste paasdag van zijn jaar"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "februaridag",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "februaridag",
+              "subjectType": "Getijdenpaar",
+              "source": {
+                "snippet": "De februaridag van een Getijdenpaar"
+              }
+            },
+            "value": {
+              "node": "BuiltinCall",
+              "kind": "dateWith",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "jaar",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn jaar"
+                  }
+                },
+                {
+                  "node": "Literal",
+                  "value": {
+                    "number": "2"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "2"
+                  }
+                },
+                {
+                  "node": "AttributeReference",
+                  "attribute": "dag",
+                  "subjectType": "Getijdenpaar",
+                  "source": {
+                    "snippet": "zijn dag"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Date",
+                "precision": "day"
+              },
+              "source": {
+                "snippet": "de datum met jaar: zijn jaar, maand: 2 en dag: zijn dag"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": []
+}

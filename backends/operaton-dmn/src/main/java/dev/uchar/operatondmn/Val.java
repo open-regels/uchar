@@ -4,8 +4,8 @@ import java.util.TreeMap;
 
 /** A FEEL expression with the representation of its value and its unit. */
 record Val(String code, Rep rep, TreeMap<Units.Atom, Integer> unit) {
-    /** a FEEL number, a fraction {n, d}, an ISO date text, a text, a boolean */
-    enum Rep { DEC, RAT, DATE, TEXT, BOOL }
+    /** a FEEL number, a fraction {n, d}, an ISO date text, a date with its time as a text of fixed length, a text, a boolean */
+    enum Rep { DEC, RAT, DATE, TIME, TEXT, BOOL }
 
     Val(String code, Rep rep) { this(code, rep, Units.none()); }
 

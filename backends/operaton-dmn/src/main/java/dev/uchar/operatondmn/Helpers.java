@@ -22,6 +22,7 @@ final class Helpers {
     private static final String[][] ALL = {
         {"f_keys", "function(c) if c = null then [] else get entries(c).key"},
         {"f_nums", "function(v) if v = null then [] else if v.cells != null then v.cells.value.number[item != null] else if v.timeline = null then [v.number][item != null] else v.timeline.value.number"},
+        {"f_vals", "function(v) if v = null then [] else if v.cells != null then v.cells.value else if v.timeline != null then v.timeline.value else [v]"},
         {"f_nn", "function(l) if l = null then [] else l"},
         {"f_z", "function(a) if a = null then 0 else a"},
         {"f_x", "function(v) if v = null then null else if string length(string(v)) < 34 then v else assert(v, false, \"" + DIGITS + "\")"},
@@ -84,12 +85,29 @@ final class Helpers {
         {"f_rle", "function(a, b) if a = null or b = null then false else f_x(a.n * b.d) <= f_x(b.n * a.d)"},
         {"f_req", "function(a, b) if a = null or b = null then (a = null and b = null) else f_x(a.n * b.d) = f_x(b.n * a.d)"},
         // dates (ch. 3.8): whole units, the month end clamps, an empty count is 0; whole units between two dates
+        // a date with its time is a text of 23 characters, so that texts compare as the instants do; f_ms is its time of day
+        {"f_time", "function(s) if s = null then null else if string length(s) = 19 then s + \".000\" else s"},
+        {"f_whole", "function(ps) if count((for p in ps return if p = floor(p) then null else p)[item != null]) > 0 then assert(false, false, \"EF-046 a part of a date that is not whole\") else true"},
+        {"f_text", "function(y, m, d) if y < 1 or y > 9999 then assert(null, false, \"EF-007 or DMN-LIMIT a date outside the years 1 to 9999\") else substring(string(10000 + y), 2, 4) + \"-\" + substring(string(100 + m), 2, 2) + \"-\" + substring(string(100 + d), 2, 2)"},
+        {"f_length", "function(y, m) if m = 2 then (if modulo(y, 4) = 0 and (modulo(y, 100) != 0 or modulo(y, 400) = 0) then 29 else 28) else if list contains([4, 6, 9, 11], m) then 30 else 31"},
+        {"f_dwith", "function(y, m, d) if y = null or m = null or d = null then null else if not(f_whole([y, m, d])) then null else if abs(y) > 146140482 then assert(null, false, \"EF-007 a date outside its range\") else if m < 1 or m > 12 or d < 1 or d > f_length(y, m) then assert(null, false, \"EF-032 no calendar day\") else f_text(y, m, d)"},
+        {"f_clock", "function(r) {h: floor(r / 3600000), i: floor((r - h * 3600000) / 60000), q: r - h * 3600000 - i * 60000, t: \"T\" + substring(string(100 + h), 2, 2) + \":\" + substring(string(100 + i), 2, 2) + \":\" + substring(string(100000 + q), 2, 2) + \".\" + substring(string(100000 + q), 4, 3)}.t"},
+        {"f_ms", "function(s) ((number(substring(s, 12, 2)) * 60 + number(substring(s, 15, 2))) * 60 + number(substring(s, 18, 2))) * 1000 + number(substring(s, 21, 3))"},
+        {"f_twith", "function(y, m, d, h, i, s, ms) if count([y, m, d, h, i, s, ms][item = null]) > 0 then null else if not(f_whole([y, m, d, h, i, s, ms])) then null else (for t in [f_dwith(y, m, d)] return if h < 0 or h > 23 or i < 0 or i > 59 or s < 0 or s > 59 or ms < 0 or ms > 999 then assert(null, false, \"EF-032 no clock time\") else t + f_clock(((h * 60 + i) * 60 + s) * 1000 + ms))[1]"},
+        {"f_far", "function(n, m) if f_z(n) > 4611686018427387904 or f_z(n) < -4611686018427387904 then assert(null, false, \"EF-008 a count out of range\") else assert(null, false, m)"},
         {"f_dplus", "function(s, n, u) if s = null then null else if abs(if n = null then 0 else n) < 4000000 and date(s) + round down(if n = null then 0 else n, 0) * duration(u) >= date(\"0001-01-01\") "
                 + "and date(s) + round down(if n = null then 0 else n, 0) * duration(u) <= date(\"9999-12-31\") then string(date(s) + round down(if n = null then 0 else n, 0) * duration(u)) "
-                + "else assert(null, false, \"EF-007 or DMN-LIMIT a date outside the years 1 to 9999\")"},
+                + "else f_far(n, \"EF-007 or DMN-LIMIT a date outside the years 1 to 9999\")"},
+        // a step in calendar units keeps the time of day, one in hours or less moves the instant (ch. 3.8)
+        {"f_tcal", "function(s, n, u) if s = null then null else f_dplus(substring(s, 1, 10), n, u) + substring(s, 11)"},
+        {"f_tstep", "function(s, n, k) if s = null then null else if abs(f_z(n)) >= 1000000000000000 then f_far(n, \"EF-007 a step outside the range of a date\") else (for r in [f_ms(s) + round down(f_z(n), 0) * k] return for q in [floor(r / 86400000)] return f_dplus(substring(s, 1, 10), q, \"P1D\") + f_clock(r - q * 86400000))[1][1]"},
         {"f_pack", "function(s) (12 * date(s).year + date(s).month - 1) * 32 + date(s).day"},
         {"f_days", "function(a, b, k) if a = null or b = null then null else round down((date(b) - date(a)).days / k, 0)"},
         {"f_months", "function(a, b, k) if a = null or b = null then null else round down(round down((f_pack(b) - f_pack(a)) / 32, 0) / k, 0)"},
+        // between two instants: whole hours or less; and the day until which whole days count, one back where the last is not complete
+        {"f_span", "function(a, b, k) if a = null or b = null then null else round down((f_days(substring(a, 1, 10), substring(b, 1, 10), 1) * 86400000 + f_ms(b) - f_ms(a)) / k, 0)"},
+        {"f_until", "function(a, b) if a = null or b = null then null else (for x in [substring(a, 1, 10)] return for y in [substring(b, 1, 10)] return if y > x and f_ms(b) < f_ms(a) then f_dplus(y, -1, \"P1D\") else if y < x and f_ms(b) > f_ms(a) then f_dplus(y, 1, \"P1D\") else y)[1][1]"},
+        {"f_easter", "function(j) if j = null then null else if not(f_whole([j])) then null else if j < 1 then assert(null, false, \"EF-007 no Easter Sunday before the year 1\") else {a: modulo(j, 19), b: floor(j / 100), c: modulo(j, 100), d: floor(b / 4), e: modulo(b, 4), g: floor((b - floor((b + 8) / 25) + 1) / 3), h: modulo(19 * a + b - d - g + 15, 30), i: floor(c / 4), k: modulo(c, 4), l: modulo(32 + 2 * e + 2 * i - h - k, 7), m: floor((a + 11 * h + 22 * l) / 451), s: h + l - 7 * m + 114, t: f_text(j, floor(s / 31), modulo(s, 31) + 1)}.t"},
         {"f_clamp", "function(x, lo, hi) if x = null then null else if hi != null and (if lo != null and x < lo then lo else x) > hi then hi else if lo != null and x < lo then lo else x"},
         // buckets of k months: the first day of the one that holds a day, and of the next one
         {"f_bs", "function(c, k) if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},

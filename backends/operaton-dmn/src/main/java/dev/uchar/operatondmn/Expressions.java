@@ -113,7 +113,7 @@ class Expressions {
             case "Number": return datatype.path("whole").asBoolean() || datatype.path("decimals").asInt() > 0 ? DEC : RAT;
             case "Text", "Enumeration": return TEXT;
             case "Boolean": return BOOL;
-            case "Date": if (datatype.path("precision").asText("day").equals("day")) return DATE; break;
+            case "Date": return datatype.path("precision").asText("day").equals("day") ? DATE : TIME;
             default:
         }
         throw DmnCode.DATATYPE.refuse(node(datatype) + (datatype.has("precision") ? " in " + datatype.get("precision").asText() + "s" : ""));
@@ -123,7 +123,7 @@ class Expressions {
     static String field(JsonNode datatype) {
         return switch (node(datatype)) {
             case "Number" -> "number";
-            case "Date" -> "date";
+            case "Date" -> rep(datatype) == DATE ? "date" : "dateTime";
             case "Text" -> "text";
             case "Enumeration" -> "enumeration";
             case "Boolean" -> "boolean";
@@ -131,7 +131,7 @@ class Expressions {
         };
     }
 
-    static String raw(String code, Val.Rep rep) { return rep == DEC ? "number(" + code + ")" : rep == RAT ? "f_rin(" + code + ")" : code; }
+    static String raw(String code, Val.Rep rep) { return rep == DEC ? "number(" + code + ")" : rep == RAT ? "f_rin(" + code + ")" : rep == TIME ? "f_time(" + code + ")" : code; }
 
     /** an enumeration value of the input as its declared label (it ignores case) */
     static String label(String code, JsonNode datatype) {
@@ -408,6 +408,10 @@ class Expressions {
                 if (v.length() != 10) throw DmnCode.DATATYPE.refuse("a date with a time");
                 yield new Val(lit(v), DATE);
             }
+            case "dateTime" -> {
+                if (v.length() != 19 && v.length() != 23) throw DmnCode.DATATYPE.refuse("a time of day in another form");
+                yield new Val(lit(v.length() == 19 ? v + ".000" : v), TIME);
+            }
             default -> throw DmnCode.LITERAL.refuse(e.getKey());
         };
     }
@@ -418,10 +422,13 @@ class Expressions {
         known(node, "op", "left", "right");
         String op = node.get("op").asText();
         Val l = expr(node.get("left"), env), r = expr(node.get("right"), env);
-        if (l.rep() == DATE && r.number() && (op.equals("plus") || op.equals("minus"))) {
-            Step step = calendar(r.unit());
+        if ((l.rep() == DATE || l.rep() == TIME) && r.number() && (op.equals("plus") || op.equals("minus"))) {
             String n = r.rep() == DEC ? r.code() : "f_q(" + r.code() + ", 0)";
-            return new Val("f_dplus(" + l.code() + ", " + (op.equals("plus") ? n : "-1 * f_z(" + n + ")") + ", \"P" + step.count() + (step.days() ? "D" : "M") + "\")", DATE);
+            if (op.equals("minus")) n = "-1 * f_z(" + n + ")";
+            int ms = l.rep() == TIME ? clock(r.unit()) : 0;
+            if (ms > 0) return new Val("f_tstep(" + l.code() + ", " + n + ", " + ms + ")", TIME);
+            Step step = calendar(r.unit());
+            return new Val((l.rep() == DATE ? "f_dplus(" : "f_tcal(") + l.code() + ", " + n + ", \"P" + step.count() + (step.days() ? "D" : "M") + "\")", l.rep());
         }
         if (!l.number() || !r.number()) throw DmnCode.OPERANDS.refuse(op + " over " + l.rep() + " and " + r.rep());
         TreeMap<Units.Atom, Integer> unit;
@@ -471,6 +478,18 @@ class Expressions {
                 default:
             }
         throw DmnCode.CALENDAR_UNIT.refuse(unit.isEmpty() ? "no unit" : unit.firstKey().abbreviation());
+    }
+
+    /** the milliseconds of a unit below the day, by its spelling; 0 for another */
+    private static int clock(TreeMap<Units.Atom, Integer> unit) {
+        if (unit.size() != 1 || unit.firstEntry().getValue() != 1) return 0;
+        return switch (Model.fold(unit.firstKey().abbreviation().trim())) {
+            case "uur", "u", "uren" -> 3600000;
+            case "minuut", "min", "minuten" -> 60000;
+            case "seconde", "sec", "s", "seconden", "secondes" -> 1000;
+            case "milliseconde", "ms", "milliseconden", "millisecondes" -> 1;
+            default -> 0;
+        };
     }
 
     private Val rounding(JsonNode node, Env env) {
@@ -542,14 +561,25 @@ class Expressions {
         switch (kind) {
             case "yearOf", "monthOf", "dayOf":
                 if (xs.get(0).rep() == DATE) return new Val("date(" + xs.get(0).code() + ")." + kind.substring(0, kind.length() - 2), DEC);
+                if (xs.get(0).rep() == TIME) return new Val("number(substring(" + xs.get(0).code() + ", " + (kind.equals("yearOf") ? "1, 4" : kind.equals("monthOf") ? "6, 2" : "9, 2") + "))", DEC);
                 break;
+            case "dateWith", "dateTimeWith", "easterSunday":
+                if (xs.stream().anyMatch(x -> x.rep() != DEC) || xs.size() != (kind.equals("dateWith") ? 3 : kind.equals("dateTimeWith") ? 7 : 1)) break;
+                return new Val((kind.equals("dateWith") ? "f_dwith(" : kind.equals("dateTimeWith") ? "f_twith(" : "f_easter(") + xs.stream().map(Val::code).collect(Collectors.joining(", ")) + ")", kind.equals("dateTimeWith") ? TIME : DATE);
             case "absoluteValue":
                 if (xs.get(0).rep() == DEC) return new Val("abs(" + xs.get(0).code() + ")", DEC, xs.get(0).unit());
                 break;
             case "duration", "absoluteDuration":
                 TreeMap<Units.Atom, Integer> unit = Units.of(node.path("type"));
-                Step step = calendar(unit);
-                String code = (step.days() ? "f_days(" : "f_months(") + xs.get(0).code() + ", " + xs.get(1).code() + ", " + step.count() + ")";
+                Val a = xs.get(0), b = xs.get(1);
+                if (a.rep() != b.rep() || a.rep() != DATE && a.rep() != TIME) break;
+                int ms = a.rep() == TIME ? clock(unit) : 0;
+                if (a.rep() == TIME && ms == 0) {
+                    b = new Val("f_until(" + a.code() + ", " + b.code() + ")", DATE);
+                    a = new Val("substring(" + a.code() + ", 1, 10)", DATE);
+                }
+                Step step = ms > 0 ? null : calendar(unit);
+                String code = (ms > 0 ? "f_span(" : step.days() ? "f_days(" : "f_months(") + a.code() + ", " + b.code() + ", " + (ms > 0 ? ms : step.count()) + ")";
                 return new Val(kind.equals("duration") ? code : "abs(" + code + ")", DEC, unit);
             default:
         }
@@ -680,7 +710,7 @@ class Expressions {
                 return new Val("(for " + v + " in [" + code + "] return if " + v + " = null then " + fb.code() + " else " + v + ")[1]", DEC, unit);
             }
             case "minimum", "maximum", "first", "last":
-                if (rep == DEC || rep == DATE) return new Val((kind.equals("minimum") || kind.equals("first") ? "f_first(" : "f_last(") + values + ")", rep, unit);
+                if (rep == DEC || rep == DATE || rep == TIME) return new Val((kind.equals("minimum") || kind.equals("first") ? "f_first(" : "f_last(") + values + ")", rep, unit);
                 throw DmnCode.FOLD.refuse(kind + " over " + rep);
             default: throw DmnCode.FOLD.refuse(kind);
         }
@@ -861,7 +891,7 @@ class Expressions {
                 cuts(other, env, moves);
                 if (perBucket && !moves.isEmpty()) throw DmnCode.WHOLE_PERIOD.refuse("against a bound that changes");
                 m = locate(node.get(left ? "left" : "right"), env);
-                if (rep(m.decl().get("datatype")) == DATE) throw DmnCode.WHOLE_PERIOD.refuse("a comparison of dates");
+                if (Set.of(DATE, TIME).contains(rep(m.decl().get("datatype")))) throw DmnCode.WHOLE_PERIOD.refuse("a comparison of dates");
                 value = "(f_at(" + timeline(m) + ", " + day + ") != null)";
                 test = comparison(node, expr(node.get("left"), left ? at : env), expr(node.get("right"), left ? env : at));
             }

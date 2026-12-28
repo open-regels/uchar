@@ -1,0 +1,252 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "G1",
+        "objectType": "Getijdenpaar",
+        "attributes": {
+          "aankomst": {
+            "dateTime": "2024-01-31T10:00:00"
+          },
+          "vertrek": {
+            "dateTime": "2024-03-31T09:59:00"
+          },
+          "jaar": {
+            "number": "2038"
+          },
+          "uren": {
+            "number": "23"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "G2",
+        "objectType": "Getijdenpaar",
+        "attributes": {
+          "aankomst": {
+            "dateTime": "2024-03-01T00:15:00"
+          },
+          "vertrek": {
+            "dateTime": "2024-02-22T00:15:00.001"
+          },
+          "jaar": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "G3",
+        "objectType": "Getijdenpaar",
+        "attributes": {
+          "vertrek": {
+            "dateTime": "2024-03-31T10:00:00"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "G4",
+        "objectType": "Getijdenpaar",
+        "attributes": {
+          "aankomst": {
+            "dateTime": "2024-01-31T10:00:00"
+          },
+          "vertrek": {
+            "dateTime": "2024-03-31T10:00:00"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "span in minuten",
+      "value": {
+        "number": "86399"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "span in seconden",
+      "value": {
+        "number": "5183940"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "span in milliseconden",
+      "value": {
+        "number": "5183940000"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "span in weken",
+      "value": {
+        "number": "8"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "span in maanden",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "half uur eerder",
+      "value": {
+        "dateTime": "2024-01-31T09:30:00"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "kwartaal later",
+      "value": {
+        "dateTime": "2024-04-30T10:00:00"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "dag eerder",
+      "value": {
+        "dateTime": "2024-01-30T10:00:00"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "halve seconde later",
+      "value": {
+        "dateTime": "2024-01-31T10:00:00.500"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "opening",
+      "value": {
+        "dateTime": "2038-12-31T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G1",
+      "attribute": "pasen",
+      "value": {
+        "date": "2038-04-25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G2",
+      "attribute": "span in weken",
+      "value": {
+        "number": "-1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G2",
+      "attribute": "span in minuten",
+      "value": {
+        "number": "-11519"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G2",
+      "attribute": "span in maanden",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G2",
+      "attribute": "half uur eerder",
+      "value": {
+        "dateTime": "2024-02-29T23:45:00"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G2",
+      "attribute": "opening"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G2",
+      "attribute": "pasen",
+      "value": {
+        "date": "0001-04-01"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "span in minuten"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "span in weken"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "dag eerder"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "halve seconde later"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "opening"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "G3",
+      "attribute": "pasen"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G4",
+      "attribute": "span in maanden",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "G4",
+      "attribute": "span in weken",
+      "value": {
+        "number": "8"
+      }
+    }
+  ]
+}

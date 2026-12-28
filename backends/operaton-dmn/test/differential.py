@@ -73,6 +73,9 @@ class Generator:
                 n = -n
             s = str(abs(n)).rjust(k + 1, "0")
             return {"number": ("-" if n < 0 else "") + (s[:-k] + "." + s[-k:] if k else s)}
+        if node == "Date" and dt.get("precision") == "millisecond":
+            time = r.choice(["00:00:00", "23:59:59.999", f"{r.randrange(24):02}:{r.randrange(60):02}:{r.randrange(60):02}", f"{r.randrange(24):02}:30:00.{r.randrange(1000):03}"])
+            return {"dateTime": self.day() + "T" + time}
         if node == "Date":
             return {"date": self.day()}
         if node == "Text":
@@ -149,6 +152,8 @@ def scalar(text):
     """a value of the canonical text of ch. 5.12"""
     if re.fullmatch(r"-?\d+(\.\d+)?(/\d+)?", text):
         return Fraction(text)
+    if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?", text):
+        return (text + ("" if "." in text else ".")).ljust(23, "0")
     return {"true": True, "false": False}.get(text, json.loads(text) if text.startswith('"') else text)
 
 
@@ -230,9 +235,9 @@ def generated(gen, case, manifest, result):
                     else:
                         v = given.get(name.lower())
                         if v and "timeline" in v:
-                            v = [(g.get("from", ""), g.get("to", "~"), conv(next(iter(g["value"].values())))) for g in v["timeline"] or []]
+                            v = [(g.get("from", ""), g.get("to", "~"), replay.value(g["value"])) for g in v["timeline"] or []]
                         elif v:
-                            v = conv(next(iter(v.values())))
+                            v = replay.value(v)
                     if isinstance(v, list):
                         v = replay.canonical(v)
                         if char:
@@ -294,7 +299,7 @@ def main():
                     continue
                 if state is None:
                     want = set(re.findall(r"EF-\d+", text))
-                    why = None if err is not None and (engine == "operaton" or want & set(re.findall(r"EF-\d+", err))) else f"uchar stops with {text.strip()[-300:]}, DMN: {err or 'no error'}"
+                    why = None if err is not None and (engine == "operaton" or LIMIT in err or want & set(re.findall(r"EF-\d+", err))) else f"uchar stops with {text.strip()[-300:]}, DMN: {err or 'no error'}"
                 elif err is not None:
                     why = "only the DMN stops: " + err[-300:]
                 else:

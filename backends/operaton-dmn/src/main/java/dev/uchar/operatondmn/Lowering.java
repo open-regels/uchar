@@ -632,7 +632,7 @@ final class Lowering extends Expressions {
     private String inputCheck() {
         List<String> types = new ArrayList<>();
         for (String t : model.types()) {
-            List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), dates = new ArrayList<>(), roles = new ArrayList<>(), dimensioned = new ArrayList<>();
+            List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>(), roles = new ArrayList<>(), dimensioned = new ArrayList<>();
             Map<String, List<String>> cells = new LinkedHashMap<>();
             for (String d : model.chain(t)) {
                 for (JsonNode m : model.members(d, false)) {
@@ -642,7 +642,7 @@ final class Lowering extends Expressions {
                     }
                     names.add(Model.name(m));
                     numeric(m, numbers);
-                    if (node(m.get("datatype")).equals("Date")) dates.add(Model.name(m));
+                    kinds.add(kind(m));
                 }
                 for (JsonNode f : model.facts())
                     for (int i = 0; i < f.get("roles").size(); i++) // the one role of a reciprocal fact type is on both sides
@@ -653,13 +653,18 @@ final class Lowering extends Expressions {
                 }
             }
             cells.forEach((n, ls) -> dimensioned.add("{n: " + lit(n) + ", l: [" + String.join(", ", ls) + "]}"));
-            types.add("{t: " + lit(t) + ", z: [" + String.join(", ", dimensioned) + "]" + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: " + list(dates) + ", d: [" + String.join(", ", numbers) + "]}");
+            types.add("{t: " + lit(t) + ", z: [" + String.join(", ", dimensioned) + "]" + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: [" + String.join(", ", kinds) + "], d: [" + String.join(", ", numbers) + "]}");
         }
-        List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>();
+        List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>(), kinds = new ArrayList<>();
         for (JsonNode p : model.parameters()) {
             parameters.add(Model.name(p));
             numeric(p, numbers);
+            kinds.add(kind(p));
         }
+        // a value of another kind than the declared one would read as empty
+        String unfit = "flatten(for e1 in %1$s return for v1 in f_vals(get value(%2$s, e1.n)) return if get value(v1, e1.f) = null then \"DMN-INPUT not a value of kind \" + e1.f + \": \" + e1.n "
+                + "else if e1.f = \"date\" and date(v1.date) = null or e1.f = \"dateTime\" and date and time(v1.dateTime) = null then \"EF-003 no date: \" + e1.n "
+                + "else if e1.l != null and not(list contains(e1.l, lower case(v1.enumeration))) then \"DMN-INPUT not a declared value: \" + e1.n else null)";
         String undeclared = "(for n1 in %s[not(list contains(%s, item))] return \"EF-040 not declared: \" + n1)";
         // a number of the input is a decimal text that fits the declared decimals (EF-004)
         String misfit = "flatten(for d1 in %s return for n1 in f_nums(get value(%s, d1.n)) return if number(n1) = null then \"DMN-INPUT not a number: \" + d1.n "
@@ -673,7 +678,7 @@ final class Lowering extends Expressions {
                         + "(for n1 in f_keys(o1.characteristicTimelines)[list contains(t1.w, item)] return \"EF-041 \" + n1), "
                         + String.format(undeclared, "f_keys(o1.roles)", "t1.r") + ", "
                         + "(for n1 in flatten(for k1 in f_keys(o1.roles) return get value(o1.roles, k1)) return if get value(f_ix, n1) = null then \"EF-002 no object: \" + n1 else null), "
-                        + "flatten(for n1 in t1.e return for v1 in concatenate([get value(o1.attributes, n1)], f_nn(get value(o1.attributes, n1).cells).value) return if v1.date != null and date(v1.date) = null then \"EF-003 no date: \" + n1 else null), "
+                        + String.format(unfit, "t1.e", "o1.attributes") + ", "
                         // a dimensioned attribute has cells and nothing else, another has none (ch. 5.8c)
                         + "(for n1 in f_keys(o1.attributes) return if (count(t1.z[item.n = n1]) > 0) != (get value(o1.attributes, n1).cells != null) then \"DMN-INPUT cells of an attribute without dimensions, or none of one with them: \" + n1 else null), "
                         + "flatten(for z1 in t1.z return for ls in [f_nn(get value(o1.attributes, z1.n).cells).labels] return concatenate("
@@ -682,11 +687,17 @@ final class Lowering extends Expressions {
                         + String.format(misfit, "t1.d", "o1.attributes") + "))",
                 "if asOfDate != null and date(asOfDate) = null then [\"EF-003 no date: \" + asOfDate] else []",
                 String.format(undeclared, "f_keys(parameters)", list(parameters)),
+                String.format(unfit, "[" + String.join(", ", kinds) + "]", "parameters"),
                 String.format(misfit, "[" + String.join(", ", numbers) + "]", "parameters")));
         // a parameter read at the evaluation date has a value on it (ch. 8.4)
         for (String v : vintages)
             checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");
         return "(for m1 in [[" + String.join(", ", types) + "]] return concatenate(" + String.join(", ", checks) + ")[item != null])[1]";
+    }
+
+    private static String kind(JsonNode declaration) {
+        JsonNode dt = declaration.get("datatype");
+        return "{n: " + lit(Model.name(declaration)) + ", f: " + lit(field(dt)) + ", l: " + (node(dt).equals("Enumeration") ? "for x1 in " + list(texts(dt.get("values"))) + " return lower case(x1)" : "null") + "}";
     }
 
     private static void numeric(JsonNode declaration, List<String> out) {

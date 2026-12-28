@@ -36,6 +36,7 @@ fs.writeFileSync(process.argv[4],JSON.stringify(out))"""
 # documents this backend answers otherwise, with the reason; counted apart, and an entry that no longer applies fails
 KNOWN = {
     "clamp-reads-bounds-in-order": "a Let with an empty binder is empty at once; a fault of an operand read before the binder is lost",
+    "date-with-parts": "FEEL has no date after the year 9999, and a case has the year 12026",
     "duration-reads-van-before-tot": "the same",
     "jutterswet-werfkeur": "a fold evaluates every member; a fault of a member that uchar does not reach, its threshold being met, stops the DMN",
 }
@@ -116,7 +117,9 @@ def value(v):
     if len(v) > 1:
         raise Outside("a case value with a unit")
     (k, x), = v.items()
-    return Fraction(x) if k == "number" else x
+    if x is None:
+        return None
+    return Fraction(x) if k == "number" else x + ".000" if k == "dateTime" and len(x) == 19 else x
 
 
 def canonical(segs):
