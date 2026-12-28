@@ -39,7 +39,9 @@ final class Helpers {
         {"f_cell", "function(l, k, a, ls) if f_in(l, k) != null then f_in(l, k) else f_nn(f_in(l, a).cells)[item.labels = ls][1].value"},
         {"f_is", "function(l, ts) list contains(ts, f_inst(l).objectType)"},
         {"f_has", "function(l, k) list contains(f_nn(f_inst(l).characteristics), k)"},
-        {"f_order_links", "function(ls, own) concatenate(distinct values(own)[list contains(ls, item)], sort(ls[not(list contains(own, item))], function(x, y) x < y))"},
+        // the place of an object in instance order: those of the input by label, then the made ones by their creation and their subject (ch. 5.7a)
+        {"f_place", "function(l) if not(contains(l, \"::\")) then \"0\" + l else (for ps in [split(l, \"::\")] return string join(for i in 1..count(ps) return if i = count(ps) then \"0\" + ps[i] else \"1\" + substring(string(100000 + number(substring(ps[i], 3))), 2), \"\"))[1]"},
+        {"f_order_links", "function(ls, own) concatenate(distinct values(own)[list contains(ls, item)], sort(for l in ls[not(list contains(own, item))] return {l: l, p: f_place(l)}, function(x, y) x.p < y.p).l)"},
         // the segments of a given timeline; a value without periods in its place is a fault
         {"f_tl", "function(v, f, m) if v = null then [] else if v.timeline = null then (if m = null then [] else assert([], false, m)) "
                 + "else for g in v.timeline return {a: if g.from = null then \"\" else g.from, b: if g.to = null then \"~\" else g.to, w: get value(g.value, f)}"},
@@ -108,6 +110,14 @@ final class Helpers {
         {"f_span", "function(a, b, k) if a = null or b = null then null else round down((f_days(substring(a, 1, 10), substring(b, 1, 10), 1) * 86400000 + f_ms(b) - f_ms(a)) / k, 0)"},
         {"f_until", "function(a, b) if a = null or b = null then null else (for x in [substring(a, 1, 10)] return for y in [substring(b, 1, 10)] return if y > x and f_ms(b) < f_ms(a) then f_dplus(y, -1, \"P1D\") else if y < x and f_ms(b) > f_ms(a) then f_dplus(y, 1, \"P1D\") else y)[1][1]"},
         {"f_easter", "function(j) if j = null then null else if not(f_whole([j])) then null else if j < 1 then assert(null, false, \"EF-007 no Easter Sunday before the year 1\") else {a: modulo(j, 19), b: floor(j / 100), c: modulo(j, 100), d: floor(b / 4), e: modulo(b, 4), g: floor((b - floor((b + 8) / 25) + 1) / 3), h: modulo(19 * a + b - d - g + 15, 30), i: floor(c / 4), k: modulo(c, 4), l: modulo(32 + 2 * e + 2 * i - h - k, 7), m: floor((a + 11 * h + 22 * l) / 451), s: h + l - 7 * m + 114, t: f_text(j, floor(s / 31), modulo(s, 31) + 1)}.t"},
+        // the walk to the nth day of a kind (ch. 3.8), in blocks of days: d the day it is at, n the days still to find, g the days since the
+        // last one found, u the direction, w the length of the next block, r the day found, e why there is none (an assert within a loop does not end it); and the days after the one date up to the other
+        {"f_walkto", "function(d, n, g, u, w) (for room in [if u > 0 then f_days(d, \"9999-12-31\", 1) else f_days(\"0001-01-01\", d, 1)] return if room < 1 then {r: \"\", e: \"EF-007 or DMN-LIMIT a date outside the years 1 to 9999\"} else {d: d, n: n, g: g, u: u, w: if room < w then room else w, r: null})[1]"},
+        {"f_walkin", "function(d, n) if abs(n) > 40000 then {r: \"\", e: if abs(n) > 4611686018427387904 then \"EF-008 a count out of range\" else \"DMN-LIMIT a step of more than 40000 days of a kind\"} else f_walkto(d, abs(n), 0, if n > 0 then 1 else -1, 31)"},
+        {"f_walkdays", "function(q) for i in 1..q.w return string(date(q.d) + i * q.u * duration(\"P1D\"))"},
+        {"f_walk", "function(q, hs) if q.g + (if count(hs) = 0 then q.w + 1 else abs(f_days(q.d, hs[1], 1))) > 40000 then {r: \"\", e: \"EF-009 no day of the kind within 40000 days\"} else if count(hs) >= q.n then {r: hs[q.n]} else f_walkto(f_dplus(q.d, q.w * q.u, \"P1D\"), q.n - count(hs), if count(hs) = 0 then q.g + q.w else q.w - abs(f_days(q.d, hs[-1], 1)), q.u, 366)"},
+        {"f_found", "function(q) if q.e = null then q.r else assert(null, false, q.e)"},
+        {"f_between", "function(a, b) if a = b then [] else if f_days(if a < b then a else b, if a < b then b else a, 1) > 200000 then assert([], false, \"DMN-LIMIT a count over more than 200000 days\") else for i in 1..abs(f_days(a, b, 1)) return string(date(if a < b then a else b) + i * duration(\"P1D\"))"},
         {"f_clamp", "function(x, lo, hi) if x = null then null else if hi != null and (if lo != null and x < lo then lo else x) > hi then hi else if lo != null and x < lo then lo else x"},
         // buckets of k months: the first day of the one that holds a day, and of the next one
         {"f_bs", "function(c, k) if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},

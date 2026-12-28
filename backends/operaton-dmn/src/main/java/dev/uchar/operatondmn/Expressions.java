@@ -427,6 +427,8 @@ class Expressions {
             if (op.equals("minus")) n = "-1 * f_z(" + n + ")";
             int ms = l.rep() == TIME ? clock(r.unit()) : 0;
             if (ms > 0) return new Val("f_tstep(" + l.code() + ", " + n + ", " + ms + ")", TIME);
+            String kind = dayKindOf(r.unit());
+            if (kind != null) return new Val(dayKindStep(l, n, kind), l.rep());
             Step step = calendar(r.unit());
             return new Val((l.rep() == DATE ? "f_dplus(" : "f_tcal(") + l.code() + ", " + n + ", \"P" + step.count() + (step.days() ? "D" : "M") + "\")", l.rep());
         }
@@ -478,6 +480,41 @@ class Expressions {
                 default:
             }
         throw DmnCode.CALENDAR_UNIT.refuse(unit.isEmpty() ? "no unit" : unit.firstKey().abbreviation());
+    }
+
+    /** the day kind that a unit names; the calendar's own spellings go first (ch. 3.8) */
+    private String dayKindOf(TreeMap<Units.Atom, Integer> unit) {
+        if (unit.size() != 1 || unit.firstEntry().getValue() != 1 || clock(unit) > 0) return null;
+        try {
+            calendar(unit);
+            return null;
+        } catch (Refusal r) {
+            return model.dayKindOf(unit.firstKey().abbreviation());
+        }
+    }
+
+    /** whether a day is of the kind, a function of that day alone */
+    private String ofKind(String kind, String day) {
+        String name = Model.fold(kind);
+        if (divides(model.dayKind(name))) throw DmnCode.DIVISION_IN_CONDITION.refuse("of day kind " + kind);
+        if (!openDayKinds.add(name)) throw DmnCode.CYCLE.refuse("day kind " + kind);
+        String code = cond(model.dayKind(name), new Env(null, null, null, null, null, Map.of(DAY, new Val(day, DATE))));
+        openDayKinds.remove(name);
+        return code;
+    }
+
+    /** the nth day of a kind after a date, or before it; an instant keeps its time of day (ch. 3.8) */
+    private String dayKindStep(Val date, String count, String kind) {
+        String s = var("s"), n = var("n"), o = var("o"), p = var("p"), i = var("i"), q = var("q"), d = var("d"), h = var("h");
+        // the kind is asked of the date itself as well, whose answer does not count, so that a fault of every day comes before the loop
+        String from = date.rep() == TIME ? "substring(" + s + ", 1, 10)" : s;
+        // a loop of FEEL has no end of its own: a step whose day is found only copies it, and two loops keep the copies few
+        String block = "(for " + q + " in [if " + i + " = 1 then " + p + " else partial[-1]] return if " + q + ".r != null then " + q + " else (for " + h + " in [(for " + d + " in f_walkdays(" + q + ") return if "
+                + ofKind(kind, d) + " then " + d + " else null)[item != null]] return f_walk(" + q + ", " + h + "))[1])[1]";
+        String walk = "f_found((for " + o + " in 1..100 return (for " + p + " in [if " + o + " = 1 then f_walkin(" + from + ", " + n + ") else partial[-1]] return if " + p + ".r != null then " + p
+                + " else (for " + i + " in 1..100 return " + block + ")[-1])[1])[-1])";
+        return "(for " + s + " in [" + date.code() + "] return for " + n + " in [round down(f_z(" + count + "), 0)] return if " + s + " = null or " + n + " = 0 then " + s + " else (for " + d + " in [" + from + "] return for " + h + " in [" + ofKind(kind, d) + "] return " + walk
+                + (date.rep() == TIME ? " + substring(" + s + ", 11)" : "") + ")[1][1])[1][1]";
     }
 
     /** the milliseconds of a unit below the day, by its spelling; 0 for another */
@@ -578,6 +615,13 @@ class Expressions {
                     b = new Val("f_until(" + a.code() + ", " + b.code() + ")", DATE);
                     a = new Val("substring(" + a.code() + ", 1, 10)", DATE);
                 }
+                String of = dayKindOf(unit);
+                if (of != null) {
+                    if (xs.get(0).rep() == TIME) throw DmnCode.CALENDAR_UNIT.refuse("days of a kind between two instants");
+                    String f = var("a"), t = var("b"), d = var("d"), count = "count((for " + d + " in f_between(" + f + ", " + t + ") return " + ofKind(of, d) + ")[item = true])";
+                    return new Val("(for " + f + " in [" + a.code() + "] return for " + t + " in [" + b.code() + "] return if " + f + " = null or " + t + " = null then null else "
+                            + (kind.equals("duration") ? "(if " + t + " < " + f + " then -1 else 1) * " : "") + count + ")[1][1]", DEC, unit);
+                }
                 Step step = ms > 0 ? null : calendar(unit);
                 String code = (ms > 0 ? "f_span(" : step.days() ? "f_days(" : "f_months(") + a.code() + ", " + b.code() + ", " + (ms > 0 ? ms : step.count()) + ")";
                 return new Val(kind.equals("duration") ? code : "abs(" + code + ")", DEC, unit);
@@ -632,16 +676,19 @@ class Expressions {
     private static boolean ranged(JsonNode node) { return node.has("sourceRole") || node.has("sourcePath"); }
 
     /** the range of a fold, before its filter */
-    private Range range(JsonNode node, Env env) {
+    private Range range(JsonNode node, Env env) { return range(node, env, false, null); }
+
+    private Range range(JsonNode node, Env env, boolean order, String element) {
         List<JsonNode> steps = new ArrayList<>();
         if (node.has("sourceRole")) steps.add(node.get("sourceRole"));
         else node.get("sourcePath").forEach(steps::add);
-        String[] h = hop(steps.get(0), node.has("anchor") ? env.form() : env.elem());
-        String code = h[0], t = model.type(h[1]);
+        String start = node.has("anchor") ? env.form() : env.elem();
+        String[] h = hop(steps.get(0), start);
+        String code = order ? inOrder(h[0], steps.get(0), start) : h[0], t = model.type(h[1]);
         for (JsonNode b : steps.subList(1, steps.size())) { // the flat union: an object counts once (ch. 3.4b)
             String e = var("e");
             h = hop(b, e);
-            code = "distinct values(flatten(for " + e + " in " + code + " return " + h[0] + "))";
+            code = "distinct values(flatten(for " + e + " in " + code + " return " + (order ? inOrder(h[0], b, e) : h[0]) + "))";
             t = model.type(h[1]);
         }
         String el = node.has("elementType") ? model.type(node.get("elementType").asText()) : t;
@@ -651,7 +698,7 @@ class Expressions {
                 t = el;
             } else if (!model.chain(t).contains(el)) throw DmnCode.FOLD.refuse(el + " beside its role");
         }
-        return new Range(var("e"), t, code);
+        return new Range(element == null ? var("e") : element, t, code);
     }
 
     private String filtered(JsonNode node, Range r, Env inner) {
@@ -802,7 +849,11 @@ class Expressions {
                 if (!ranged(node)) throw DmnCode.FOLD.refuse("a quantifier without a role");
                 Range r = range(node, env);
                 Env inner = env.element(r.element(), r.type());
-                String tests = "(for " + r.element() + " in " + filtered(node, r, inner) + " return " + cond(node.get("test"), inner) + ")";
+                String tests;
+                if (faults(node.get("test"))) { // a member after the one that settles the outcome is not tested, so its fault is none
+                    String es = var("es");
+                    tests = "(for " + es + " in [" + filtered(node, range(node, env, true, r.element()), inner) + "] return " + untilSettled(node, r, es, inner) + ")[1]";
+                } else tests = "(for " + r.element() + " in " + filtered(node, r, inner) + " return " + cond(node.get("test"), inner) + ")";
                 return switch (node.get("quantifier").asText()) {
                     case "all" -> "(count(" + tests + "[item = false]) = 0)";
                     case "none" -> "(count(" + tests + "[item = true]) = 0)";
@@ -849,11 +900,8 @@ class Expressions {
     private String dayKind(JsonNode node, Env env) {
         known(node, "kind", "operand", "negated", "digits", "dayKind");
         Val day = env.binders().get(DAY);
-        String name = Model.fold(node.get("dayKind").asText());
         if (day == null || !node(node.get("operand")).equals("BoundDay")) throw DmnCode.PREDICATE.refuse("dayKind of another day");
-        if (!openDayKinds.add(name)) throw DmnCode.CYCLE.refuse("day kind " + name);
-        String code = cond(model.dayKind(name), new Env(null, null, null, null, null, Map.of(DAY, day)));
-        openDayKinds.remove(name);
+        String code = ofKind(node.get("dayKind").asText(), day.code());
         return node.path("negated").asBoolean() ? "not(" + code + ")" : code;
     }
 
@@ -1094,35 +1142,47 @@ class Expressions {
                 String filters = node.has("filter") ? "flatten(for " + r.element() + " in " + r.labels() + " return " + conditionDeposit(node.get("filter"), inner) + ")" : "[]";
                 if (!divides(node.get("test"))) return filters;
                 // the tests stop at the member that settles the outcome, in the order of ch. 5.7a
-                Range o = new Range(r.element(), r.type(), ordered(node, r, env));
-                String es = var("es"), i = var("i"), t = var("t"), hits = "count(partial[item = true])", rest = hits + " + count(" + es + ") + 1 - " + i, d = node.path("threshold").asText();
-                String settled = switch (node.get("quantifier").asText()) {
-                    case "all" -> "count(partial[item = false]) > 0";
-                    case "none" -> hits + " > 0";
-                    case "atLeast" -> hits + " >= " + d + " or " + rest + " < " + d;
-                    case "atMost" -> hits + " > " + d + " or " + rest + " <= " + d;
-                    case "exactly" -> hits + " > " + d + " or " + rest + " < " + d;
-                    default -> throw DmnCode.CONDITION.refuse("quantifier " + node.get("quantifier").asText());
-                };
-                String at = "for " + r.element() + " in [" + es + "[" + i + "]] return ";
-                return "concatenate(" + filters + ", flatten(for " + es + " in [" + filtered(node, o, inner) + "] return if count(" + es + ") = 0 then [] else for " + t + " in [for " + i + " in 1..count(" + es + ") return if " + settled
-                        + " then null else (" + at + cond(node.get("test"), inner) + ")[1]] return for " + i + " in 1..count(" + es + ") return if " + t + "[" + i + "] = null then [] else " + at + conditionDeposit(node.get("test"), inner) + "))";
+                String es = var("es"), i = var("i"), t = var("t");
+                return "concatenate(" + filters + ", flatten(for " + es + " in [" + filtered(node, range(node, env, true, r.element()), inner) + "] return for " + t + " in [" + untilSettled(node, r, es, inner)
+                        + "] return if count(" + es + ") = 0 then [] else for " + i + " in 1..count(" + es + ") return if " + t + "[" + i + "] = null then [] else for " + r.element() + " in [" + es + "[" + i + "]] return " + conditionDeposit(node.get("test"), inner) + "))";
             }
             default:
         }
         throw DmnCode.DIVISION_IN_CONDITION.refuse("inside " + node(node));
     }
 
-    /** the members of a fold in the order of ch. 5.7a: the links that the object itself names, then the others by label */
-    private String ordered(JsonNode node, Range r, Env env) {
-        if (!node.has("sourceRole")) throw DmnCode.DIVISION_IN_CONDITION.refuse("asked of the members along a path");
-        JsonNode fact = model.fact(node.get("sourceRole").get("factType").asText());
-        if (makings.stream().anyMatch(m -> m.fact() == fact) || linkings.stream().anyMatch(l -> l.fact() == fact)) throw DmnCode.DIVISION_IN_CONDITION.refuse("asked of the members that a rule links");
+    /** per member of the list `es` the truth of the test of a quantifier fold, null from the one that settles the outcome on (ch. 3.9a) */
+    private String untilSettled(JsonNode node, Range r, String es, Env inner) {
+        String i = var("i"), hits = "count(partial[item = true])", rest = hits + " + count(" + es + ") + 1 - " + i, d = node.path("threshold").asText();
+        String settled = switch (node.get("quantifier").asText()) {
+            case "all" -> "count(partial[item = false]) > 0";
+            case "none" -> hits + " > 0";
+            case "atLeast" -> hits + " >= " + d + " or " + rest + " < " + d;
+            case "atMost" -> hits + " > " + d + " or " + rest + " <= " + d;
+            case "exactly" -> hits + " > " + d + " or " + rest + " < " + d;
+            default -> throw DmnCode.CONDITION.refuse("quantifier " + node.get("quantifier").asText());
+        };
+        return "if count(" + es + ") = 0 then [] else for " + i + " in 1..count(" + es + ") return if " + settled + " then null else (for " + r.element() + " in [" + es + "[" + i + "]] return " + cond(node.get("test"), inner) + ")[1]";
+    }
+
+    /** the nodes of a condition whose own evaluation never stops the session */
+    private static final Set<String> FAULTLESS = Set.of("Comparison", "Compound", "CharacteristicCheck", "RoleMembership", "IdentityCheck", "WholePeriod", "TimeWindow",
+            "AttributeReference", "BinderRef", "Literal", "RoleBinding", "Unit", "Number", "Date", "Text", "Boolean", "Enumeration");
+
+    /** whether the evaluation of a condition may stop the session */
+    private static boolean faults(JsonNode node) {
+        if (node.has("node") && !FAULTLESS.contains(node(node))) return true;
+        for (JsonNode x : node) if (faults(x)) return true;
+        return false;
+    }
+
+    /** the objects one step along a role from `start` in the order of ch. 5.7a: the links that the case wrote there, then the others in instance order */
+    private String inOrder(String reached, JsonNode binding, String start) {
         List<String> own = new ArrayList<>();
-        for (JsonNode role : fact.get("roles"))
-            if (Model.same(Model.name(role), node.get("sourceRole").get("role").asText()))
+        for (JsonNode role : model.fact(binding.get("factType").asText()).get("roles"))
+            if (Model.same(Model.name(role), binding.get("role").asText()))
                 for (String n : role.hasNonNull("plural") ? List.of(Model.name(role), role.get("plural").asText()) : List.of(Model.name(role)))
-                    own.add("f_nn(get value(f_inst(" + (node.has("anchor") ? env.form() : env.elem()) + ").roles, " + lit(n) + "))");
-        return "f_order_links(" + r.labels() + ", concatenate(" + String.join(", ", own) + "))";
+                    own.add("f_nn(get value(f_inst(" + start + ").roles, " + lit(n) + "))");
+        return "f_order_links(" + reached + ", concatenate(" + String.join(", ", own) + "))";
     }
 }

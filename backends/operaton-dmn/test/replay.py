@@ -38,7 +38,6 @@ KNOWN = {
     "clamp-reads-bounds-in-order": "a Let with an empty binder is empty at once; a fault of an operand read before the binder is lost",
     "date-with-parts": "FEEL has no date after the year 9999, and a case has the year 12026",
     "duration-reads-van-before-tot": "the same",
-    "jutterswet-werfkeur": "a fold evaluates every member; a fault of a member that uchar does not reach, its threshold being met, stops the DMN",
 }
 
 

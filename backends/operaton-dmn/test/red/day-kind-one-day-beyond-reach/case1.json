@@ -1,0 +1,30 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "L1",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-01-02"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "jubileum": {
+        "date": "2135-07-11"
+      }
+    }
+  },
+  "expectedFault": {
+    "code": "EF-009",
+    "params": {
+      "reach": "40000"
+    }
+  }
+}

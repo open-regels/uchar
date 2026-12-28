@@ -1,0 +1,87 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "P1",
+        "objectType": "Ploeg",
+        "attributes": {},
+        "roles": {
+          "wachten": [
+            "S9",
+            "S2",
+            "S1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "S1",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurdatum": {
+            "date": "2027-03-01"
+          },
+          "keurtermijn": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gekeurd",
+          "actief"
+        ]
+      },
+      {
+        "label": "S2",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurdatum": {
+            "date": "2026-03-01"
+          },
+          "keurtermijn": {
+            "number": "5"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gekeurd",
+          "actief"
+        ]
+      },
+      {
+        "label": "S9",
+        "objectType": "Strandwacht",
+        "attributes": {
+          "keurdatum": {
+            "date": "2027-03-01"
+          },
+          "keurtermijn": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gekeurd"
+        ]
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "characteristicAbsent",
+      "label": "P1",
+      "characteristic": "inzetbaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "P1",
+      "attribute": "wachttal",
+      "value": {
+        "number": "3"
+      }
+    }
+  ]
+}

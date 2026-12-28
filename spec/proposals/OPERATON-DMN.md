@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 328 (941 cases) | 0 | 2 | 121 |
+| `corpus/golden` | 451 | 333 (951 cases) | 0 | 1 | 117 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 42 | 0 | 2 | 36 |
+| `corpus/red` | 80 | 48 | 0 | 2 | 30 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -249,12 +249,11 @@ The red cases check that the evaluation stops with the right fault.
 - **What is not reached must not fault.** FEEL evaluates both sides of `and`
   and every entry of a context. Composite conditions, candidates and values are
   therefore lowered to nested `if`s, in the order of RS ch. 5.10. A quantifier
-  fold still reads all its members, so it can stop on a fault that uchar would
-  not reach.
+  fold whose test can stop the evaluation reads its members in the order of
+  RS ch. 5.7a, up to the one that settles the outcome.
 - **Three known deviations.** `corpus/red`, twice: a `Let` with an empty binder
   is empty at once, so a fault of an operand read before the binder is lost.
-  `jutterswet-werfkeur`: a quantifier fold whose threshold is met reads on, and
-  stops on the missing evaluation date of a later member.
+  `date-with-parts` has a case in the year 12026.
 - **Speed** (corrects §3.3): keyed contexts and a smaller result take the example
   for 400 persons from 77 s to 0.8 s on Operaton (edge 0.5 s). Single runs.
 - **Digits**: a sum of fractions takes a common denominator and a fraction is
@@ -359,7 +358,7 @@ The red cases check that the evaluation stops with the right fault.
 - **Compared again with the reference interpreter**, now with every link:
   6512 random cases over 296 documents (goldens, TOKA, own tests), 42473 values,
   3596 links, 904 channel codes, 0 different on both engines; in 8 cases the DMN
-  stopped on the known deviation above. The scripts read only the reason
+  stopped in a quantifier fold that read on past its threshold, which it no longer does. The scripts read only the reason
   of an error since then; before, a code that the quoted expression itself names
   could count as the reason.
 - **Uniqueness compared with ALEF's own Java** (`UniciteitObjectCreatie`, a test
@@ -380,8 +379,7 @@ The red cases check that the evaluation stops with the right fault.
   to the part or member that settles them, a filter for every member, a defaults
   group only for the default that decides. Refused (DMN-031): on a
   time-dependent member, where uchar reads every part; in the condition of a
-  creation or an allocation; and in a quantifier over members that a rule links
-  or along a path. The check whether a member is the object itself
+  creation or an allocation. The check whether a member is the object itself
   (`IdentityCheck`) is lowered as well.
 
 - **Dimensions** (RS ch. 5.8c). Before the lowering a dimensioned attribute
@@ -401,13 +399,21 @@ The red cases check that the evaluation stops with the right fault.
   `dateWith`, `dateTimeWith` and `easterSunday` are lowered. FEEL has the years
   1 to 9999; a date outside them stops the evaluation. For that reason
   `date-with-parts`, with a case in the year 12026, counts as a known deviation.
-  A step in days of a declared kind is refused (DMN-025), with a time or without.
 - **A value of another kind than the declared one**, or an enumeration value
   that is not declared, stops the evaluation, as it does in uchar. Before, such
   an input was read as empty.
 
-Next: what RegelSpraak can write and this backend refuses. Of the 121 goldens
+- **Steps and counts in days of a declared kind** (RS ch. 3.8), such as "3
+  working days later". The condition of the kind is asked of each day, in blocks
+  of 31 and then 366 days, until the day is found; 40000 days in a row without
+  one stop the evaluation (EF-009). A walk that ends so takes about a second on
+  both engines (single runs). Limits of this backend, which stop the evaluation:
+  a step of more than 40000 days of the kind, and a count over more than 200000
+  calendar days. Refused: a count between two instants, and a kind whose
+  condition divides.
+
+Next: what RegelSpraak can write and this backend refuses. Of the 117 goldens
 refused, DMN-018 is the largest group (32), but 31 of those are forms that only
 Catala or a hand-written document has. From a RegelSpraak source come, among
-others, steps in day kinds (4), recursion (7), and
+others, recursion (7) and
 `inferFromEmpty: false` (17), a mode of uchar itself.

@@ -16,8 +16,10 @@ final class Model {
     private final Map<String, JsonNode> parameters = new LinkedHashMap<>();
 
     private final Map<String, JsonNode> dayKinds = new LinkedHashMap<>();
+    private final JsonNode declaredDayKinds;
 
     Model(JsonNode model, JsonNode rules) {
+        declaredDayKinds = model.path("dayKinds");
         for (JsonNode d : rules.path("dayKindDefinitions")) dayKinds.put(fold(d.get("dayKind").asText()), d);
         for (JsonNode t : model.path("objectTypes")) types.put(fold(name(t)), t);
         for (JsonNode f : model.path("factTypes")) facts.put(fold(name(f)), f);
@@ -41,6 +43,13 @@ final class Model {
     }
 
     JsonNode parameter(String name) { return find(parameters, "parameter", name); }
+
+    /** the name of the day kind that a unit spells, by its name or its plural; null where none does (IR-SPEC ch. 2.9) */
+    String dayKindOf(String spelling) {
+        for (JsonNode k : declaredDayKinds)
+            if (same(name(k), spelling.trim()) || same(k.path("plural").asText(""), spelling.trim())) return name(k);
+        return null;
+    }
 
     /** the condition that defines a day kind */
     JsonNode dayKind(String name) { return find(dayKinds, "day kind", name).get("condition"); }

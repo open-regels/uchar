@@ -1,0 +1,435 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "L1",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-07-14"
+          },
+          "stip": {
+            "dateTime": "2026-07-14T23:59:59.999"
+          },
+          "eind": {
+            "date": "2026-09-02"
+          },
+          "rustdagen": {
+            "number": "3.9"
+          },
+          "springtal": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "L2",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-07-31"
+          },
+          "stip": {
+            "dateTime": "2026-07-31T23:59:59.999"
+          },
+          "eind": {
+            "date": "2026-07-14"
+          },
+          "rustdagen": {
+            "number": "30"
+          },
+          "springtal": {
+            "number": "-2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "L3",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-08-15"
+          },
+          "stip": {
+            "dateTime": "2026-08-15T23:59:59.999"
+          },
+          "eind": {
+            "date": "2026-08-15"
+          },
+          "rustdagen": {
+            "number": "-1"
+          },
+          "springtal": {
+            "number": "48"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "L4",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-03-01"
+          },
+          "stip": {
+            "dateTime": "2026-03-01T23:59:59.999"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "L5",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2024-02-29"
+          },
+          "stip": {
+            "dateTime": "2024-02-29T23:59:59.999"
+          },
+          "eind": {
+            "date": "2026-02-28"
+          },
+          "rustdagen": {
+            "number": "700"
+          },
+          "springtal": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "jubileum": {
+        "date": "2027-01-01"
+      }
+    }
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-07-18"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2026-07-11"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "spring later",
+      "value": {
+        "date": "2026-07-15"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2026-07-15T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2020-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "feest",
+      "value": {
+        "date": "2027-01-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust ertussen",
+      "value": {
+        "number": "17"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust afstand",
+      "value": {
+        "number": "17"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-10-03"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2026-06-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "spring later",
+      "value": {
+        "date": "2026-07-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2026-07-01T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2020-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "feest",
+      "value": {
+        "date": "2027-01-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "rust ertussen",
+      "value": {
+        "number": "-16"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L2",
+      "attribute": "rust afstand",
+      "value": {
+        "number": "16"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-07-31"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2026-09-02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "spring later",
+      "value": {
+        "date": "2028-08-15"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2028-08-15T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2020-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "feest",
+      "value": {
+        "date": "2027-01-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "rust ertussen",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L3",
+      "attribute": "rust afstand",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-03-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2026-03-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "spring later",
+      "value": {
+        "date": "2026-03-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2026-03-01T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2020-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L4",
+      "attribute": "feest",
+      "value": {
+        "date": "2027-01-01"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "L4",
+      "attribute": "rust ertussen"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "L4",
+      "attribute": "rust afstand"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-05-21"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2021-12-10"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "spring later",
+      "value": {
+        "date": "2024-03-15"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2024-03-15T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2016-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "feest",
+      "value": {
+        "date": "2027-01-01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "rust ertussen",
+      "value": {
+        "number": "624"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L5",
+      "attribute": "rust afstand",
+      "value": {
+        "number": "624"
+      }
+    }
+  ]
+}

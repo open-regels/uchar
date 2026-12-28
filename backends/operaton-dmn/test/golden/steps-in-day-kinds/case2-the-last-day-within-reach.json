@@ -1,0 +1,87 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "L1",
+        "objectType": "Loods",
+        "attributes": {
+          "begin": {
+            "date": "2026-01-02"
+          },
+          "stip": {
+            "dateTime": "2026-01-02T23:59:59.999"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "jubileum": {
+        "date": "2135-07-10"
+      }
+    }
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust later",
+      "value": {
+        "date": "2026-01-02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "rust eerder",
+      "value": {
+        "date": "2026-01-02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "spring later",
+      "value": {
+        "date": "2026-01-02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "stip later",
+      "value": {
+        "dateTime": "2026-01-02T23:59:59.999"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "schrikkel eerder",
+      "value": {
+        "date": "2020-02-29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "L1",
+      "attribute": "feest",
+      "value": {
+        "date": "2135-07-10"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "L1",
+      "attribute": "rust ertussen"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "L1",
+      "attribute": "rust afstand"
+    }
+  ]
+}
