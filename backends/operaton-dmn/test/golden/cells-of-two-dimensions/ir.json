@@ -1,0 +1,529 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Jutter",
+        "animate": true,
+        "plural": "Jutters",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "vondstgewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "nonNegative",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "kg",
+                  "system": "Gewicht",
+                  "canonical": "kg",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            },
+            "dimensions": [
+              "seizoen",
+              "strand"
+            ]
+          },
+          {
+            "node": "Attribute",
+            "name": "aanvoer",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "nonNegative",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "kg",
+                  "system": "Gewicht",
+                  "canonical": "kg",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            },
+            "dimensions": [
+              "strand",
+              "herkomst"
+            ]
+          },
+          {
+            "node": "Attribute",
+            "name": "eerste gewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "nonNegative",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "kg",
+                  "system": "Gewicht",
+                  "canonical": "kg",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "laatste gewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "nonNegative",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "kg",
+                  "system": "Gewicht",
+                  "canonical": "kg",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "aantal gewichten",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "nonNegative"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "eerste andersom",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "nonNegative",
+              "unit": [
+                {
+                  "node": "Unit",
+                  "abbreviation": "kg",
+                  "system": "Gewicht",
+                  "canonical": "kg",
+                  "factorToCanonical": {
+                    "num": 1,
+                    "den": 1
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [
+      {
+        "node": "UnitSystem",
+        "name": "Gewicht",
+        "units": [
+          {
+            "node": "Unit",
+            "abbreviation": "kg",
+            "system": "Gewicht",
+            "canonical": "kg",
+            "factorToCanonical": {
+              "num": 1,
+              "den": 1
+            },
+            "spellings": [
+              "kilogram",
+              "kilogrammen"
+            ]
+          }
+        ]
+      }
+    ],
+    "dimensions": [
+      {
+        "node": "Dimension",
+        "name": "seizoen",
+        "plural": "seizoenen",
+        "preposition": "in",
+        "labels": [
+          "voorjaar",
+          "zomer",
+          "najaar"
+        ]
+      },
+      {
+        "node": "Dimension",
+        "name": "strand",
+        "plural": "stranden",
+        "preposition": "op",
+        "labels": [
+          "noord",
+          "zuid"
+        ]
+      },
+      {
+        "node": "Dimension",
+        "name": "herkomst",
+        "plural": "herkomsten",
+        "preposition": "uit",
+        "labels": [
+          "zee",
+          "rivier"
+        ]
+      }
+    ],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "eerste gewicht",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "eerste gewicht",
+              "subjectType": "Jutter",
+              "source": {
+                "snippet": "Het dalgewicht van een Jutter"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "first",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vondstgewicht",
+                  "subjectType": "Jutter",
+                  "source": {
+                    "snippet": "zijn vondstgewicht over de seizoenen"
+                  }
+                }
+              ],
+              "dimensionSelections": [
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "seizoen",
+                  "labels": [
+                    "voorjaar",
+                    "zomer",
+                    "najaar"
+                  ],
+                  "source": {
+                    "snippet": "over voorjaar en zomer en najaar"
+                  }
+                },
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "strand",
+                  "labels": [
+                    "noord",
+                    "zuid"
+                  ],
+                  "source": {
+                    "snippet": "over noord en zuid"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "nonNegative",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "kg",
+                    "system": "Gewicht",
+                    "canonical": "kg",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de minimale waarde van zijn vondstgewicht over de seizoenen vanaf zomer t/m najaar over alle stranden"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "laatste gewicht",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "laatste gewicht",
+              "subjectType": "Jutter",
+              "source": {
+                "snippet": "Het dalgewicht van een Jutter"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "last",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vondstgewicht",
+                  "subjectType": "Jutter",
+                  "source": {
+                    "snippet": "zijn vondstgewicht over de seizoenen"
+                  }
+                }
+              ],
+              "dimensionSelections": [
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "seizoen",
+                  "labels": [
+                    "voorjaar",
+                    "zomer",
+                    "najaar"
+                  ],
+                  "source": {
+                    "snippet": "over voorjaar en zomer en najaar"
+                  }
+                },
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "strand",
+                  "labels": [
+                    "noord",
+                    "zuid"
+                  ],
+                  "source": {
+                    "snippet": "over noord en zuid"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "nonNegative",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "kg",
+                    "system": "Gewicht",
+                    "canonical": "kg",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de minimale waarde van zijn vondstgewicht over de seizoenen vanaf zomer t/m najaar over alle stranden"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "aantal gewichten",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "aantal gewichten",
+              "subjectType": "Jutter",
+              "source": {
+                "snippet": "Het dalgewicht van een Jutter"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "filledCount",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vondstgewicht",
+                  "subjectType": "Jutter",
+                  "source": {
+                    "snippet": "zijn vondstgewicht over de seizoenen"
+                  }
+                }
+              ],
+              "dimensionSelections": [
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "seizoen",
+                  "labels": [
+                    "voorjaar",
+                    "zomer",
+                    "najaar"
+                  ],
+                  "source": {
+                    "snippet": "over voorjaar en zomer en najaar"
+                  }
+                },
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "strand",
+                  "labels": [
+                    "noord",
+                    "zuid"
+                  ],
+                  "source": {
+                    "snippet": "over noord en zuid"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "nonNegative"
+              },
+              "source": {
+                "snippet": "de minimale waarde van zijn vondstgewicht over de seizoenen vanaf zomer t/m najaar over alle stranden"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "eerste andersom",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "eerste andersom",
+              "subjectType": "Jutter",
+              "source": {
+                "snippet": "Het dalgewicht van een Jutter"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "first",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "vondstgewicht",
+                  "subjectType": "Jutter",
+                  "source": {
+                    "snippet": "zijn vondstgewicht over de seizoenen"
+                  }
+                }
+              ],
+              "dimensionSelections": [
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "seizoen",
+                  "labels": [
+                    "najaar",
+                    "zomer",
+                    "voorjaar"
+                  ],
+                  "source": {
+                    "snippet": "over najaar en zomer en voorjaar"
+                  }
+                },
+                {
+                  "node": "DimensionSelection",
+                  "dimension": "strand",
+                  "labels": [
+                    "zuid",
+                    "noord"
+                  ],
+                  "source": {
+                    "snippet": "over zuid en noord"
+                  }
+                }
+              ],
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "nonNegative",
+                "unit": [
+                  {
+                    "node": "Unit",
+                    "abbreviation": "kg",
+                    "system": "Gewicht",
+                    "canonical": "kg",
+                    "factorToCanonical": {
+                      "num": 1,
+                      "den": 1
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "snippet": "de minimale waarde van zijn vondstgewicht over de seizoenen vanaf zomer t/m najaar over alle stranden"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": []
+}

@@ -224,7 +224,10 @@ class Expressions {
     /** the value the input gives to an attribute without time */
     String givenValue(Attr m) {
         JsonNode dt = m.decl().get("datatype");
-        return label(raw("get value(f_in(" + m.label() + ", " + lit(m.key().name()) + "), " + lit(field(dt)) + ")", rep(dt)), dt);
+        JsonNode cell = m.decl().path("cell");
+        String in = cell.isMissingNode() ? "f_in(" + m.label() + ", " + lit(m.key().name()) + ")"
+                : "f_cell(" + m.label() + ", " + lit(m.key().name()) + ", " + lit(cell.get("attribute").asText()) + ", " + list(texts(cell.get("labels"))) + ")";
+        return label(raw("get value(" + in + ", " + lit(field(dt)) + ")", rep(dt)), dt);
     }
 
     /** the value of an attribute without time of an object of this type */
@@ -627,7 +630,8 @@ class Expressions {
     }
 
     private Val aggregation(JsonNode node, Env env) {
-        known(node, "kind", "arguments", "elementType", "anchor", "filter", "emptyFallback", "sourceRole", "sourcePath");
+        known(node, "kind", "arguments", "elementType", "anchor", "filter", "emptyFallback", "sourceRole", "sourcePath", "cells");
+        boolean cells = node.has("cells"); // a fold over the cells of one attribute
         String kind = node.get("kind").asText(), values;
         JsonNode args = node.get("arguments");
         Val.Rep rep;
@@ -646,7 +650,7 @@ class Expressions {
             values = "(for " + r.element() + " in " + labels + " return " + x.code() + ")[item != null]";
         } else {
             if (kind.equals("total") && env.period() == null && args.size() == 1) return total(node, env);
-            if (args.size() < 2 || Set.of("count", "total", "sum", "filledCount").contains(kind) || node.has("filter")) throw DmnCode.FOLD.refuse(kind + " without a role");
+            if (!cells && (args.size() < 2 || Set.of("count", "total", "sum", "filledCount").contains(kind) || node.has("filter"))) throw DmnCode.FOLD.refuse(kind + " without a role");
             List<Val> xs = new ArrayList<>();
             for (JsonNode a : args) xs.add(expr(a, env));
             unit = Units.none();
@@ -660,6 +664,8 @@ class Expressions {
             }
             values = "[" + String.join(", ", codes) + "][item != null]";
         }
+        // over cells the first and the last go by position, of any type (ch. 5.8c)
+        if (cells && (kind.equals("first") || kind.equals("last"))) return new Val(values + (kind.equals("first") ? "[1]" : "[-1]"), rep, unit);
         switch (kind) {
             case "filledCount": return new Val("count(" + values + ")", DEC);
             case "sum", "total": {

@@ -632,9 +632,14 @@ final class Lowering extends Expressions {
     private String inputCheck() {
         List<String> types = new ArrayList<>();
         for (String t : model.types()) {
-            List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), dates = new ArrayList<>(), roles = new ArrayList<>();
+            List<String> names = new ArrayList<>(), marks = new ArrayList<>(), timed = new ArrayList<>(), written = new ArrayList<>(), numbers = new ArrayList<>(), dates = new ArrayList<>(), roles = new ArrayList<>(), dimensioned = new ArrayList<>();
+            Map<String, List<String>> cells = new LinkedHashMap<>();
             for (String d : model.chain(t)) {
                 for (JsonNode m : model.members(d, false)) {
+                    if (m.has("cell")) { // the input has the cells in a list under the name of their attribute
+                        cells.computeIfAbsent(m.get("cell").get("attribute").asText(), k -> new ArrayList<>()).add(list(texts(m.get("cell").get("labels"))));
+                        continue;
+                    }
                     names.add(Model.name(m));
                     numeric(m, numbers);
                     if (node(m.get("datatype")).equals("Date")) dates.add(Model.name(m));
@@ -647,7 +652,8 @@ final class Lowering extends Expressions {
                     if (m.has("timeline") && derived.contains(new Model.Key(d, Model.name(m), true))) written.add(Model.name(m));
                 }
             }
-            types.add("{t: " + lit(t) + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: " + list(dates) + ", d: [" + String.join(", ", numbers) + "]}");
+            cells.forEach((n, ls) -> dimensioned.add("{n: " + lit(n) + ", l: [" + String.join(", ", ls) + "]}"));
+            types.add("{t: " + lit(t) + ", z: [" + String.join(", ", dimensioned) + "]" + ", a: " + list(names) + ", c: " + list(marks) + ", k: " + list(timed) + ", w: " + list(written) + ", r: " + list(roles) + ", e: " + list(dates) + ", d: [" + String.join(", ", numbers) + "]}");
         }
         List<String> parameters = new ArrayList<>(), numbers = new ArrayList<>();
         for (JsonNode p : model.parameters()) {
@@ -667,7 +673,12 @@ final class Lowering extends Expressions {
                         + "(for n1 in f_keys(o1.characteristicTimelines)[list contains(t1.w, item)] return \"EF-041 \" + n1), "
                         + String.format(undeclared, "f_keys(o1.roles)", "t1.r") + ", "
                         + "(for n1 in flatten(for k1 in f_keys(o1.roles) return get value(o1.roles, k1)) return if get value(f_ix, n1) = null then \"EF-002 no object: \" + n1 else null), "
-                        + "(for n1 in t1.e return if get value(o1.attributes, n1).date != null and date(get value(o1.attributes, n1).date) = null then \"EF-003 no date: \" + n1 else null), "
+                        + "flatten(for n1 in t1.e return for v1 in concatenate([get value(o1.attributes, n1)], f_nn(get value(o1.attributes, n1).cells).value) return if v1.date != null and date(v1.date) = null then \"EF-003 no date: \" + n1 else null), "
+                        // a dimensioned attribute has cells and nothing else, another has none (ch. 5.8c)
+                        + "(for n1 in f_keys(o1.attributes) return if (count(t1.z[item.n = n1]) > 0) != (get value(o1.attributes, n1).cells != null) then \"DMN-INPUT cells of an attribute without dimensions, or none of one with them: \" + n1 else null), "
+                        + "flatten(for z1 in t1.z return for ls in [f_nn(get value(o1.attributes, z1.n).cells).labels] return concatenate("
+                        + "for l1 in ls return if list contains(z1.l, l1) then null else (if list contains(for l2 in z1.l return lower case(string join(l2, \", \")), lower case(string join(l1, \", \"))) then \"DMN-INPUT a label not spelled as declared: \" else \"EF-034 \") + z1.n + \"[\" + string join(l1, \", \") + \"]\", "
+                        + "if count(distinct values(ls)) < count(ls) then [\"EF-035 a cell occurs twice: \" + z1.n] else [])), "
                         + String.format(misfit, "t1.d", "o1.attributes") + "))",
                 "if asOfDate != null and date(asOfDate) = null then [\"EF-003 no date: \" + asOfDate] else []",
                 String.format(undeclared, "f_keys(parameters)", list(parameters)),
@@ -746,10 +757,12 @@ final class Lowering extends Expressions {
         List<String> out = decisions.stream().filter(d -> !inner(d.key())).map(Decision::id).toList();
         String rows = out.stream().map(i -> i + ": " + i).collect(Collectors.joining(", ", "{", "}"));
         // the links of a fact type hold the check of ch. 5.5, also where no rule reads them
-        List<String> requires = new ArrayList<>(out);
+        // the check of the input goes first, so that a wrong input is reported as such and not by a rule that reads it
+        List<String> requires = new ArrayList<>(List.of("input"));
+        requires.addAll(out);
         for (Linking l : linkings) if (!requires.contains(id("fact " + Model.name(l.fact())))) requires.add(id("fact " + Model.name(l.fact())));
-        decisions.add(new Decision("outcome", "outcome", null, requires, Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then " + rows
-                + " else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
+        decisions.add(new Decision("input", "input", null, List.of(), Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then true else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
+        decisions.add(new Decision("outcome", "outcome", null, requires, "if input = true then " + rows + " else null", List.of()));
         return new OperatonDmn(DmnWriter.write(decisions), manifest());
     }
 

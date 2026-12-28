@@ -22,6 +22,7 @@ import pathlib
 import random
 import re
 import subprocess
+import itertools
 import sys
 import tempfile
 from fractions import Fraction
@@ -55,6 +56,10 @@ class Generator:
             out.append(t)
             name = t.get("supertype")
         return out
+
+    def cells(self, attribute):
+        dims = {d["name"].lower(): d["labels"] for d in self.model["dimensions"]}
+        return [list(ls) for ls in itertools.product(*(dims[d.lower()] for d in attribute["dimensions"]))]
 
     def day(self):
         return (datetime.date(2024, 1, 1) + datetime.timedelta(self.rnd.randrange(1200))).isoformat()
@@ -92,7 +97,11 @@ class Generator:
         for d in self.chain(t):
             for a in d.get("attributes", []):
                 if a.get("dimensions"):
-                    raise replay.Outside("a dimension")
+                    cells = [{"labels": ls, "value": self.value(a["datatype"])} for ls in self.cells(a) if self.rnd.random() < .6]
+                    self.rnd.shuffle(cells)
+                    if cells:
+                        o["attributes"][a["name"]] = {"cells": cells}
+                    continue
                 if self.rnd.random() < .25:
                     continue
                 if a.get("timeline"):
@@ -168,6 +177,8 @@ def reference(ir, case):
         elif kind == "attribute":
             n = re.match(r'("(?:[^"\\]|\\.)*") (.*)$', m[2])
             key = (m[1], False, json.loads(n[1]).lower())
+            if c := re.match(r'(\["(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")*\]) (.*)$', n[2]):
+                n, key = c, (*key[:2], f"{key[2]}[{', '.join(json.loads(c[1]))}]".lower())
             if n[2].startswith("[["):
                 body = n[2][:n[2].rindex("]]") + 2]
                 values[key] = replay.canonical([("" if a == "-" else a, "~" if b == "-" else b, scalar(w)) for a, b, w in re.findall(r"\[+(\S+) (\S+) (.*?)\](?=,|\])", body)])
@@ -204,9 +215,10 @@ def generated(gen, case, manifest, result):
             if "consistency" not in m:
                 rows[m["type"], "characteristic" in m, (m.get("attribute") or m.get("characteristic")).lower(), r["id"]] = r
     for l, o in objects.items():
+        given = replay.with_cells(o["attributes"])
         for t in gen.chain(o["objectType"]):
             for char, kind in ((False, "attributes"), (True, "characteristics")):
-                for a in t.get(kind, []):
+                for a in [{**a, "name": f"{a['name']}[{', '.join(ls)}]"} for a in t.get(kind, []) if a.get("dimensions") for ls in gen.cells(a)] + [a for a in t.get(kind, []) if not a.get("dimensions")]:
                     r, name = rows.get((t["name"], char, a["name"].lower(), l)), a["name"]
                     number = not char and a["datatype"]["node"] == "Number"
                     conv = lambda w: Fraction(w) if number and w is not None else w
@@ -216,7 +228,7 @@ def generated(gen, case, manifest, result):
                         ps = (o.get("characteristicTimelines") or {}).get(name)
                         v = [(g["from"], g["to"], True) for g in ps] if ps else name in (o["characteristics"] or [])
                     else:
-                        v = (o["attributes"] or {}).get(name)
+                        v = given.get(name.lower())
                         if v and "timeline" in v:
                             v = [(g.get("from", ""), g.get("to", "~"), conv(next(iter(g["value"].values())))) for g in v["timeline"] or []]
                         elif v:

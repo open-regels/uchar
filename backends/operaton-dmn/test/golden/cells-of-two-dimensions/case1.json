@@ -1,0 +1,133 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "J1",
+        "objectType": "Jutter",
+        "attributes": {
+          "vondstgewicht": {
+            "cells": [
+              {
+                "labels": [
+                  "voorjaar",
+                  "zuid"
+                ],
+                "value": {
+                  "number": "5.00"
+                }
+              },
+              {
+                "labels": [
+                  "najaar",
+                  "noord"
+                ],
+                "value": {
+                  "number": "1.00"
+                }
+              },
+              {
+                "labels": [
+                  "voorjaar",
+                  "noord"
+                ],
+                "value": {
+                  "number": "2.00"
+                }
+              }
+            ]
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "J2",
+        "objectType": "Jutter",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "J1",
+      "attribute": "eerste gewicht",
+      "value": {
+        "number": "2.00"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J1",
+      "attribute": "laatste gewicht",
+      "value": {
+        "number": "1.00"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J1",
+      "attribute": "aantal gewichten",
+      "value": {
+        "number": "3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J1",
+      "attribute": "eerste andersom",
+      "value": {
+        "number": "1.00"
+      }
+    },
+    {
+      "kind": "cellValue",
+      "label": "J1",
+      "attribute": "vondstgewicht",
+      "labels": [
+        "voorjaar",
+        "zuid"
+      ],
+      "value": {
+        "number": "5.00"
+      }
+    },
+    {
+      "kind": "cellEmpty",
+      "label": "J1",
+      "attribute": "vondstgewicht",
+      "labels": [
+        "zomer",
+        "zuid"
+      ]
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "J2",
+      "attribute": "eerste gewicht"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "J2",
+      "attribute": "laatste gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "J2",
+      "attribute": "aantal gewichten",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "J2",
+      "attribute": "eerste andersom"
+    }
+  ]
+}

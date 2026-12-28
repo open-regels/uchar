@@ -129,6 +129,14 @@ def canonical(segs):
     return out
 
 
+def with_cells(attributes):
+    """input attributes by name in lower case, a cell as an attribute of its own"""
+    out = {}
+    for n, v in (attributes or {}).items():
+        out |= {f"{n}[{', '.join(c['labels'])}]".lower(): c["value"] for c in v["cells"]} if "cells" in v else {n.lower(): v}
+    return out
+
+
 def links(ir, case, manifest, result):
     """per fact type of two roles the pairs of labels in the order of its roles: those of the input and those a creation lays"""
     types, out = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}, collections.defaultdict(set)
@@ -180,7 +188,7 @@ def compare(ir, case, manifest, result):
     def got(l, name, char):
         t = types[inputs[l]["objectType"].lower()]
         while True:
-            decl = next((x for x in t["characteristics" if char else "attributes"] if x["name"].lower() == name.lower()), None)
+            decl = next((x for x in t["characteristics" if char else "attributes"] if x["name"].lower() in (name.lower(), name.lower().partition("[")[0])), None)
             if decl:
                 break
             t = types[t["supertype"].lower()]
@@ -189,7 +197,7 @@ def compare(ir, case, manifest, result):
         if r is None:
             if char:
                 return name in inputs[l]["characteristics"]
-            v = inputs[l]["attributes"].get(name)
+            v = with_cells(inputs[l]["attributes"]).get(name.lower())
             return [(g.get("from", ""), g.get("to", "~"), value(g["value"])) for g in v["timeline"]] if v and "timeline" in v else value(v)
         if "t" in r:
             return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
@@ -214,8 +222,8 @@ def compare(ir, case, manifest, result):
 
     for e in case["expected"]:
         k = e["kind"]
-        if k in ("attributeValue", "attributeEmpty"):
-            g, w = got(e["label"], e["attribute"], False), value(e.get("value"))
+        if k in ("attributeValue", "attributeEmpty", "cellValue", "cellEmpty"):
+            g, w = got(e["label"], e["attribute"] + (f"[{', '.join(e['labels'])}]" if "labels" in e else ""), False), value(e.get("value"))
             ok = g == w or (w is None and g == [])
         elif k == "attributeTimeline":
             g, w = got(e["label"], e["attribute"], False), canonical([(s.get("from", ""), s.get("to", "~"), value(s["value"])) for s in e["timeline"]])

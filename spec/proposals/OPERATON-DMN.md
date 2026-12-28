@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 312 (901 cases) | 0 | 1 | 138 |
+| `corpus/golden` | 451 | 320 (915 cases) | 0 | 1 | 130 |
 | `toka/cases` | 29 | 26 | 0 | 0 | 3 |
-| `corpus/red` | 80 | 30 | 0 | 2 | 48 |
+| `corpus/red` | 80 | 33 | 0 | 2 | 45 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -384,8 +384,18 @@ The red cases check that the evaluation stops with the right fault.
   or along a path. The check whether a member is the object itself
   (`IdentityCheck`) is lowered as well.
 
-Next: what RegelSpraak can write and this backend refuses. Of the 138 goldens
-refused, DMN-018 is the largest group (33), but 31 of those are forms that only
+- **Dimensions** (RS ch. 5.8c). Before the lowering a dimensioned attribute
+  becomes one attribute per cell, `vondstgewicht[najaar]`, so a cell is read,
+  written, initialised and made by a creation as any attribute is, and has a
+  decision and a trace of its own. A fold over dimensions lists its cells, the
+  first selection outermost; its first and last go by position. The labels of
+  an input cell are spelled as declared: uchar matches them without regard to
+  capitals, here another spelling stops the evaluation.
+- **The check of the input** is a decision of its own that goes first, so that
+  a wrong input is reported as such and not by the rule that reads it.
+
+Next: what RegelSpraak can write and this backend refuses. Of the 130 goldens
+refused, DMN-018 is the largest group (32), but 31 of those are forms that only
 Catala or a hand-written document has. From a RegelSpraak source come, among
-others, dimensions (7), dates with a time (3), recursion (7), and
+others, dates with a time (3), recursion (7), and
 `inferFromEmpty: false` (17), a mode of uchar itself.

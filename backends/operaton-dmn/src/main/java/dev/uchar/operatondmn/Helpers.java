@@ -21,7 +21,7 @@ final class Helpers {
 
     private static final String[][] ALL = {
         {"f_keys", "function(c) if c = null then [] else get entries(c).key"},
-        {"f_nums", "function(v) if v = null then [] else if v.timeline = null then [v.number][item != null] else v.timeline.value.number"},
+        {"f_nums", "function(v) if v = null then [] else if v.cells != null then v.cells.value.number[item != null] else if v.timeline = null then [v.number][item != null] else v.timeline.value.number"},
         {"f_nn", "function(l) if l = null then [] else l"},
         {"f_z", "function(a) if a = null then 0 else a"},
         {"f_x", "function(v) if v = null then null else if string length(string(v)) < 34 then v else assert(v, false, \"" + DIGITS + "\")"},
@@ -34,6 +34,8 @@ final class Helpers {
         {"f_ix", "context(for x in f_all return {key: x.label, value: x})"},
         {"f_inst", "function(l) get value(f_ix, l)"},
         {"f_in", "function(l, a) get value(f_inst(l).attributes, a)"},
+        // a cell: a creation writes it under its own name k, the input has it in the list of its attribute
+        {"f_cell", "function(l, k, a, ls) if f_in(l, k) != null then f_in(l, k) else f_nn(f_in(l, a).cells)[item.labels = ls][1].value"},
         {"f_is", "function(l, ts) list contains(ts, f_inst(l).objectType)"},
         {"f_has", "function(l, k) list contains(f_nn(f_inst(l).characteristics), k)"},
         {"f_order_links", "function(ls, own) concatenate(distinct values(own)[list contains(ls, item)], sort(ls[not(list contains(own, item))], function(x, y) x < y))"},
