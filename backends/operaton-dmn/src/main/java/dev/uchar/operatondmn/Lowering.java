@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** The lowering of a document: one decision per derived member, fact type and consistency rule. */
+/** The lowering of a document: one decision per derived member, fact type, creation, allocation and consistency rule. */
 final class Lowering extends Expressions {
     /** one writer of a member: the subject type it is written on, its name and the parts of a default or rule version */
     private record Writer(String type, String name, JsonNode annotations, JsonNode condition, JsonNode value, boolean initialisation, JsonNode exceptions, JsonNode validity) {}
@@ -46,7 +46,7 @@ final class Lowering extends Expressions {
         if (!document.path("format").asText().equals("uchar-ir-v1")) throw DmnCode.DOCUMENT.refuse(document.path("format").asText());
         rules = document.path("rules");
         if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
-        without("objectCreations", DmnCode.OBJECT_CREATION);
+        creations();
         without("uniquenesses", DmnCode.UNIQUENESS);
         without("factCreations", DmnCode.FACT_CREATION);
         // a start point is read by the members on its timeline only
@@ -85,6 +85,35 @@ final class Lowering extends Expressions {
         derived.addAll(targets.keySet());
     }
 
+    private void creations() {
+        JsonNode forms = rules.path("objectCreations");
+        for (int i = 0; i < forms.size(); i++) {
+            known(forms.get(i), "name", "versions", "statuteAnnotations");
+            for (JsonNode v : forms.get(i).get("versions")) {
+                known(v, "createdType", "subject", "assignments", "condition", "validity", "connectingRole");
+                String created = model.type(v.get("createdType").asText()), subject = model.type(v.get("subject").asText());
+                JsonNode fact = null;
+                int role = -1;
+                if (v.has("connectingRole")) {
+                    fact = model.fact(v.get("connectingRole").get("factType").asText());
+                    for (int r = 0; r < fact.get("roles").size(); r++) if (Model.same(Model.name(fact.get("roles").get(r)), v.get("connectingRole").get("role").asText())) role = r;
+                    if (role < 0) throw DmnCode.UNKNOWN_NAME.refuse("role " + v.get("connectingRole").get("role").asText());
+                } else if (!created.equals(subject)) // the one relation between the two types; between one type and itself the roles are not told apart (ch. 5.5)
+                    for (JsonNode f : model.facts())
+                        for (int r = 0; r < 2 && f.get("roles").size() == 2; r++)
+                            if (fills(created, f, r) && fills(subject, f, 1 - r) && f != fact) {
+                                if (fact != null) throw DmnCode.OBJECT_CREATION.refuse("over more than one relation, " + Model.name(forms.get(i)));
+                                fact = f;
+                                role = r;
+                            }
+                if (fact != null && fact.get("roles").size() != 2) throw DmnCode.RECIPROCAL_FACT_TYPE.refuse(Model.name(fact));
+                makings.add(new Making(i, makings.size(), v, created, subject, fact, role));
+            }
+        }
+    }
+
+    private boolean fills(String type, JsonNode fact, int role) { return model.chain(type).contains(model.type(fact.get("roles").get(role).get("objectType").asText())); }
+
     private void share(int allocation, JsonNode version, String type, String attribute, String side) {
         Writers w = writers(version.get(type).asText(), version.get(attribute).asText(), false);
         Share s = new Share("allocation " + allocation, model.type(version.get(type).asText()), side);
@@ -111,6 +140,19 @@ final class Lowering extends Expressions {
 
     // ---- fact types: per side the linked objects of every object
     private String factDecision(JsonNode fact) {
+        List<String> rows = given(fact);
+        for (Making m : makings)
+            if (m.fact() == fact) {
+                String o = var("o");
+                reads.add("creation " + m.form());
+                rows.add("(for " + o + " in " + id("creation " + m.form()) + "[item.v = " + m.index() + "] return " + (m.createdRole() == 0 ? "{p: " + o + ".label, q: " + o + ".of}" : "{p: " + o + ".of, q: " + o + ".label}") + ")");
+            }
+        String side = "context(for l1 in distinct values(r1.%1$s) return {key: l1, value: r1[item.%1$s = l1].%2$s})";
+        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return {p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
+    }
+
+    /** the links {p, q} of the input, written on either side */
+    private List<String> given(JsonNode fact) {
         List<String> rows = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             JsonNode holder = fact.get("roles").get(i), role = fact.get("roles").get(1 - i);
@@ -126,8 +168,7 @@ final class Lowering extends Expressions {
             rows.add("flatten(for o1 in instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
                     + (i == 0 ? "{p: o1.label, q: t1}" : "{p: t1, q: o1.label}") + ")");
         }
-        String side = "context(for l1 in distinct values(r1.%1$s) return {key: l1, value: r1[item.%1$s = l1].%2$s})";
-        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return {p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
+        return rows;
     }
 
     private static Set<String> names(JsonNode role) {
@@ -149,17 +190,27 @@ final class Lowering extends Expressions {
         return out;
     }
 
+    /** a value in the unit of the member it is written to */
+    private Val assigned(JsonNode value, Env env, JsonNode decl) {
+        Val x = expr(value, env);
+        JsonNode dt = decl.get("datatype");
+        Val.Rep to = rep(dt);
+        if (to != x.rep() && !(x.number() && (to == DEC || to == RAT))) throw DmnCode.ASSIGNMENT.refuse(x.rep() + " to " + Model.name(decl));
+        return scale(x, Units.convert(x.unit(), Units.of(dt)));
+    }
+
+    /** a fraction in the declared decimals, or null where it does not fit them */
+    private static String fit(String fraction, JsonNode datatype) { return "f_fit(" + fraction + ", " + (datatype.path("whole").asBoolean() ? "0" : datatype.get("decimals").asText()) + ")"; }
+
     /** one writer: j justified, y the exact value, u whether there is one, w the value as its target holds it, ch what it deposits */
     private String candidate(Writer d, Env env, JsonNode decl, boolean characteristic) {
         String head = "{n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + ", j: " + within(d.validity(), d.condition() == null ? "true" : gate(d.condition(), env), "false");
         if (characteristic) return head + ", w: " + (d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean()) + ", ch: []}";
-        Val x = expr(d.value(), env);
+        Val x = assigned(d.value(), env, decl);
         JsonNode dt = decl.get("datatype");
         Val.Rep to = rep(dt);
-        if (to != x.rep() && !(x.number() && (to == DEC || to == RAT))) throw DmnCode.ASSIGNMENT.refuse(x.rep() + " to " + Model.name(decl));
-        x = scale(x, Units.convert(x.unit(), Units.of(dt)));
         Val y = new Val("y", x.rep());
-        String w = to == RAT ? rat(y) : to == DEC ? "f_fit(" + rat(y) + ", " + (dt.path("whole").asBoolean() ? "0" : dt.get("decimals").asText()) + ")" : "y";
+        String w = to == RAT ? rat(y) : to == DEC ? fit(rat(y), dt) : "y";
         return head + ", y: if j then " + x.code() + " else null, u: y != null, w: if u then " + w + " else null, ch: " + (divides(d.value()) ? "if j then " + deposit(d.value(), env) + " else []" : "[]") + "}";
     }
 
@@ -301,7 +352,8 @@ final class Lowering extends Expressions {
             String ch = stack != null ? "f_nn(" + o + ".g.ch)" : "distinct values(concatenate(flatten(" + o + ".cs[item.j = true].ch), f_nn(" + o + ".g.ch)))";
             String row = "(for " + o + " in [{" + String.join(", ", entries) + "}] return {" + (temporal ? "a: " + p : "id: " + s) + ", w: " + o + ".w, x: " + o + ".g.x, ch: " + ch
                     + ", r: " + o + ".g.n, s: f_nn(" + o + ".g.s)})[1]";
-            String objects = "instances[item.objectType = " + lit(type) + "].label";
+            for (Making m : makings) if (m.created().equals(type)) reads.add("creation " + m.form());
+            String objects = "f_all[item.objectType = " + lit(type) + "].label";
             if (!temporal) {
                 branches.add("for " + s + " in " + objects + " return " + row);
                 continue;
@@ -354,7 +406,7 @@ final class Lowering extends Expressions {
             String env = v.has("condition") ? gate(v.get("condition"), Env.of(p, source, null)) : "true";
             String share = var("h"), rest = "[]";
             if (v.has("remainderAttribute")) rest = "[{l: " + p + ", v: " + written(head, al + ".rest", pot, source, v.get("remainderAttribute").asText(), "[]") + "}]";
-            rows.add("for " + p + " in instances[list contains(" + typeList(source) + ", item.objectType)].label return (for " + a + " in [if " + within(v.path("validity"), env, "false") + " then " + rat(pot)
+            rows.add("for " + p + " in " + population(source) + ".label return (for " + a + " in [if " + within(v.path("validity"), env, "false") + " then " + rat(pot)
                     + " else null] return (for " + rs + " in [if " + a + " = null then [] else for " + q + " in " + roleLinks(role, p) + "[f_is(item, " + typeList(target) + ")] return {q: " + q + ", v: " + weight + ", m: "
                     + cap + ", k: " + key + "}] return if count(" + rs + ") = 0 then null else (for " + al + " in [" + split + "] return {q: for " + share + " in " + al + ".sh return {l: " + share + ".q, v: "
                     + written(head, share + ".y", pot, target, v.get("targetAttribute").asText(), share + ".ch") + "}, p: " + rest + "})[1])[1])[1]");
@@ -368,8 +420,70 @@ final class Lowering extends Expressions {
     private String written(String head, String amount, Val pot, String type, String attribute, String deposits) {
         JsonNode dt = model.member(model.key(type, attribute, false)).get("datatype");
         String y = var("y"), exact = scale(new Val(amount, RAT, pot.unit()), Units.convert(pot.unit(), Units.of(dt))).code();
-        String fitted = rep(dt) == RAT ? y : "f_fit(" + y + ", " + (dt.path("whole").asBoolean() ? "0" : dt.get("decimals").asText()) + ")";
+        String fitted = rep(dt) == RAT ? y : fit(y, dt);
         return "(for " + y + " in [" + exact + "] return {" + head + ", j: true, u: " + y + " != null, w: " + fitted + ", ch: " + deposits + "})[1]";
+    }
+
+    // ---- object creations (ch. 5.5)
+    /** the objects a creation makes, in the form of an object of the input: a value assigned to a member is its input value */
+    private String creationDecision(int form) {
+        List<String> rows = new ArrayList<>();
+        JsonNode f = rules.get("objectCreations").get(form);
+        for (Making m : makings) {
+            if (m.form() != form) continue;
+            JsonNode v = m.version();
+            String s = var("s"), makes = v.has("condition") ? gate(v.get("condition"), Env.of(s, m.subject(), null)) : "true", linked = null;
+            if (m.fact() != null && !m.fact().get("roles").get(m.createdRole()).path("many").asBoolean()) { // a link of the input takes the only place
+                linked = var("l");
+                makes = "(if " + makes + " then get value(" + linked + ", " + s + ") = null else false)";
+            }
+            Env env = Env.of(s, m.subject(), null);
+            List<String> attributes = new ArrayList<>(), characteristics = new ArrayList<>(), deposits = new ArrayList<>(List.of("[]"));
+            for (JsonNode a : v.path("assignments")) {
+                known(a, "member", "value", "characteristic", "labels");
+                boolean characteristic = a.path("characteristic").asBoolean();
+                Model.Key key = model.key(m.created(), a.get("member").asText(), characteristic);
+                JsonNode decl = model.member(key), value = a.get("value");
+                if (divides(value) && (characteristic || decl.has("timeline"))) throw DmnCode.OBJECT_CREATION.refuse("a division in the value of " + key.name());
+                if (characteristic) {
+                    if (decl.has("timeline")) throw DmnCode.OBJECT_CREATION.refuse("a time-dependent characteristic, " + key.name());
+                    Val x = expr(value, env);
+                    if (x.rep() != BOOL) throw DmnCode.ASSIGNMENT.refuse(x.rep() + " to " + key.name());
+                    characteristics.add("if " + x.code() + " = true then " + lit(key.name()) + " else null");
+                    continue;
+                }
+                attributes.add("{key: " + lit(key.name()) + ", value: " + (decl.has("timeline") ? perDay(value, env, key, decl) : "{" + field(decl.get("datatype")) + ": " + text(value, env, key, decl) + "}") + "}");
+                deposits.add(deposit(value, env));
+            }
+            String row = "{label: " + lit("oc" + m.index() + "::") + " + " + s + ", objectType: " + lit(m.created()) + ", attributes: " + (attributes.isEmpty() ? "null" : "context([" + String.join(", ", attributes) + "])")
+                    + ", characteristics: [" + String.join(", ", characteristics) + "][item != null], of: " + s + ", v: " + m.index() + ", r: " + lit(Model.name(f)) + ", s: " + list(texts(f.path("statuteAnnotations")))
+                    + ", ch: distinct values(concatenate(" + String.join(", ", deposits) + "))}";
+            String made = "(for " + s + " in " + population(m.subject()) + ".label return if " + within(v.path("validity"), makes, "false") + " then " + row + " else null)[item != null]";
+            if (linked != null) made = "flatten(for " + linked + " in [context(for l1 in distinct values(concatenate(" + String.join(", ", given(m.fact())) + ")." + (m.createdRole() == 0 ? "q" : "p") + ") return {key: l1, value: true})] return " + made + ")";
+            rows.add(made);
+        }
+        return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
+    }
+
+    /** a value as the input writes it; one that does not fit the declared decimals is a fault (EF-006) */
+    private String text(JsonNode value, Env env, Model.Key key, JsonNode decl) {
+        Val x = assigned(value, env, decl);
+        JsonNode dt = decl.get("datatype");
+        if (!x.number()) return x.code();
+        if (rep(dt) == RAT) return "f_rout(" + rat(x) + ")";
+        String y = var("y"), w = var("w");
+        return "(for " + y + " in [" + rat(x) + "] return (for " + w + " in [" + fit(y, dt) + "] return if " + w + " != null then string(" + w + ") else if " + y + " = null then null else assert(null, false, "
+                + lit("EF-006 " + key.type() + "." + key.name()) + "))[1])[1]";
+    }
+
+    /** the timeline of an assigned value: evaluated on the subject, per period in which nothing it reads changes */
+    private String perDay(JsonNode value, Env env, Model.Key key, JsonNode decl) {
+        grid(decl.get("timeline"));
+        String p = var("p"), q = var("q"), g = var("g");
+        List<String> cut = new ArrayList<>(List.of("[]"));
+        cuts(value, env, cut);
+        return "{timeline: (for " + q + " in [for " + p + " in f_cuts(concatenate(" + String.join(", ", cut) + ")) return {a: " + p + ", w: " + text(value, env.during(p), key, decl) + "}] return for " + g + " in f_runs(" + q
+                + ", f_starts(" + q + ")) return {from: " + g + ".a, to: " + g + ".b, value: {" + field(decl.get("datatype")) + ": " + g + ".w}})[1]}";
     }
 
     private String consistencyDecision(JsonNode form) {
@@ -377,7 +491,7 @@ final class Lowering extends Expressions {
         for (JsonNode v : form.get("versions")) {
             known(v, "subject", "assertion", "validity");
             String s = var("s"), type = model.type(v.get("subject").asText());
-            rows.add("(for " + s + " in instances[list contains(" + typeList(type) + ", item.objectType)].label return if " + within(v.path("validity"), cond(v.get("assertion"), Env.of(s, type, null)), "true")
+            rows.add("(for " + s + " in " + population(type) + ".label return if " + within(v.path("validity"), cond(v.get("assertion"), Env.of(s, type, null)), "true")
                     + " then null else {rule: " + lit(Model.name(form)) + ", id: " + s + ", ch: \"EF-025\"})[item != null]");
         }
         return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
@@ -417,6 +531,7 @@ final class Lowering extends Expressions {
         String misfit = "flatten(for d1 in %s return for n1 in f_nums(get value(%s, d1.n)) return if number(n1) = null then \"DMN-INPUT not a number: \" + d1.n "
                 + "else if decimal(number(n1), d1.k) != number(n1) then \"EF-004 \" + d1.n + \" \" + n1 else null)";
         List<String> checks = new ArrayList<>(List.of(
+                "if count(instances[contains(item.label, \"::\")]) > 0 then [\"DMN-INPUT a label with :: , which made objects have\"] else []",
                 "if count(distinct values(instances.label)) < count(instances) then [\"EF-039 a label occurs twice\"] else []",
                 "flatten(for o1 in instances return for t1 in [m1[item.t = o1.objectType][1]] return if t1 = null then [\"EF-040 not declared: \" + o1.objectType] else concatenate("
                         + String.format(undeclared, "f_keys(o1.attributes)", "t1.a") + ", " + String.format(undeclared, "f_nn(o1.characteristics)", "t1.c") + ", "
@@ -459,6 +574,11 @@ final class Lowering extends Expressions {
             body = allocationDecision(form);
             name = Model.name(form);
             forms = List.of(form);
+        } else if (key.toString().startsWith("creation ")) {
+            int i = Integer.parseInt(key.toString().substring(9));
+            body = creationDecision(i);
+            forms = List.of(rules.get("objectCreations").get(i));
+            name = Model.name(rules.get("objectCreations").get(i));
         } else {
             JsonNode form = rules.get("consistencies").get(Integer.parseInt(key.toString().substring(12)));
             body = consistencyDecision(form);
@@ -467,23 +587,25 @@ final class Lowering extends Expressions {
         }
         Set<Object> needs = reads;
         for (Object n : needs) visit(n);
-        List<String> entries = new ArrayList<>(), requires = new ArrayList<>();
+        List<String> entries = new ArrayList<>(), requires = new ArrayList<>(), made = new ArrayList<>();
         for (Object n : needs) {
             requires.add(id(n));
+            if (n.toString().startsWith("creation ")) made.add(id(n));
             if (n instanceof Model.Key) entries.add("k_" + id(n) + ": context(for r in " + id(n) + " return {key: r.id, value: r})");
         }
         active.remove(key);
         done.add(key);
-        decisions.add(new Decision(id(key), name, key, requires, Helpers.wrap(body, entries), forms));
+        decisions.add(new Decision(id(key), name, key, requires, Helpers.wrap(body, entries, made), forms));
     }
 
     OperatonDmn lower() {
         for (Object k : targets.keySet()) visit(k);
+        for (int i = 0; i < rules.path("objectCreations").size(); i++) visit("creation " + i);
         for (int i = 0; i < rules.path("consistencies").size(); i++) visit("consistency " + i);
         List<String> out = decisions.stream().filter(d -> !inner(d.key())).map(Decision::id).toList();
         String rows = out.stream().map(i -> i + ": " + i).collect(Collectors.joining(", ", "{", "}"));
         decisions.add(new Decision("outcome", "outcome", null, out, Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then " + rows
-                + " else assert(null, false, u1[1]))[1]", List.of()), List.of()));
+                + " else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
         return new OperatonDmn(DmnWriter.write(decisions), manifest());
     }
 
@@ -497,7 +619,7 @@ final class Lowering extends Expressions {
             if (d.key() == null || inner(d.key())) continue;
             ObjectNode o = out.putObject(d.id());
             if (d.key() instanceof Model.Key k) o.put("type", k.type()).put(k.characteristic() ? "characteristic" : "attribute", k.name());
-            else o.put("consistency", d.name());
+            else o.put(d.key().toString().startsWith("creation ") ? "creation" : "consistency", d.name());
             ArrayNode forms = o.putArray("forms");
             d.forms().forEach(f -> forms.add(Model.name(f)));
         }

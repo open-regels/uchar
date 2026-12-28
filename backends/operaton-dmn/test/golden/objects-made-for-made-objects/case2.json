@@ -1,0 +1,124 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "N",
+        "objectType": "Rederij",
+        "attributes": {
+          "schuld": {
+            "number": "100"
+          },
+          "aantal termijnen": {
+            "number": "3"
+          },
+          "aanslagdag": {
+            "date": "2026-01-31"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "Z",
+        "objectType": "Rederij",
+        "attributes": {
+          "schuld": {
+            "number": "50"
+          },
+          "aantal termijnen": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "betaalplan": [
+            "P"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "O",
+        "objectType": "Rederij",
+        "attributes": {
+          "schuld": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "P",
+        "objectType": "Betaalplan",
+        "attributes": {
+          "termijnbedrag": {
+            "number": "7"
+          },
+          "startdag": {
+            "date": "2025-05-01"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "N",
+      "attribute": "termijntotaal",
+      "value": {
+        "number": "100/3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "N",
+      "attribute": "herinneringstal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "Z",
+      "attribute": "termijntotaal",
+      "value": {
+        "number": "7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "Z",
+      "attribute": "herinneringstal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "O",
+      "attribute": "termijntotaal"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "O",
+      "attribute": "herinneringstal",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "P",
+      "attribute": "plankosten"
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

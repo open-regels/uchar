@@ -1,0 +1,85 @@
+Eenheidsysteem Munt
+    de euro (mv: euros) EUR €
+
+Eenheidsysteem Tijd
+    de dag (mv: dagen) dg
+    de maand (mv: maanden) mnd
+
+Objecttype de Rederij (mv: Rederijen)
+    de naam Tekst;
+    de schuld Numeriek (geheel getal) met eenheid €;
+    het aantal termijnen Numeriek (geheel getal);
+    de aanslagdag Datum in dagen;
+    de aanvang Datum in dagen;
+    het termijntotaal Numeriek (getal) met eenheid €;
+    het herinneringstal Numeriek (geheel getal);
+    de herinneringskosten Numeriek (getal met 2 decimalen) met eenheid €;
+
+Objecttype het Betaalplan (mv: Betaalplannen)
+    het kenmerkwoord Tekst;
+    het termijnbedrag Numeriek (getal) met eenheid €;
+    de startdag Datum in dagen;
+    de laatste aanvangsdag Datum in dagen;
+    de plankosten Numeriek (getal met 2 decimalen) met eenheid €;
+    is ruim kenmerk (bijvoeglijk);
+    is nieuw kenmerk (bijvoeglijk);
+
+Objecttype de Herinnering (mv: Herinneringen)
+    de verzenddag Datum in dagen;
+    de aanvangsdag Datum in dagen;
+    de kosten Numeriek (getal met 2 decimalen) met eenheid €;
+
+Feittype planrelatie
+    de schuldenaar Rederij
+    het betaalplan (mv: betaalplannen) Betaalplan
+Eén schuldenaar heeft één betaalplan
+
+Feittype herinneringsrelatie
+    het herinnerde plan Betaalplan
+    de herinnering (mv: herinneringen) Herinnering
+Eén herinnerd plan heeft meerdere herinneringen
+
+Regel stel een betaalplan op
+    geldig altijd
+        Een Rederij heeft een betaalplan met kenmerkwoord gelijk aan zijn naam en termijnbedrag gelijk aan (zijn schuld gedeeld door zijn aantal termijnen) en startdag gelijk aan (zijn aanslagdag plus 1 mnd) en nieuw gelijk aan waar en ruim gelijk aan onwaar
+        indien zijn schuld groter is dan 0 €.
+
+Regel stuur een herinnering
+    geldig vanaf 01-01-2025 t/m 31-12-2025
+        Een Betaalplan heeft een herinnering met verzenddag gelijk aan (zijn startdag plus 14 dg) en kosten gelijk aan 7,50 €.
+    geldig vanaf 01-01-2026
+        Een Betaalplan heeft een herinnering met verzenddag gelijk aan (zijn startdag plus 7 dg) en kosten gelijk aan 9 €
+        indien hij nieuw is.
+
+Regel termijntotaal
+    geldig altijd
+        Het termijntotaal van een Rederij moet berekend worden als de som van het termijnbedrag van alle betaalplannen van de Rederij.
+
+Regel standaardkosten
+    geldig altijd
+        De kosten van een Herinnering moet geïnitialiseerd worden op 1 €.
+
+Regel herinneringskosten
+    geldig altijd
+        De herinneringskosten van een Rederij moet gesteld worden op 5 €
+        indien zijn betaalplan ruim is.
+
+Regel plankosten
+    geldig altijd
+        De plankosten van een Betaalplan moet berekend worden als de som van de kosten van alle herinneringen van het Betaalplan.
+
+Regel tel herinneringen
+    geldig altijd
+        Het herinneringstal van een Rederij moet berekend worden als het aantal betaalplannen van de Rederij.
+
+Regel aanvangsdag
+    geldig altijd
+        De aanvangsdag van een Herinnering moet gesteld worden op de startdag van zijn herinnerde plan.
+
+Regel laatste aanvangsdag
+    geldig altijd
+        De laatste aanvangsdag van een Betaalplan moet berekend worden als de laatste van de aanvangsdag van alle herinneringen van het Betaalplan.
+
+Regel aanvang bij de rederij
+    geldig altijd
+        De aanvang van een Rederij moet gesteld worden op de laatste aanvangsdag van zijn betaalplan.

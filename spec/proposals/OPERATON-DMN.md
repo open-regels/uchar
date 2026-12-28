@@ -234,8 +234,8 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Refused by code |
 |---|---|---|---|---|
-| `corpus/golden` | 451 | 255 (745 cases) | 0 | 196 |
-| `toka/cases` | 29 | 25 | 0 | 4 |
+| `corpus/golden` | 451 | 273 (784 cases) | 0 | 178 |
+| `toka/cases` | 29 | 26 | 0 | 3 |
 | `corpus/red` | 80 | 25, of which 2 known deviations | 0 | 55 |
 
 Both engines give the same result on every golden and TOKA case played.
@@ -321,4 +321,28 @@ The red cases check that the evaluation stops with the right fault.
   shares, an order by more than one attribute, and several allocations on one
   attribute, each for its own years (WF-026).
 
-Next: creation of objects, then a gate of its own.
+- **Object creation** (RS ch. 5.5; corrects §3.3, which doubted that it fits
+  DMN). One decision per creation gives the objects it makes, in the form of an
+  object of the input, so every read, fold, default and timeline meets them as
+  it meets the others. An assigned value is the input value of the made object.
+  The made objects are part of the outcome, with their rule and statute. A made
+  object can be the subject of another creation. Refused: a creation in a
+  recursive group, an undetermined back-link (EF-018), and a characteristic or
+  a division on a time-dependent member. 400 subjects with two made objects each
+  take 0.9 s on Operaton and 0.3 s on the edge-rule-engine (single runs).
+- **Creation compared with ALEF's own Java** (`aggregatieObjectCreatie`, a test
+  model of ALEF, without edits): its own test case and 1000 random situations,
+  empty and negative amounts included, 0 different on both engines.
+- **Compared with the reference interpreter on random cases**
+  (`test/differential.py`): the end states of 10920 cases over the 273 goldens
+  that play, 68731 values and 1355 channel codes, 0 different on both engines.
+  Links are compared only through what reads them; documents with a reciprocal
+  fact type are left out. The ten allocation rules of ALEF, compared the same way
+  in 4000 situations, confirm the column "uchar" of the table above.
+- **A difference inside uchar**: a value that a creation assigns with a division
+  by zero deposits EF-005 (RS ch. 5.6). The Clingo backend does so and the Drools
+  backend refuses the form, but the reference interpreter evaluates the value
+  once, at the creation, and its channel is empty at the end. No golden has the
+  form. This backend deposits.
+
+Next: creation of facts, uniqueness, then a gate of its own.

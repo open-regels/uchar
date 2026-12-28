@@ -1,0 +1,36 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "N",
+        "objectType": "Rederij",
+        "attributes": {
+          "schuld": {
+            "number": "100"
+          },
+          "aantal termijnen": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeEmpty",
+      "label": "N",
+      "attribute": "termijntotaal"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "stel een betaalplan op",
+      "label": "N",
+      "code": "EF-005"
+    }
+  ]
+}

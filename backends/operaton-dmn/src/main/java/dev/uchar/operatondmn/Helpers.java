@@ -29,8 +29,9 @@ final class Helpers {
         {"f_today", "function(u) if asOfDate = null then assert(null, false, \"EF-011 no evaluation date\") else asOfDate"},
         {"f_win", "function(a, b) if asOfDate = null then assert(false, false, \"EF-012 a validity window without an evaluation date\") else a <= asOfDate and (b = \"~\" or asOfDate <= b)"},
         {"f_par", "function(n) if get value(parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(parameters, n)"},
-        // the objects of the input by their label
-        {"f_ix", "context(for x in instances return {key: x.label, value: x})"},
+        // the objects by their label: those of the input and those that the creations named in `wrap` make
+        {"f_all", "instances"},
+        {"f_ix", "context(for x in f_all return {key: x.label, value: x})"},
         {"f_inst", "function(l) get value(f_ix, l)"},
         {"f_in", "function(l, a) get value(f_inst(l).attributes, a)"},
         {"f_is", "function(l, ts) list contains(ts, f_inst(l).objectType)"},
@@ -140,8 +141,8 @@ final class Helpers {
 
     private Helpers() {}
 
-    /** the body with the helpers it needs and the given entries between them and the body */
-    static String wrap(String body, List<String> entries) {
+    /** the body with the helpers it needs and the given entries between them and the body; `made` are the decisions that make objects it can meet */
+    static String wrap(String body, List<String> entries, List<String> made) {
         Set<String> need = new HashSet<>();
         List<String> todo = new ArrayList<>(entries);
         todo.add(body);
@@ -152,7 +153,7 @@ final class Helpers {
                     for (String[] h : ALL) if (h[0].equals(m.group())) todo.add(h[1]);
         }
         StringBuilder out = new StringBuilder("{\n");
-        for (String[] h : ALL) if (need.contains(h[0])) out.append("  ").append(h[0]).append(": ").append(h[1]).append(",\n");
+        for (String[] h : ALL) if (need.contains(h[0])) out.append("  ").append(h[0]).append(": ").append(h[0].equals("f_all") && !made.isEmpty() ? "concatenate(instances, " + String.join(", ", made) + ")" : h[1]).append(",\n");
         for (String e : entries) out.append("  ").append(e).append(",\n");
         return out.append("  result: ").append(body).append("\n}.result").toString();
     }

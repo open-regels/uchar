@@ -40,6 +40,9 @@ class Expressions {
 
     private record Range(String element, String type, String labels) {}
 
+    /** one version of an object creation: its place among all versions, and where its object and its subject are linked (null without a relation) */
+    record Making(int form, int index, JsonNode version, String created, String subject, JsonNode fact, int createdRole) {}
+
     private record Param(String code, String field, Val.Rep rep, boolean temporal, TreeMap<Units.Atom, Integer> unit) {}
 
     private static final Set<String> COMMON = Set.of("node", "source", "designations", "origin", "type");
@@ -49,6 +52,7 @@ class Expressions {
     final Map<Object, String> ids = new LinkedHashMap<>();
     /** the members that a rule or a default writes */
     final Set<Model.Key> derived = new LinkedHashSet<>();
+    final List<Making> makings = new ArrayList<>();
     /** the parameters with a timeline that are read at the evaluation date */
     final Set<String> vintages = new LinkedHashSet<>();
     /** what the expression at hand reads */
@@ -147,10 +151,22 @@ class Expressions {
         if (fact.path("reciprocal").asBoolean() || fact.get("roles").size() != 2) throw DmnCode.RECIPROCAL_FACT_TYPE.refuse(Model.name(fact));
         String d = "fact " + Model.name(fact);
         reads.add(d);
+        for (Making m : makings)
+            if (m.fact() == fact) { // a link can reach what this creation makes and the subject it is made for
+                reads.add("creation " + m.form());
+                population(m.subject());
+            }
         return "f_nn(get value(" + id(d) + "." + (Model.same(Model.name(fact.get("roles").get(0)), role) ? "q" : "p") + ", " + start + "))";
     }
 
     String typeList(String type) { return list(model.below(type)); }
+
+    /** the objects of a type and its subtypes, made ones included */
+    String population(String type) {
+        List<String> types = model.below(type);
+        for (Making m : makings) if (types.contains(m.created())) reads.add("creation " + m.form());
+        return "f_all[list contains(" + list(types) + ", item.objectType)]";
+    }
 
     /** the objects one step along a role: a FEEL list of labels and their type */
     private String[] hop(JsonNode binding, String start) {

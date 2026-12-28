@@ -128,8 +128,12 @@ def compare(ir, case, manifest, result):
     types = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}
     inputs = {i["label"]: i for i in case["input"]["instances"]}
     rows, facts, bad = {}, set(), []
+    inputs |= {r["label"]: r for d, m in manifest.items() if "creation" in m for r in result[d] or []}
     for d, m in manifest.items():
         for r in result[d] or []:
+            if "creation" in m:
+                facts |= {(r["r"], r["of"], c) for c in r["ch"] or []}
+                continue
             if "consistency" in m:
                 facts.add((r["rule"], r["id"], r["ch"]))
                 continue

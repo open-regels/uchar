@@ -42,9 +42,18 @@ class OperatonDmnTest {
     }
 
     @Test
+    void aCreationIsPartOfTheOutcomeAndCarriesItsRule() throws Exception {
+        OperatonDmn made = lower(Files.readString(Path.of("test/golden/objects-made-for-made-objects/ir.json")));
+        Set<String> names = new HashSet<>();
+        made.manifest().forEach(d -> names.add(d.path("creation").asText("")));
+        assertEquals(Set.of("", "stel een betaalplan op", "stuur een herinnering"), names);
+        assertTrue(made.dmn().contains("<uchar:rule name=\"stel een betaalplan op\">"));
+    }
+
+    @Test
     void whatIsNotLoweredIsRefusedWithItsCode() throws Exception {
         String ir = example();
-        assertEquals(DmnCode.OBJECT_CREATION, refusal(ir.replaceFirst("\"objectCreations\"\\s*:\\s*\\[\\s*]", "\"objectCreations\": [{\"name\": \"x\"}]")));
+        assertEquals(DmnCode.FACT_CREATION, refusal(ir.replaceFirst("\"factCreations\"\\s*:\\s*\\[\\s*]", "\"factCreations\": [{\"name\": \"x\"}]")));
         assertEquals(DmnCode.UNKNOWN_NAME, refusal(ir.replace("\"attribute\": \"toetsingsinkomen\"", "\"attribute\": \"inkomen\"")));
         assertEquals(DmnCode.DOCUMENT, refusal(ir.replace("uchar-ir-v1", "uchar-ir-v0")));
     }

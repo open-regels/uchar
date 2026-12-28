@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Random cases for IR documents, through uchar's reference interpreter and through the generated DMN on both engines.
+
+    BACKEND=<jar> EDGE_ENGINE=<dir with node_modules/@open-regels/edge-rule-engine> \\
+    OPERATON=http://127.0.0.1:8095/engine-rest \\
+    python3 differential.py [--cases <n>] [--seed <n>] [--control] <ir.json | dir> ...
+
+Per case the end states (RUNTIME-SEMANTICS ch. 5.12a) are compared: every object with its type, those a creation made
+included, every attribute and characteristic that holds, and every code of the channel. Where one stops on a fault the
+other must stop too, on the edge-rule-engine with the same EF code. Links are compared through what reads them only.
+A document that the backend refuses is counted. Parameters and the evaluation date come from the case files beside the
+document, varied. Needs the interpreter, built with dune (scripts/check-oracle.sh). `--control` alters one number of
+every case on the DMN side, which must show (a rule may write over it). Exits non-zero on any difference.
+"""
+import argparse
+import collections
+import concurrent.futures
+import datetime
+import json
+import os
+import pathlib
+import random
+import re
+import subprocess
+import sys
+import tempfile
+from fractions import Fraction
+
+import replay
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+RUNNER = ROOT / "_build/default/ref/bin/runner.exe"
+OBJECT = r'(?:«".*?"»\()*"[^"]*"(?:\)#\d+)*'
+# limits of FEEL and of the engines that the design note names: the DMN stops where uchar goes on
+LIMIT = "DMN-LIMIT"
+
+
+def same(a, b):
+    return a.lower() == b.lower()
+
+
+class Generator:
+    def __init__(self, ir, cases, rnd):
+        self.model, self.rnd, self.cases = ir["model"], rnd, cases
+        self.types = {t["name"].lower(): t for t in self.model["objectTypes"]}
+        made = {v["target"]["attribute"].lower() for r in ir["rules"].get("rules", []) for v in r["versions"] if v.get("kind") == "characteristic"}
+        # the name of each version of a creation in the end state: a form with several numbers them
+        self.creations = [c["name"] + (f" #{i + 1}" if len(c["versions"]) > 1 else "") for c in ir["rules"].get("objectCreations", []) for i in range(len(c["versions"]))]
+        self.made = made | {g["characteristic"].lower() for g in ir["rules"].get("prioritizedDefaults", []) if "characteristic" in g}
+
+    def chain(self, name):
+        out = []
+        while name:
+            t = self.types[name.lower()]
+            out.append(t)
+            name = t.get("supertype")
+        return out
+
+    def day(self):
+        return (datetime.date(2024, 1, 1) + datetime.timedelta(self.rnd.randrange(1200))).isoformat()
+
+    def value(self, dt):
+        r, node = self.rnd, dt["node"]
+        if node == "Number":
+            k = 0 if dt.get("whole") else dt.get("decimals") or 0
+            n = r.choice([0, 1, r.randrange(12), r.randrange(100), r.randrange(5000)]) * (10 ** k) + (r.randrange(10 ** k) if r.random() < .6 else 0)
+            if dt.get("sign") not in ("nonNegative", "positive") and r.random() < .1:
+                n = -n
+            s = str(abs(n)).rjust(k + 1, "0")
+            return {"number": ("-" if n < 0 else "") + (s[:-k] + "." + s[-k:] if k else s)}
+        if node == "Date":
+            return {"date": self.day()}
+        if node == "Text":
+            return {"text": r.choice(["een", "twee", "0123"])}
+        if node == "Boolean":
+            return {"boolean": r.random() < .5}
+        if node == "Enumeration":
+            return {"enumeration": r.choice(dt["values"])}
+        raise replay.Outside("a value of " + node)
+
+    def periods(self, facet, closed):
+        """disjoint periods on the grid of the facet"""
+        g, r = facet["granularity"], self.rnd
+        if g not in ("day", "month", "year") or facet.get("count", 1) != 1:
+            raise replay.Outside("a grid of " + g)
+        days = sorted({(d if g == "day" else d[:7] + "-01" if g == "month" else d[:4] + "-01-01") for d in (self.day() for _ in range(r.randrange(2, 6)))})
+        cuts = days if closed else ([None] if r.random() < .3 else []) + days + ([None] if r.random() < .3 else [])
+        return [{**({"from": a} if a else {}), **({"to": b} if b else {})} for a, b in zip(cuts, cuts[1:]) if r.random() < .8]
+
+    def instance(self, label, t):
+        o = {"label": label, "objectType": t, "attributes": {}, "roles": {}, "characteristics": []}
+        for d in self.chain(t):
+            for a in d.get("attributes", []):
+                if a.get("dimensions"):
+                    raise replay.Outside("a dimension")
+                if self.rnd.random() < .25:
+                    continue
+                if a.get("timeline"):
+                    segs = [{**p, "value": self.value(a["datatype"])} for p in self.periods(a["timeline"], False)]
+                    if segs:
+                        o["attributes"][a["name"]] = {"timeline": segs}
+                else:
+                    o["attributes"][a["name"]] = self.value(a["datatype"])
+            for c in d.get("characteristics", []):
+                if c.get("timeline"):
+                    ps = [] if c["name"].lower() in self.made else self.periods(c["timeline"], True)
+                    if ps:
+                        o.setdefault("characteristicTimelines", {})[c["name"]] = ps
+                elif self.rnd.random() < .4:
+                    o["characteristics"].append(c["name"])
+        return o
+
+    def case(self):
+        r = self.rnd
+        objects = [self.instance(f"{t['name'][0]}{i}{n}", t["name"]) for i, t in enumerate(self.model["objectTypes"]) for n in range(r.choice([0, 1, 1, 2, 3]))]
+        fits = lambda role: [o for o in objects if any(same(t["name"], role["objectType"]) for t in self.chain(o["objectType"]))]
+        for f in self.model.get("factTypes", []):
+            if len(f["roles"]) != 2:
+                raise replay.Outside("a reciprocal fact type")
+            a, b = f["roles"]
+            taken = collections.Counter()
+            for x in fits(a):
+                for y in fits(b):
+                    if x is y or r.random() < .5 or not b.get("many") and taken["a", x["label"]] or not a.get("many") and taken["b", y["label"]]:
+                        continue
+                    taken["a", x["label"]] += 1
+                    taken["b", y["label"]] += 1
+                    holder, role, other = (x, b, y) if r.random() < .5 else (y, a, x)
+                    holder["roles"].setdefault(role["name"], []).append(other["label"])
+        like = r.choice(self.cases)
+        parameters = {}
+        for k, v in like["input"]["parameters"].items():
+            decl = next(p for p in self.model["parameters"] if same(p["name"], k))
+            parameters[k] = v if "timeline" in v or r.random() < .5 else self.value(decl["datatype"])
+        day = like["asOfDate"] if like["asOfDate"] is None or r.random() < .5 else self.day()
+        return {"format": "uchar-case-v0", "asOfDate": day, "input": {"instances": objects, "parameters": parameters}, "expected": [{"kind": "consistent"}]}
+
+
+def scalar(text):
+    """a value of the canonical text of ch. 5.12"""
+    if re.fullmatch(r"-?\d+(\.\d+)?(/\d+)?", text):
+        return Fraction(text)
+    return {"true": True, "false": False}.get(text, json.loads(text) if text.startswith('"') else text)
+
+
+def reference(ir, case):
+    """the end state (objects, values, codes) or the codes of the fault"""
+    with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+        json.dump(case, f)
+        f.flush()
+        r = subprocess.run([RUNNER, "--end-state", ir, f.name], capture_output=True, text=True, encoding="utf-8")
+    lines = [x[6:] for x in r.stdout.splitlines() if x.startswith("state ")]
+    if not lines:
+        text = r.stdout + r.stderr
+        if case["input"]["instances"] and "EF-" not in text and "CODE" not in text:
+            raise RuntimeError(text[-600:])
+        return None if text.strip() and "EF-" in text else ({}, {}, set()), text
+    objects, values, codes = {}, {}, set()
+    for x in lines:
+        kind, rest = x.split(" ", 1)
+        m = re.match(f"({OBJECT}) (.*)$", rest)
+        if kind == "object":
+            objects[m[1]] = json.loads(m[2])
+        elif kind == "attribute":
+            n = re.match(r'("(?:[^"\\]|\\.)*") (.*)$', m[2])
+            key = (m[1], False, json.loads(n[1]).lower())
+            if n[2].startswith("[["):
+                body = n[2][:n[2].rindex("]]") + 2]
+                values[key] = replay.canonical([("" if a == "-" else a, "~" if b == "-" else b, scalar(w)) for a, b, w in re.findall(r"\[+(\S+) (\S+) (.*?)\](?=,|\])", body)])
+            else:
+                values[key] = scalar(re.sub(r'(?<=\d) "[^"]*"$', "", n[2]))
+        elif kind == "characteristic":
+            n = re.match(r'("(?:[^"\\]|\\.)*")(?: (.*))?$', m[2])
+            values[m[1], True, json.loads(n[1]).lower()] = True if n[2] is None else [(a, b) for a, b in re.findall(r"\[+(\S+) (\S+) empty\]", n[2])]
+        elif kind == "channel":
+            m = re.fullmatch(f'"(?:[^"\\\\]|\\\\.)*" ({OBJECT}) (\\S+)', rest)
+            codes |= {(m[1], c) for c in m[2].split(",")}
+        elif kind != "link":
+            raise RuntimeError("a line that is not understood: " + x)
+    return (objects, values, codes), ""
+
+
+def generated(gen, case, manifest, result):
+    """the same end state from the outcome of the DMN, and apart from it the codes that a creation deposits"""
+    objects = {i["label"]: i for i in case["input"]["instances"]}
+    names = {l: json.dumps(l, ensure_ascii=False) for l in objects}
+    made = [r for d, m in manifest.items() if "creation" in m for r in result[d] or []]
+    while any(r["label"] not in names for r in made):
+        for r in made:
+            if r["of"] in names:
+                names[r["label"]] = f"«{json.dumps(gen.creations[r['v']], ensure_ascii=False)}»({names[r['of']]})#1"
+    objects |= {r["label"]: r for r in made}
+    rows, codes, values = {}, set(), {}
+    for d, m in manifest.items():
+        if "creation" in m:
+            continue
+        for r in result[d] or []:
+            for c in [r["ch"]] if "consistency" in m else r["ch"] or []:
+                codes.add((names[r["id"]], c))
+            if "consistency" not in m:
+                rows[m["type"], "characteristic" in m, (m.get("attribute") or m.get("characteristic")).lower(), r["id"]] = r
+    for l, o in objects.items():
+        for t in gen.chain(o["objectType"]):
+            for char, kind in ((False, "attributes"), (True, "characteristics")):
+                for a in t.get(kind, []):
+                    r, name = rows.get((t["name"], char, a["name"].lower(), l)), a["name"]
+                    number = not char and a["datatype"]["node"] == "Number"
+                    conv = lambda w: Fraction(w) if number and w is not None else w
+                    if r is not None:
+                        v = [(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []] if "t" in r else conv(r["w"])
+                    elif char:
+                        ps = (o.get("characteristicTimelines") or {}).get(name)
+                        v = [(g["from"], g["to"], True) for g in ps] if ps else name in (o["characteristics"] or [])
+                    else:
+                        v = (o["attributes"] or {}).get(name)
+                        if v and "timeline" in v:
+                            v = [(g.get("from", ""), g.get("to", "~"), conv(next(iter(g["value"].values())))) for g in v["timeline"] or []]
+                        elif v:
+                            v = conv(next(iter(v.values())))
+                    if isinstance(v, list):
+                        v = replay.canonical(v)
+                        if char:
+                            v = [(x, y) for x, y, _ in v]
+                    if v is not None and v != [] and not (char and v is False):
+                        values[names[l], char, name.lower()] = v
+    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--cases", type=int, default=20)
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--control", action="store_true")
+    p.add_argument("paths", nargs="+", type=pathlib.Path)
+    a = p.parse_args()
+    files = [f for x in a.paths for f in ([x] if x.is_file() else sorted(x.rglob("ir.json")))]
+    skipped, jobs = collections.Counter(), []
+    for f, low in zip(files, replay.lower(files), strict=True):
+        cases = [json.loads(c.read_text()) for c in sorted(f.parent.glob("case*.json"))]
+        if "refusal" in low or not cases:
+            skipped["refused" if "refusal" in low else "without a case file"] += 1
+            continue
+        gen = Generator(json.loads(f.read_text()), cases, random.Random(f"{a.seed} {f.parent.name}"))
+        try:
+            jobs.append((f, low, gen, [gen.case() for _ in range(a.cases)]))
+        except replay.Outside as e:
+            skipped[str(e)] += 1
+    if not jobs:
+        sys.exit("no document to compare")
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        refs = [list(pool.map(lambda c, f=f: reference(f, c), cs)) for f, _, _, cs in jobs]
+        if a.control:
+            for c in (c for _, _, _, cs in jobs for c in cs):
+                numbers = [v for o in c["input"]["instances"] for v in o["attributes"].values() if "number" in v]
+                if numbers:
+                    numbers[-1]["number"] = "7654"
+        runs = [(low["dmn"], cs) for _, low, _, cs in jobs]
+        ops = list(pool.map(lambda x: replay.on_operaton(*x), runs))
+    eds = replay.on_edge(runs)
+    n, bad = collections.Counter(), collections.Counter()
+    for (f, low, gen, cases), rs, op, ed in zip(jobs, refs, ops, eds):
+        for c, (state, text), *both in zip(cases, rs, op, ed):
+            n["cases"] += 1
+            if state is None:
+                n["stopped by both"] += 1
+            else:
+                n["objects"] += len(state[0])
+                n["made objects"] += sum(x.startswith("«") for x in state[0])
+                n["values"] += len(state[1])
+                n["codes"] += len(state[2])
+            for engine, (result, err, _) in zip(("operaton", "edge"), both):
+                if err is not None and LIMIT in err + (both[1][1] or "") and state is not None:
+                    n["beyond a limit of FEEL, " + engine] += 1
+                    continue
+                if state is None:
+                    want = set(re.findall(r"EF-\d+", text))
+                    why = None if err is not None and (engine == "operaton" or want & set(re.findall(r"EF-\d+", err))) else f"uchar stops with {text.strip()[-300:]}, DMN: {err or 'no error'}"
+                elif err is not None:
+                    why = "only the DMN stops: " + err[-300:]
+                else:
+                    *mine, deposits = generated(gen, c, low["manifest"], result)
+                    # the interpreter loses what the value of a creation deposits, where RUNTIME-SEMANTICS ch. 5.6 and the Clingo backend keep it
+                    lost = deposits - mine[2] - state[2]
+                    n["codes of a creation that the interpreter loses, " + engine] += len(lost)
+                    mine = (*mine[:2], mine[2] | deposits & state[2])
+                    why = None if mine == state else "end states: " + "; ".join(f"{k}: uchar {x.get(k) if isinstance(x, dict) else k in x}, DMN {y.get(k) if isinstance(y, dict) else k in y}" for x, y in zip(state, mine)
+                                                               for k in sorted(set(x) | set(y), key=str) if (x.get(k) != y.get(k) if isinstance(x, dict) else (k in x) != (k in y)))
+                if why:
+                    bad[f.parent.name] += 1
+                    if bad[f.parent.name] <= 2:
+                        print(f"DIFFERENT {f.parent.name} on {engine}: {why[:700]}\n   {json.dumps(c, ensure_ascii=False)[:900 if os.environ.get('FULL') is None else None]}")
+    print(f"{len(jobs)} documents; " + ", ".join(f"{v} {k}" for k, v in n.items()) + f"; {sum(bad.values())} different (two engines counted apart)" + (f" in {dict(bad)}" if bad else ""))
+    print("not compared: " + ", ".join(f"{v} {k}" for k, v in skipped.items()))
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

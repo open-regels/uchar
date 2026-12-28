@@ -68,7 +68,7 @@ timelines of one's own, parameter sets, decision tables and times of day. uchar 
 - an allocation in the order of more than one attribute (`en daarbinnen op volgorde van`);
 - rounding with a half towards zero (`met half richting nul`).
 
-A creation of objects is translated, but `backends/operaton-dmn` refuses it (DMN-002).
+A creation of objects is translated; the trace shows each made object with the rule that made it.
 
 ## Tests
 

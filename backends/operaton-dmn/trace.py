@@ -42,6 +42,13 @@ def because(rule, statutes):
 
 for decision, rows in next(iter(results.values()))[0].items():
     for row in rows:
+        if "of" in row:
+            print(f"\n{row['label']}: a {row['objectType']} made for {row['of']}  <- {because(row['r'], row['s'])}")
+            for name, value in (row["attributes"] or {}).items():
+                for p in value["timeline"] if "timeline" in value else [{"value": value}]:
+                    print(f"  {name}: {next(iter(p['value'].values()))}" + (f"  from {p['from'] or 'the start'} to {p['to'].replace('~', 'the end')}" if "from" in p else ""))
+            for name in row["characteristics"]:
+                print(f"  {name}")
         if "id" not in row:
             continue
         print(f"\n{row['id']}: {names[decision]}")
