@@ -14,8 +14,12 @@ Acceptance (prototype stage, not yet a gate):
 - An export made by ALEF itself does the same for the expected values of its
   own test in ALEF (`Renteplichtig`, kept outside this repository).
 - What is not translated is refused by name.
+- The DMN of that export gives the values of the Java that ALEF generates, on
+  random input.
 
-May touch: `frontends/alef-smi/`, `backends/operaton-dmn/trace.py`, this card.
+May touch: `frontends/alef-smi/`, `backends/operaton-dmn/` (the trace, and
+defects that the comparison with ALEF finds), the state in
+`spec/proposals/OPERATON-DMN.md` §5, this card.
 
 Out of scope: changes to the protected paths; the RegelSpraak frontend; a
 gate in `make gates`; ALEF's test cases, which the export leaves out.

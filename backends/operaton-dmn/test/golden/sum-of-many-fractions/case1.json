@@ -1,0 +1,67 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2028-01-01",
+  "input": {
+    "instances": [
+      {
+        "label": "A1",
+        "objectType": "Afdracht",
+        "attributes": {
+          "afdrachtbedrag": {
+            "number": "8996"
+          },
+          "vervaldatum": {
+            "date": "2024-02-28"
+          },
+          "betaaldatum": {
+            "date": "2027-01-20"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "VERZUIMRENTEVOET": {
+        "timeline": [
+          {
+            "to": "2024-09-01",
+            "value": {
+              "number": "7.35"
+            }
+          },
+          {
+            "from": "2024-09-01",
+            "to": "2025-03-01",
+            "value": {
+              "number": "3.17"
+            }
+          },
+          {
+            "from": "2025-03-01",
+            "to": "2026-02-01",
+            "value": {
+              "number": "11.29"
+            }
+          },
+          {
+            "from": "2026-02-01",
+            "value": {
+              "number": "0.83"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "A1",
+      "attribute": "verzuimrente",
+      "value": {
+        "number": "1476"
+      }
+    }
+  ]
+}

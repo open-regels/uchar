@@ -255,9 +255,17 @@ The red cases check that the evaluation stops with the right fault.
   at once, so a fault of an operand read before the binder is lost.
 - **Speed** (corrects §3.3): keyed contexts and a smaller result take the example
   for 400 persons from 77 s to 0.8 s on Operaton (edge 0.5 s). Single runs.
-- **Digits**: the yearly total of the example, which adds amounts in twelfths
-  over exact lengths of periods, works at an income of 10 billion and stops at
-  33 billion.
+- **Digits**: a sum of fractions takes a common denominator and a fraction is
+  reduced before it is rounded. The yearly total of the example, which adds
+  amounts in twelfths over exact lengths of periods, is exact up to an income of
+  15 digits and stops above it.
+- **Compared with ALEF's own Java.** The rule classes that ALEF 14.10.1 generates
+  for its test model Renteplichtig, which its REST service calls, and the DMN
+  of the same export gave the same exact fractions for 2400 random payments
+  (10619 values, due dates 2005 to 2040) and for five payments with empty
+  input, on both engines. The first run found a defect here: one payment in
+  eleven stopped on the digits, because sums multiplied their denominators
+  (`test/golden/sum-of-many-fractions`). One model, without fact types.
 - **The two unexplained TOKA refusals were mistakes of the prototype**: names
   match without regard to case (IR-SPEC ch. 2.1), and a side without a unit
   adopts the other's. TOKA-24 now plays; TOKA-25 is refused for its date with a

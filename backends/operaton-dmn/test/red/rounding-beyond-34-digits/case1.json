@@ -8,7 +8,7 @@
         "objectType": "Aanvrager",
         "attributes": {
           "toetsingsinkomen": {
-            "number": "33333333333.33"
+            "number": "33333333333333333333.33"
           }
         },
         "roles": {},

@@ -44,20 +44,29 @@ final class Helpers {
         {"f_r", "function(a) if a = null then null else {n: a, d: 1}"},
         {"f_rin", "function(s) if s = null then null else if contains(s, \"/\") then {n: number(substring before(s, \"/\")), d: number(substring after(s, \"/\"))} else {n: number(s), d: 1}"},
         {"f_rz", "function(a) if a = null then {n: 0, d: 1} else a"},
-        {"f_radd", "function(a, b) if a.d = b.d then {n: f_x(a.n + b.n), d: a.d} else {n: f_x(f_x(a.n * b.d) + f_x(b.n * a.d)), d: f_x(a.d * b.d)}"},
-        {"f_rsub", "function(a, b) if a.d = b.d then {n: f_x(a.n - b.n), d: a.d} else {n: f_x(f_x(a.n * b.d) - f_x(b.n * a.d)), d: f_x(a.d * b.d)}"},
+        // a common factor of two denominators, sought by Euclid when their product gets long, so that a sum of many
+        // fractions keeps a small denominator; a search that does not end gives 1, which is exact as well
+        {"f_gcd", "function(a, b) if string length(string(a * b)) < 15 then 1 else (for g in [(for i in 1..80 return if i = 1 then {a: a, b: b} "
+                + "else if partial[-1].b = 0 then partial[-1] else {a: partial[-1].b, b: modulo(partial[-1].a, partial[-1].b)})[-1]] "
+                + "return if g.b = 0 and modulo(a, g.a) = 0 and modulo(b, g.a) = 0 then g.a else 1)[1]"},
+        {"f_radd", "function(a, b) if a.d = b.d then {n: f_x(a.n + b.n), d: a.d} else (for g in [f_gcd(a.d, b.d)] return "
+                + "{n: f_x(f_x(a.n * (b.d / g)) + f_x(b.n * (a.d / g))), d: f_x(a.d * (b.d / g))})[1]"},
+        {"f_rsub", "function(a, b) if b = null then null else f_radd(a, {n: -b.n, d: b.d})"},
         {"f_rmul", "function(a, b) {n: f_x(a.n * b.n), d: f_x(a.d * b.d)}"},
         {"f_rdiv", "function(a, b) if a = null then {n: 0, d: 1} else if b = null then null else if b.n = 0 then null "
                 + "else if b.n < 0 then {n: -f_x(a.n * b.d), d: -f_x(a.d * b.n)} else {n: f_x(a.n * b.d), d: f_x(a.d * b.n)}"},
-        // the quotient for a rounding to k decimals: 34 digits decide it while the digits of the parts and k stay below them
-        {"f_q", "function(r, k) if r = null then null else if string length(string(r.n)) + string length(string(r.d)) + k < 33 then r.n / r.d "
-                + "else assert(0, false, \"" + DIGITS + "\")"},
         // a fraction as text for the next decision: the shortest decimal where there is one, else n/d without the
         // common factors that units and calendars bring in; padding would use up the digits
-        {"f_int", "function(r) (for p in [1, 100, 10000, 1000000, 1000000000, 1000000000000, 1000000000000000] return if decimal(f_x(r.n * p), 0) = r.n * p and decimal(f_x(r.d * p), 0) = r.d * p "
-                + "then {n: decimal(r.n * p, 0), d: decimal(r.d * p, 0)} else null)[item != null][1]"},
+        {"f_int", "function(r) (for p in [1, 100, 10000, 1000000, 1000000000, 1000000000000, 1000000000000000] return if p > 1 and partial[-1] != null then partial[-1] else if decimal(f_x(r.n * p), 0) = r.n * p and decimal(f_x(r.d * p), 0) = r.d * p "
+                + "then {n: decimal(r.n * p, 0), d: decimal(r.d * p, 0)} else null)[-1]"},
         {"f_low", "function(r) (for p in [1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 5, 5, 5, 5, 5, 5, 7, 29, 31, 61, 73] return if p = 1 then r "
                 + "else if modulo(partial[-1].n, p) = 0 and modulo(partial[-1].d, p) = 0 then {n: partial[-1].n / p, d: partial[-1].d / p} else partial[-1])[-1]"},
+        {"f_short", "function(r, k) string length(string(r.n)) + string length(string(r.d)) + k < 33"},
+        // whole parts without a common factor: trailing zeros and calendar weights take digits that say nothing
+        {"f_red", "function(r) (for h in [f_int(r)] return if h = null then r else (for g in [f_gcd(abs(h.n), h.d)] return {n: decimal(h.n / g, 0), d: decimal(h.d / g, 0)})[1])[1]"},
+        // the quotient for a rounding to k decimals: 34 digits decide it while the digits of the parts and k stay below them
+        {"f_q", "function(r, k) if r = null then null else (for s in [if f_short(r, k) then r else f_red(r)] return if f_short(s, k) then s.n / s.d "
+                + "else assert(0, false, \"" + DIGITS + "\"))[1]"},
         {"f_dec", "function(r) (for k in [0, 2, 5, 10, 15] return if string length(string(decimal(r.n / r.d, k) * r.d)) < 34 and decimal(r.n / r.d, k) * r.d = r.n "
                 + "then string(decimal(r.n / r.d, k)) else null)[item != null][1]"},
         {"f_rtext", "function(r, t) if t != null then t else (for g in [f_int(r)] return if g = null then assert(null, false, \"" + DIGITS + "\") else for h in [f_low(g)] return string(h.n) + \"/\" + string(h.d))[1][1]"},
