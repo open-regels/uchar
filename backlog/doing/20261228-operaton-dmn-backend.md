@@ -12,7 +12,7 @@ register, never approximated.
 
 The design note is `spec/proposals/OPERATON-DMN.md`: construct
 inventory (phase 1), the lowering per construct, and the result of the
-design spike.
+design spike. The spike's prototype is `backends/operaton-dmn/spike/`.
 
 Acceptance (prototype stage, not yet a gate):
 - `spec/proposals/OPERATON-DMN.md` gives, per IR construct, the verdict

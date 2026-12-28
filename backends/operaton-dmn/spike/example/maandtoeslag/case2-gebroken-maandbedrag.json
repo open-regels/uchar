@@ -1,0 +1,66 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "A",
+        "objectType": "Aanvrager",
+        "attributes": {
+          "toetsingsinkomen": {
+            "number": "25000.00"
+          }
+        },
+        "roles": {},
+        "characteristics": [],
+        "characteristicTimelines": {
+          "verzekerd": [
+            {
+              "from": "2026-01-01",
+              "to": "2027-01-01"
+            }
+          ],
+          "gehuwd": [
+            {
+              "from": "2026-07-01",
+              "to": "2027-01-01"
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "standaardpremie": {
+        "timeline": [
+          {
+            "from": "2026-01-01",
+            "to": "2026-07-01",
+            "value": {
+              "number": "150.00"
+            }
+          },
+          {
+            "from": "2026-07-01",
+            "to": "2027-01-01",
+            "value": {
+              "number": "160.00"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "A",
+      "attribute": "jaartoeslag",
+      "value": {
+        "number": "1570.00"
+      }
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 # Operaton DMN backend: construct inventory and lowering design
 
 Status: working note of the card `operaton-dmn-backend`
-(`backlog/new/20261228-operaton-dmn-backend.md`). Phase 1 (inventory) is
-filled in; the lowering design is a hypothesis for the design spike and
-is settled only by prototypes on golden cases.
+(`backlog/doing/20261228-operaton-dmn-backend.md`). Phase 1 (inventory, §1–2)
+and the design spike (§3) are done; the prototype is
+`backends/operaton-dmn/spike/`.
 
 ## 1. Target models and what they use
 
@@ -126,43 +126,102 @@ lowering with the empty semantics and defaults, then timelines.
   DMN should follow that contract, so it can be compared with ref and
   Drools mechanically.
 
-## 3. Lowering hypotheses for the spike
+## 3. The spike (2026-12-28)
 
-1. Model shape: one DMN decision per derived member per object type,
-   ordered by the dependency graph; instances as a list of FEEL
-   contexts per object type; roles as lists of labels; the case input
-   (`uchar-case-v0`) mapped to that shape by a generated input adapter.
-2. Helpers: the empty-aware arithmetic and comparisons, Kleene
-   three-valued logic (`{state, value}`) for `inferFromEmpty: false`,
-   rounding, date arithmetic; as function entries of a context inside
-   each literal expression (no BKMs on Operaton; contexts lose their
-   functions between decisions).
-3. Defaults: nested `if` per `PrioritizedDefaults` in priority order,
-   exception groups reconciled first (RS ch. 7.9); conflicts as a value
-   in the decision's channel output.
-4. Timelines: a decision gathering the cut set (all change dates of the
-   operands and parameters), the pointwise logic evaluated per period of
-   it, the result in canonical form (maximal runs); temporal total,
-   time-proportional part, day count and whole-period as their own
-   lowering over the periods, never as a per-period loop alone.
-5. Creation and allocation: allocation as a computation over the
-   recipient list; object and fact creation refused at first (DMN mints
-   no instances), with a register code.
-6. Trace: per decision a parallel output with the deciding rule or
-   default, its `statuteAnnotations` and the values read, shaped after
-   the readings of RS ch. 5.12.
+**Outcome: the approach works.** One generator (`spike/lower.py`) lowers
+the IR; `spike/run.py` evaluates every case on Operaton 2.1.5 and on the
+edge-rule-engine and compares with the hand-written expectations.
 
-## 4. Open questions
+| Zone | Goldens with cases | Played | Failed | Refused by name |
+|---|---|---|---|---|
+| `corpus/golden` | 451 | 212 (623 cases) | 0 | 239 |
+| `toka/cases` | 29 | 18 | 0 | 11 |
 
-- Does Operaton 2.1.5 accept a generated model of this shape and size
-  (one large literal expression per timeline decision), and how fast?
-- Which RegelSpraak model stands for the PRA, given that the PRA's DMN
-  is hand-written?
-- Settled: `Uitzondering op` / `Afwijking van` is uchar's dialect
-  extension (`frontends/regelspraak/grammar/DIVERGENCES.md` §4).
-  Official RegelSpraak v2.3.0 has no exception or priority construct, so
-  models from ALEF reach `PrioritizedDefaults` only through
-  initialisation. Defeasibility matters for Catala and the dialect, not
-  for ALEF input; for ALEF the ordering in §1.5 holds even more.
-- Can ALEF be run headless here (MPS home needed) to produce the SMI
-  JSON and the Java service for the oracle comparison?
+The two engines gave the same result on every one of those cases. Five
+deliberately broken lowerings were each caught by the runner. Played is
+less than half, and uneven: before date arithmetic was added it was 15 of
+the 59 goldens with a `TimelineFacet` and 37 of the 67 with
+`PrioritizedDefaults`. ref, Clingo and the seventeen gates were not run.
+
+### 3.1 What Operaton allows
+
+- A FEEL function in a context can be applied per period inside one
+  literal expression. It cannot cross a decision, call itself or be
+  passed as an argument (the result is null, without an error). So every
+  literal expression carries its own helpers and the generator expands
+  the rest.
+- **A number that crosses a decision becomes a double**, and FEEL has 34
+  digits: `(1/3) * 3 = 1` is false. The IR computes with exact rationals.
+  Numbers therefore cross as text, and a value that can be a fraction is
+  a numerator and a denominator (`"1250/12"`).
+- A sum of fractions needs `partial`, which is not standard FEEL. Both
+  engines have it, and `pa_prognose_2026` already uses it.
+
+### 3.2 The lowering
+
+1. **Shape**: one decision per derived member, one per fact type (its
+   links), one per consistency rule, and `outcome`, which gives all.
+   Input is the `input` of a `uchar-case-v0` document, unchanged.
+2. **Empty**: generated helpers, per operator of RS ch. 1.2.
+3. **Defaults**: the stack becomes a list of candidates in priority
+   order; the first that is justified *and* has a value decides. Nested
+   and unordered exception groups reconcile in the same expression, and
+   the inherited stack (RS ch. 7.10) is composed by the generator.
+4. **Timelines**: collect the change dates of everything the expression
+   reads, evaluate the scalar expression per period, merge equal
+   neighbours. Defaults per period (RS ch. 7.11) need nothing extra.
+5. **Temporal total**: value times length per period, with the length in
+   whole multiples of a common denominator, so part of a month is exact.
+6. **Units**: static. The generator does the algebra of RS ch. 2.6 and
+   writes only constant factors.
+7. **Channel facts** (§9.5): a second expression beside the value.
+   EF-006 and EF-016 become a field `f`, because DMN cannot raise a
+   fault; the caller must check it. EF-036 (a total over an open period)
+   gives null without a marker and still needs one.
+8. **Trace**: every row names the rule or default that decided and its
+   `statuteAnnotations`, per period for a timeline. The decision also
+   carries them in `extensionElements`, which Operaton accepts.
+
+`spike/example/maandtoeslag` shows it from RegelSpraak source: a monthly
+allowance with a partner from July and a premium that changes in July,
+totalled over the year. Amounts and articles are fictitious.
+
+### 3.3 Limits
+
+- **Refused, largest first**: object creation (31), allocation (21),
+  `inferFromEmpty: false` (18), list folds (17), a division inside a
+  condition (17), `WholePeriod` (14), day count and time-proportional
+  part (11), fact creation (9), uniqueness (8). Allocation matters most
+  for ALEF models: it is 6 of the 11 TOKA refusals. Day count, whole
+  period and time-proportional part look feasible with the periods of
+  point 4; allocation as a computation over the recipients. Creation is
+  the one that may not fit DMN.
+- **Scale**: fine for one citizen, not for bulk. The example took 7 ms on
+  Operaton for 1 person, 81 ms for 10, 4.7 s for 100 and 77 s for 400
+  (edge: 1.4 s for 400). A timeline of 240 periods took 1.6 s. Single
+  runs. Every read searches the list of instances again; keyed contexts
+  should help and have not been tried.
+- **Precision**: exact up to 34 digits in the numerator and denominator.
+  Beyond that FEEL rounds silently; the backend needs a guard.
+- **Readability**: the DMN is for machines. People read the RegelSpraak
+  and the trace.
+- **A caution from the spike**: an attribute and a characteristic may
+  share a name. The first version confused the two.
+
+## 4. Recommendation and open questions
+
+- Build the backend in Java, beside `backends/drools`: it can reuse that
+  loader, and the toolchain's CLI can call it. Keep the refusal register
+  and give it the same kind of gate as Clingo (`EXPECTED_CHANNEL`).
+- Order: a guard for precision and EF-036, keyed lookups, day count and
+  whole period, allocation; then decide on creation.
+- Shape the trace after the readings of RS ch. 5.12, so it can be
+  compared with ref and Drools. The spike names the deciding rule and
+  its articles, not yet the values that were read.
+- `Uitzondering op` / `Afwijking van` is uchar's dialect extension
+  (`frontends/regelspraak/grammar/DIVERGENCES.md` §4). Official
+  RegelSpraak v2.3.0 has no exception construct, so ALEF models need the
+  timelines and the empty rules, not the defaults.
+- Which RegelSpraak model stands for the PRA, whose DMN is hand-written?
+- Can ALEF be run headless here (it needs an MPS home) to produce the
+  SMI JSON, and the Java service for the comparison of values?

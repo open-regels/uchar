@@ -1,0 +1,37 @@
+Eenheidsysteem Munt
+    de euro (mv: euros) EUR €
+
+Eenheidsysteem Tijd
+    de maand (mv: maanden) mnd = 1/12 jr
+    het jaar (mv: jaren) jr
+
+Parameter de standaardpremie : Numeriek (getal met 2 decimalen) met eenheid €/mnd voor elke maand;
+
+Objecttype de Aanvrager (mv: Aanvragers) (bezield)
+    het toetsingsinkomen Numeriek (getal met 2 decimalen) met eenheid €/jr;
+    is gehuwd kenmerk (bijvoeglijk) voor elke maand;
+    is verzekerd kenmerk (bijvoeglijk) voor elke maand;
+    de eigen bijdrage Numeriek (getal) met eenheid €/mnd;
+    de maandtoeslag Numeriek (getal) met eenheid €/mnd voor elke maand;
+    de jaartoeslag Numeriek (getal met 2 decimalen) met eenheid €;
+
+// Bron: fictieve Toeslagregeling, art. 1
+Regel eigen bijdrage
+    geldig altijd
+        De eigen bijdrage van een Aanvrager moet berekend worden als 5% van zijn toetsingsinkomen.
+
+// Bron: fictieve Toeslagregeling, art. 2 lid 1
+Regel maandtoeslag
+    geldig altijd
+        De maandtoeslag van een Aanvrager moet berekend worden als de standaardpremie min zijn eigen bijdrage.
+
+// Bron: fictieve Toeslagregeling, art. 2 lid 2
+Uitzondering op maandtoeslag: maandtoeslag met partner
+    geldig altijd
+        De maandtoeslag van een Aanvrager moet berekend worden als 2 maal de standaardpremie min zijn eigen bijdrage
+        indien hij gehuwd is.
+
+// Bron: fictieve Toeslagregeling, art. 3
+Regel jaartoeslag
+    geldig altijd
+        De jaartoeslag van een Aanvrager moet berekend worden als (het totaal van zijn maandtoeslag gedurende de tijd dat hij verzekerd is) rekenkundig afgerond op 2 decimalen.
