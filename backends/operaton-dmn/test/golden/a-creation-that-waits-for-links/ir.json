@@ -1,0 +1,638 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Post",
+        "plural": "Posten",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "totaal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      },
+      {
+        "node": "ObjectType",
+        "name": "Wachter",
+        "animate": true,
+        "plural": "Wachters",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "erfvolgeraantal",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "rang",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [
+      {
+        "node": "FactType",
+        "name": "bezetting",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "post",
+            "objectType": "Post",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "eerste wachter",
+            "objectType": "Wachter",
+            "plural": "eerste wachters",
+            "many": true
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "opvolging",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "voorganger",
+            "objectType": "Wachter",
+            "plural": "voorgangers",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "opvolger",
+            "objectType": "Wachter",
+            "plural": "opvolgers",
+            "many": false
+          }
+        ]
+      },
+      {
+        "node": "FactType",
+        "name": "erflijn",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "erflater",
+            "objectType": "Wachter",
+            "plural": "erflaters",
+            "many": true
+          },
+          {
+            "node": "Role",
+            "name": "erfvolger",
+            "objectType": "Wachter",
+            "plural": "erfvolgers",
+            "many": true
+          }
+        ]
+      }
+    ],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "erfvolgeraantal van een wachter",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "erfvolgeraantal",
+              "subjectType": "Wachter",
+              "source": {
+                "snippet": "Het erfvolgeraantal van een Wachter"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "count",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "erfvolgers",
+                  "subjectType": "Wachter",
+                  "source": {
+                    "snippet": "alle erfvolgers van de Wachter"
+                  }
+                }
+              ],
+              "elementType": "Wachter",
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "erflijn",
+                "role": "erfvolger"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "het aantal erfvolgers van de Wachter"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "totaal van een post",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "totaal",
+              "subjectType": "Post",
+              "source": {
+                "snippet": "Het totaal van een Post"
+              }
+            },
+            "value": {
+              "node": "Aggregation",
+              "kind": "sum",
+              "arguments": [
+                {
+                  "node": "AttributeReference",
+                  "attribute": "erfvolgeraantal",
+                  "subjectType": "Wachter",
+                  "source": {
+                    "snippet": "de erfvolgeraantal"
+                  }
+                }
+              ],
+              "elementType": "Wachter",
+              "sourceRole": {
+                "node": "RoleBinding",
+                "factType": "bezetting",
+                "role": "eerste wachter"
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              },
+              "source": {
+                "snippet": "de som van het erfvolgeraantal van zijn eerste wachters"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "equation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [
+      {
+        "node": "ObjectCreation",
+        "name": "stel de eerste wachter aan",
+        "versions": [
+          {
+            "createdType": "Wachter",
+            "subject": "Post",
+            "assignments": [
+              {
+                "node": "MemberAssignment",
+                "member": "rang",
+                "value": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "1"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "1"
+                  }
+                },
+                "characteristic": false
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            },
+            "connectingRole": {
+              "node": "RoleBinding",
+              "factType": "bezetting",
+              "role": "eerste wachter"
+            }
+          }
+        ]
+      },
+      {
+        "node": "ObjectCreation",
+        "name": "werf de opvolger",
+        "versions": [
+          {
+            "createdType": "Wachter",
+            "subject": "Wachter",
+            "assignments": [
+              {
+                "node": "MemberAssignment",
+                "member": "rang",
+                "value": {
+                  "node": "Binary",
+                  "op": "plus",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "rang",
+                    "subjectType": "Wachter",
+                    "source": {
+                      "snippet": "de rang"
+                    }
+                  },
+                  "right": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "1"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    },
+                    "source": {
+                      "snippet": "1"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  },
+                  "source": {
+                    "snippet": "de rang plus 1"
+                  }
+                },
+                "characteristic": false
+              }
+            ],
+            "condition": {
+              "node": "Compound",
+              "quantifier": "all",
+              "threshold": 0,
+              "parts": [
+                {
+                  "node": "Comparison",
+                  "op": "less",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "rang",
+                    "subjectType": "Wachter",
+                    "source": {
+                      "snippet": "de rang"
+                    }
+                  },
+                  "right": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "6"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    },
+                    "source": {
+                      "snippet": "6"
+                    }
+                  },
+                  "source": {
+                    "snippet": "vergelijking"
+                  }
+                },
+                {
+                  "node": "Comparison",
+                  "op": "greaterOrEqual",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "rang",
+                    "subjectType": "Wachter",
+                    "source": {
+                      "snippet": "de rang"
+                    }
+                  },
+                  "right": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "1"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    },
+                    "source": {
+                      "snippet": "1"
+                    }
+                  },
+                  "source": {
+                    "snippet": "vergelijking"
+                  }
+                },
+                {
+                  "node": "Compound",
+                  "quantifier": "atLeast",
+                  "threshold": 1,
+                  "parts": [
+                    {
+                      "node": "Comparison",
+                      "op": "equal",
+                      "left": {
+                        "node": "AttributeReference",
+                        "attribute": "rang",
+                        "subjectType": "Wachter",
+                        "source": {
+                          "snippet": "de rang"
+                        }
+                      },
+                      "right": {
+                        "node": "Literal",
+                        "value": {
+                          "number": "1"
+                        },
+                        "type": {
+                          "node": "Number",
+                          "whole": true,
+                          "decimals": 0,
+                          "sign": "unspecified"
+                        },
+                        "source": {
+                          "snippet": "1"
+                        }
+                      },
+                      "source": {
+                        "snippet": "vergelijking"
+                      }
+                    },
+                    {
+                      "node": "Compound",
+                      "quantifier": "all",
+                      "threshold": 0,
+                      "parts": [
+                        {
+                          "node": "Comparison",
+                          "op": "equal",
+                          "left": {
+                            "node": "AttributeReference",
+                            "attribute": "rang",
+                            "subjectType": "Wachter",
+                            "source": {
+                              "snippet": "de rang"
+                            }
+                          },
+                          "right": {
+                            "node": "Literal",
+                            "value": {
+                              "number": "2"
+                            },
+                            "type": {
+                              "node": "Number",
+                              "whole": true,
+                              "decimals": 0,
+                              "sign": "unspecified"
+                            },
+                            "source": {
+                              "snippet": "2"
+                            }
+                          },
+                          "source": {
+                            "snippet": "vergelijking"
+                          }
+                        },
+                        {
+                          "node": "QuantifierFold",
+                          "quantifier": "atLeast",
+                          "threshold": 1,
+                          "elementType": "Wachter",
+                          "test": {
+                            "node": "Comparison",
+                            "op": "greaterOrEqual",
+                            "left": {
+                              "node": "AttributeReference",
+                              "attribute": "rang",
+                              "subjectType": "Wachter",
+                              "source": {
+                                "snippet": "de rang"
+                              }
+                            },
+                            "right": {
+                              "node": "Literal",
+                              "value": {
+                                "number": "1"
+                              },
+                              "type": {
+                                "node": "Number",
+                                "whole": true,
+                                "decimals": 0,
+                                "sign": "unspecified"
+                              },
+                              "source": {
+                                "snippet": "1"
+                              }
+                            },
+                            "source": {
+                              "snippet": "vergelijking"
+                            }
+                          },
+                          "sourceRole": {
+                            "node": "RoleBinding",
+                            "factType": "erflijn",
+                            "role": "erflater"
+                          },
+                          "source": {
+                            "snippet": "ten minste een van zijn erflaters"
+                          }
+                        }
+                      ],
+                      "source": {
+                        "snippet": "alle volgende voorwaarden"
+                      }
+                    },
+                    {
+                      "node": "QuantifierFold",
+                      "quantifier": "atLeast",
+                      "threshold": 2,
+                      "elementType": "Wachter",
+                      "test": {
+                        "node": "Comparison",
+                        "op": "greaterOrEqual",
+                        "left": {
+                          "node": "AttributeReference",
+                          "attribute": "rang",
+                          "subjectType": "Wachter",
+                          "source": {
+                            "snippet": "de rang"
+                          }
+                        },
+                        "right": {
+                          "node": "Literal",
+                          "value": {
+                            "number": "1"
+                          },
+                          "type": {
+                            "node": "Number",
+                            "whole": true,
+                            "decimals": 0,
+                            "sign": "unspecified"
+                          },
+                          "source": {
+                            "snippet": "1"
+                          }
+                        },
+                        "source": {
+                          "snippet": "vergelijking"
+                        }
+                      },
+                      "sourceRole": {
+                        "node": "RoleBinding",
+                        "factType": "erflijn",
+                        "role": "erflater"
+                      },
+                      "source": {
+                        "snippet": "ten minste twee van zijn erflaters"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "snippet": "voorwaarden"
+                  }
+                }
+              ],
+              "source": {
+                "snippet": "voorwaarden"
+              }
+            },
+            "validity": {
+              "node": "Validity"
+            },
+            "connectingRole": {
+              "node": "RoleBinding",
+              "factType": "opvolging",
+              "role": "opvolger"
+            }
+          }
+        ]
+      }
+    ],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [
+      {
+        "node": "FactCreation",
+        "name": "erf de directe opvolger",
+        "versions": [
+          {
+            "factType": "erflijn",
+            "anchorRole": "erflater",
+            "targetRole": "erfvolger",
+            "anchor": "Wachter",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "opvolging",
+                "role": "opvolger"
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            }
+          }
+        ]
+      },
+      {
+        "node": "FactCreation",
+        "name": "erf de lijn door",
+        "versions": [
+          {
+            "factType": "erflijn",
+            "anchorRole": "erflater",
+            "targetRole": "erfvolger",
+            "anchor": "Wachter",
+            "path": [
+              {
+                "node": "RoleBinding",
+                "factType": "erflijn",
+                "role": "erfvolger"
+              },
+              {
+                "node": "RoleBinding",
+                "factType": "opvolging",
+                "role": "opvolger"
+              }
+            ],
+            "validity": {
+              "node": "Validity"
+            }
+          }
+        ]
+      }
+    ],
+    "startPointDeterminations": [],
+    "ruleGroups": [
+      {
+        "node": "RuleGroup",
+        "name": "estafette",
+        "recursive": true,
+        "members": [
+          "werf de opvolger",
+          "erf de directe opvolger",
+          "erf de lijn door"
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

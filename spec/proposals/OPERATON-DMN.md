@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 338 (964 cases) | 0 | 1 | 112 |
+| `corpus/golden` | 451 | 345 (979 cases) | 0 | 1 | 105 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 49 | 0 | 2 | 29 |
+| `corpus/red` | 80 | 52 | 0 | 2 | 26 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -327,8 +327,7 @@ The red cases check that the evaluation stops with the right fault.
   object of the input, so every read, fold, default and timeline meets them as
   it meets the others. An assigned value is the input value of the made object.
   The made objects are part of the outcome, with their rule and statute. A made
-  object can be the subject of another creation. Refused: a creation in a
-  recursive group, an undetermined back-link (EF-018), and a characteristic or
+  object can be the subject of another creation. Refused: an undetermined back-link (EF-018), and a characteristic or
   a division on a time-dependent member. 400 subjects with two made objects each
   take 0.9 s on Operaton and 0.3 s on the edge-rule-engine (single runs).
 - **Creation compared with ALEF's own Java** (`aggregatieObjectCreatie`, a test
@@ -422,8 +421,20 @@ The red cases check that the evaluation stops with the right fault.
   on every `wf045-instance-cycle-*` of `corpus/negative`. A chain of 300 permits
   takes 3.2 s on Operaton and 0.6 s on the edge-rule-engine (single runs).
 
-Next: what RegelSpraak can write and this backend refuses. Of the 112 goldens
+- **Recursive rule groups** (RS ch. 5.5), such as a watchman who recruits the
+  next one. The creations that feed themselves, and what they read of each
+  other, share one decision, which repeats them until a round adds nothing.
+  What a round made stays as it was made. An object of generation 101 stops the
+  evaluation (EF-015); objects from a creation outside the group do not count.
+  Links have no such limit in uchar; here a group stops after 10000 rounds
+  (DMN-LIMIT). 100 generations take 0.6 s on both engines, a line of 100
+  objects with the 4950 links it inherits 7 to 8 s (single runs). Refused
+  (DMN-007): a member inside the group that depends on itself in another way.
+- **The verifier goes first.** The backend does not repeat its rules. A
+  recursive group that negates what it makes (WF-046) is ill-formed and was
+  refused with every other group; now it gives a DMN without a meaning.
+
+Next: what RegelSpraak can write and this backend refuses. Of the 105 goldens
 refused, DMN-018 is the largest group (32), but 31 of those are forms that only
-Catala or a hand-written document has. From a RegelSpraak source come, among
-others, recursive rule groups (7) and
+Catala or a hand-written document has. The next largest is
 `inferFromEmpty: false` (17), a mode of uchar itself.

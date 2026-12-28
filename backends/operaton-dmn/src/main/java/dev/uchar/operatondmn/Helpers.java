@@ -41,6 +41,14 @@ final class Helpers {
         {"f_cell", "function(l, k, a, ls) if f_in(l, k) != null then f_in(l, k) else f_nn(f_in(l, a).cells)[item.labels = ls][1].value"},
         {"f_is", "function(l, ts) list contains(ts, f_inst(l).objectType)"},
         {"f_has", "function(l, k) list contains(f_nn(f_inst(l).characteristics), k)"},
+        // the links {p, q} per object on either side, added to those that stood; a link that is laid twice is one link
+        {"f_before", "{p: context([]), q: context([])}"},
+        {"f_index", "function(old, links) (for new in [links[not(list contains(f_nn(get value(old.p, item.p)), item.q))]] return {p: context merge([old.p, context(for l in distinct values(new.p) return {key: l, value: distinct values(concatenate(f_nn(get value(old.p, l)), new[item.p = l].q))})]), "
+                + "q: context merge([old.q, context(for l in distinct values(new.q) return {key: l, value: distinct values(concatenate(f_nn(get value(old.q, l)), new[item.q = l].p))})])})[1]"},
+        // what a round of a recursive group adds to what stands: objects by their label, links by their ends; and how many of the creations `cs` made an object one after the other
+        {"f_more", "function(old, new, objects) concatenate(old, if objects then new[not(list contains(old.label, item.label))] else (for ks in [context(for x in old return {key: f_link(x), value: true})] return new[get value(ks, f_link(item)) = null])[1])"},
+        {"f_link", "function(x) string(x.v) + \":\" + string(string length(x.of)) + \":\" + x.of + x.to"},
+        {"f_generation", "function(l, cs) (for ps in [split(l, \"::\")] return if count(ps) = 1 then 0 else count((for i in 1..(count(ps) - 1) return if i > 1 and partial[-1] = false then false else list contains(cs, ps[i]))[item = true]))[1]"},
         // the place of an object in instance order: those of the input by label, then the made ones by their creation and their subject (ch. 5.7a)
         {"f_place", "function(l) if not(contains(l, \"::\")) then \"0\" + l else (for ps in [split(l, \"::\")] return string join(for i in 1..count(ps) return if i = count(ps) then \"0\" + ps[i] else \"1\" + substring(string(100000 + number(substring(ps[i], 3))), 2), \"\"))[1]"},
         {"f_order_links", "function(ls, own) concatenate(distinct values(own)[list contains(ls, item)], sort(for l in ls[not(list contains(own, item))] return {l: l, p: f_place(l)}, function(x, y) x.p < y.p).l)"},

@@ -50,6 +50,8 @@ final class Lowering extends Expressions {
     /** the decision of the depths per chain of objects, with the fact type that lays it */
     private final Map<String, String> chains = new LinkedHashMap<>();
 
+    private int generations;
+
     private record Body(String code, String name, Collection<JsonNode> forms, Set<Object> needs, Map<Object, List<Set<String>>> walks) {}
 
     Lowering(JsonNode document) {
@@ -61,7 +63,6 @@ final class Lowering extends Expressions {
         factCreations();
         // a start point is read by the members on its timeline only
         if (!rules.path("startPointDeterminations").isEmpty() && document.path("model").findValue("timelineName") != null) throw DmnCode.START_POINT.refuse(null);
-        for (JsonNode g : rules.path("ruleGroups")) if (g.path("recursive").asBoolean()) throw DmnCode.RECURSIVE_GROUP.refuse(g.path("name").asText());
         for (JsonNode r : rules.path("rules")) {
             known(r, "name", "versions", "statuteAnnotations");
             for (JsonNode v : r.get("versions")) {
@@ -180,10 +181,9 @@ final class Lowering extends Expressions {
                 rows.add("(for " + o + " in " + id(d) + "[item.v = " + l.index() + "] return " + (l.anchorRole() == 0 ? "{p: " + o + ".of, q: " + o + ".to}" : "{p: " + o + ".to, q: " + o + ".of}") + ")");
                 if (checks.isEmpty())
                     for (int i = 0; i < 2; i++) // a second filler of a to-one role (ch. 5.5)
-                        if (!fact.get("roles").get(i).path("many").asBoolean()) checks.add("if count(distinct values(r1." + (i == 0 ? "q" : "p") + ")) < count(r1) then assert(null, false, " + lit("EF-017 " + Model.name(fact.get("roles").get(i))) + ") else ");
+                        if (!fact.get("roles").get(i).path("many").asBoolean()) checks.add("if (some e1 in get entries(g1." + (i == 0 ? "q" : "p") + ") satisfies count(e1.value) > 1) then assert(null, false, " + lit("EF-017 " + Model.name(fact.get("roles").get(i))) + ") else ");
             }
-        String side = "context(for l1 in distinct values(r1.%1$s) return {key: l1, value: r1[item.%1$s = l1].%2$s})";
-        return "(for r1 in [distinct values(concatenate(" + String.join(", ", rows) + "))] return " + String.join("", checks) + "{p: " + String.format(side, "p", "q") + ", q: " + String.format(side, "q", "p") + "})[1]";
+        return "(for g1 in [f_index(f_before, concatenate(" + String.join(", ", rows) + "))] return " + String.join("", checks) + "g1)[1]";
     }
 
     /** the links {p, q} of the input, written on either side */
@@ -771,18 +771,84 @@ final class Lowering extends Expressions {
         open.subList(place, open.size()).clear();
         done.addAll(part);
         if (part.size() == 1 && !bodies.get(key).needs().contains(key)) decide(key, name, body, bodies.get(key).needs(), forms);
+        else if (part.stream().anyMatch(Lowering::makes)) generations(part);
         else chain(part);
         return Integer.MAX_VALUE;
     }
 
     private void decide(Object key, String name, String body, Set<Object> needs, Collection<JsonNode> forms) {
-        List<String> entries = new ArrayList<>(), requires = new ArrayList<>(), made = new ArrayList<>();
+        decisions.add(new Decision(id(key), name, key, needs.stream().map(this::id).toList(), wrap(body, needs, List.of(), null), forms));
+    }
+
+    /** a body with the helpers and the rows it reads; `inside` are the keys whose decisions are evaluated here, in their order, after the round `before` */
+    private String wrap(String body, Set<Object> needs, List<Object> inside, String before) {
+        List<String> entries = new ArrayList<>(), made = new ArrayList<>();
         for (Object n : needs) {
-            requires.add(id(n));
             if (n.toString().startsWith("creation ")) made.add(id(n));
-            if (n instanceof Model.Key) entries.add("k_" + id(n) + ": context(for r in " + id(n) + " return {key: r.id, value: r})");
+            if (n instanceof Model.Key && !inside.contains(n)) entries.add(byId(n));
         }
-        decisions.add(new Decision(id(key), name, key, requires, Helpers.wrap(body, entries, made), forms));
+        for (Object n : inside) {
+            int link = facts(inside).indexOf(n); // the links of the round before, to which this one adds
+            entries.add(id(n) + ": " + (link < 0 ? bodies.get(n).code() : "{f_before: " + before + ".x" + link + ", now: " + bodies.get(n).code() + "}.now"));
+            if (n instanceof Model.Key) entries.add(byId(n));
+        }
+        return Helpers.wrap(body, entries, made);
+    }
+
+    private String byId(Object key) { return "k_" + id(key) + ": context(for r in " + id(key) + " return {key: r.id, value: r})"; }
+
+    // ---- creations that feed themselves (ch. 5.5, recursive creation)
+    private static boolean makes(Object key) { return key.toString().startsWith("creation ") || key.toString().startsWith("links "); }
+
+    private static List<Object> facts(List<Object> keys) { return keys.stream().filter(k -> k.toString().startsWith("fact ")).toList(); }
+
+    /**
+     * One decision that repeats the creations until a round makes nothing new, and per creation one with its rows. What
+     * a round made stays as it was made; what the creations read of each other is evaluated anew in every round.
+     */
+    private void generations(List<Object> part) {
+        String at = part.stream().map(k -> k instanceof Model.Key m ? m.type() + "." + m.name() : bodies.get(k).name()).collect(Collectors.joining(", "));
+        List<Object> makers = part.stream().filter(Lowering::makes).toList(), read = new ArrayList<>();
+        Set<String> recursive = new HashSet<>();
+        for (JsonNode g : rules.path("ruleGroups")) if (g.path("recursive").asBoolean()) texts(g.get("members")).forEach(m -> recursive.add(Model.fold(m)));
+        if (makers.stream().noneMatch(k -> recursive.contains(Model.fold(bodies.get(k).name())))) throw DmnCode.CYCLE.refuse(at);
+        while (read.size() + makers.size() < part.size()) // without the creations nothing here reads itself
+            read.add(part.stream().filter(k -> !makes(k) && !read.contains(k) && bodies.get(k).needs().stream().allMatch(n -> !part.contains(n) || makes(n) || read.contains(n)))
+                    .findFirst().orElseThrow(() -> DmnCode.RECURSIVE_GROUP.refuse("beside a member that depends on itself, " + at)));
+        Set<Object> needs = new LinkedHashSet<>();
+        for (Object k : part) needs.addAll(bodies.get(k).needs());
+        String o = var("o"), i = var("i"), p = var("p"), q = var("q");
+        // the generations of an object are the creations of this part at the head of its label (the creation budget)
+        List<String> heads = makings.stream().filter(m -> makers.contains("creation " + m.form())).map(m -> "oc" + m.index()).toList();
+        List<String> sets = new ArrayList<>(), same = new ArrayList<>(), far = new ArrayList<>(), start = new ArrayList<>();
+        for (int k = 0; k < makers.size(); k++) {
+            String rows = id(makers.get(k)), set = "s" + k;
+            boolean objects = makers.get(k).toString().startsWith("creation ");
+            sets.add(set + ": f_more(" + rows + ", " + bodies.get(makers.get(k)).code() + ", " + objects + ")");
+            same.add("count(" + set + ") = count(" + rows + ")");
+            if (objects) far.add("count(" + set + "[f_generation(item.label, " + list(heads) + ") > 100]) > 0");
+            start.add(set + ": []");
+        }
+        for (Object f : facts(read)) {
+            String links = "x" + facts(read).indexOf(f);
+            sets.add(links + ": " + id(f));
+            start.add(links + ": f_before");
+        }
+        String over = far.isEmpty() ? "false" : String.join(" or ", far);
+        String round = "{" + String.join(", ", sets) + ", e: if " + over + " then " + lit("EF-015 the creation budget is exhausted") + " else null, r: if e != null or (" + String.join(" and ", same) + ") then \"\" else null}";
+        String code = wrap(round, needs, read, q);
+        for (int k = makers.size() - 1; k >= 0; k--) code = "(for " + id(makers.get(k)) + " in [" + q + ".s" + k + "] return " + code + ")[1]";
+        // the loop of FEEL has no end of its own: a state that is done is only copied, and two loops keep the copies few
+        String body = "(for " + o + " in 1..100 return (for " + p + " in [if " + o + " = 1 then {" + String.join(", ", start) + ", e: null, r: null} else partial[-1]] return if " + p + ".r != null then " + p + " else (for " + i
+                + " in 1..100 return (for " + q + " in [if " + i + " = 1 then " + p + " else partial[-1]] return if " + q + ".r != null then " + q + " else " + code + ")[1])[-1])[1])[-1]";
+        needs.removeAll(part);
+        String all = "generations " + generations++, end = var("z");
+        List<JsonNode> forms = new ArrayList<>();
+        for (Object k : makers) forms.addAll(bodies.get(k).forms());
+        decide(all, "generations of " + bodies.get(makers.get(0)).name(), "(for " + end + " in [" + body + "] return if " + end + ".e != null then assert(null, false, " + end + ".e) else if " + end
+                + ".r = null then assert(null, false, \"DMN-LIMIT a recursive group of more than 10000 rounds\") else " + end + ")[1]", needs, forms);
+        for (Object k : makers) decide(k, bodies.get(k).name(), id(all) + ".s" + makers.indexOf(k), new LinkedHashSet<>(List.of(all)), bodies.get(k).forms());
+        for (Object k : read) decide(k, bodies.get(k).name(), bodies.get(k).code(), bodies.get(k).needs(), bodies.get(k).forms());
     }
 
     // ---- members that read each other along a chain of objects (ch. 6.2; IR-SPEC ch. 5.3)
@@ -883,7 +949,7 @@ final class Lowering extends Expressions {
     }
 
     /** a decision that only other decisions read */
-    private static boolean inner(Object key) { return Stream.of("fact ", "allocation ", "depth ", "chain ").anyMatch(key.toString()::startsWith); }
+    private static boolean inner(Object key) { return Stream.of("fact ", "allocation ", "depth ", "chain ", "generations ").anyMatch(key.toString()::startsWith); }
 
     /** what each decision of the outcome decides, for a reader of the result */
     private JsonNode manifest() {

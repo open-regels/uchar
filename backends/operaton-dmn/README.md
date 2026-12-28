@@ -10,6 +10,9 @@ Lowers a `uchar-ir-v1` document to a DMN 1.3 model of FEEL literal expressions, 
 From code: `OperatonDmn.of(document)` gives the DMN and a manifest that says what each decision decides. A form the
 backend does not lower raises a `Refusal` with a code of `DmnCode` and gives no DMN; the command line then exits with 2.
 
+A document must have passed the verifier (`spec/verifier`) first. The backend does not repeat its rules: an ill-formed
+document, such as a recursive group that negates what it makes (WF-046), can give a DMN without a meaning.
+
 ## The model
 
 - **Input**: the `input` of a `uchar-case-v0` document as the JSON variables `instances` and `parameters`, and the

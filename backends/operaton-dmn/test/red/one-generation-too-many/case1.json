@@ -1,0 +1,24 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "P1",
+        "objectType": "Post",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {
+      "hoogste rang": {
+        "number": "102"
+      }
+    }
+  },
+  "expectedFault": {
+    "code": "EF-015",
+    "params": {}
+  }
+}

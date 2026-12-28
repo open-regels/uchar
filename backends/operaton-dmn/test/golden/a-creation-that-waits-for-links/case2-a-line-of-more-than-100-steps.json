@@ -1,0 +1,1568 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "W000",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W001"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W001",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W002"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W002",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W003"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W003",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W004"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W004",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W005"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W005",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W006"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W006",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W007"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W007",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W008"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W008",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W009"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W009",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W010"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W010",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W011"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W011",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W012"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W012",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W013"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W013",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W014"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W014",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W015"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W015",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W016"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W016",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W017"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W017",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W018"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W018",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W019"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W019",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W020"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W020",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W021"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W021",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W022"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W022",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W023"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W023",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W024"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W024",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W025"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W025",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W026"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W026",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W027"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W027",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W028"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W028",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W029"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W029",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W030"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W030",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W031"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W031",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W032"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W032",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W033"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W033",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W034"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W034",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W035"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W035",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W036"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W036",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W037"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W037",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W038"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W038",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W039"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W039",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W040"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W040",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W041"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W041",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W042"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W042",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W043"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W043",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W044"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W044",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W045"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W045",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W046"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W046",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W047"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W047",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W048"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W048",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W049"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W049",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W050"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W050",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W051"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W051",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W052"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W052",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W053"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W053",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W054"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W054",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W055"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W055",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W056"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W056",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W057"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W057",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W058"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W058",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W059"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W059",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W060"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W060",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W061"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W061",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W062"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W062",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W063"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W063",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W064"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W064",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W065"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W065",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W066"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W066",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W067"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W067",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W068"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W068",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W069"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W069",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W070"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W070",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W071"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W071",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W072"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W072",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W073"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W073",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W074"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W074",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W075"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W075",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W076"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W076",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W077"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W077",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W078"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W078",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W079"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W079",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W080"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W080",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W081"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W081",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W082"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W082",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W083"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W083",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W084"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W084",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W085"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W085",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W086"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W086",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W087"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W087",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W088"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W088",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W089"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W089",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W090"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W090",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W091"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W091",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W092"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W092",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W093"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W093",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W094"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W094",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W095"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W095",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W096"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W096",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W097"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W097",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W098"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W098",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W099"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W099",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W100"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W100",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W101"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W101",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "W102"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "W102",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "50"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "W000",
+      "attribute": "erfvolgeraantal",
+      "value": {
+        "number": "102"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "W101",
+      "attribute": "erfvolgeraantal",
+      "value": {
+        "number": "1"
+      }
+    }
+  ]
+}

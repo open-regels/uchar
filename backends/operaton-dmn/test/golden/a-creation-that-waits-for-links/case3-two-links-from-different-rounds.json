@@ -1,0 +1,76 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "V0",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "1"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "V1"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "V1",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "opvolger": [
+            "V2"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "V2",
+        "objectType": "Wachter",
+        "attributes": {
+          "rang": {
+            "number": "3"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "V0",
+      "attribute": "erfvolgeraantal",
+      "value": {
+        "number": "5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "erfvolgeraantal",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "erfvolgeraantal",
+      "value": {
+        "number": "3"
+      }
+    }
+  ]
+}
