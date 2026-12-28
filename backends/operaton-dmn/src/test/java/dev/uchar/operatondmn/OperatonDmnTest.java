@@ -90,4 +90,17 @@ class OperatonDmnTest {
         Set<String> ids = new HashSet<>();
         for (DmnCode c : DmnCode.values()) assertTrue(ids.add(c.id()), c.id());
     }
+
+    @Test
+    void aCycleThatNoChainOfObjectsOrdersIsRefused() throws Exception {
+        int seen = 0;
+        try (var dirs = Files.newDirectoryStream(Path.of("../../corpus/negative"), "wf045-instance-cycle-*")) {
+            for (Path d : dirs) {
+                String ir = Files.readString(d.resolve("ir.json"));
+                assertEquals(DmnCode.CYCLE, refusal(ir), d.toString());
+                seen++;
+            }
+        }
+        assertTrue(seen > 0);
+    }
 }

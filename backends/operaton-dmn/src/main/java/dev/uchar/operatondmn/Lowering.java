@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** The lowering of a document: one decision per derived member, fact type, creation, allocation and consistency rule. */
 final class Lowering extends Expressions {
@@ -41,7 +43,14 @@ final class Lowering extends Expressions {
     private final JsonNode rules;
     private final Map<Model.Key, Writers> targets = new LinkedHashMap<>();
     private final List<Decision> decisions = new ArrayList<>();
-    private final Set<Object> done = new HashSet<>(), active = new HashSet<>();
+    private final Set<Object> done = new HashSet<>();
+    /** the keys whose reads are not all lowered yet, in the order in which they were met */
+    private final List<Object> open = new ArrayList<>();
+    private final Map<Object, Body> bodies = new HashMap<>();
+    /** the decision of the depths per chain of objects, with the fact type that lays it */
+    private final Map<String, String> chains = new LinkedHashMap<>();
+
+    private record Body(String code, String name, Collection<JsonNode> forms, Set<Object> needs, Map<Object, List<Set<String>>> walks) {}
 
     Lowering(JsonNode document) {
         super(new Model(document.path("model"), document.path("rules")));
@@ -391,7 +400,7 @@ final class Lowering extends Expressions {
             String row = "(for " + o + " in [{" + String.join(", ", entries) + "}] return {" + (temporal ? "a: " + p : "id: " + s) + ", w: " + o + ".w, x: " + o + ".g.x, ch: " + ch
                     + ", r: " + o + ".g.n, s: f_nn(" + o + ".g.s)})[1]";
             for (Making m : makings) if (m.created().equals(type)) reads.add("creation " + m.form());
-            String objects = "f_all[item.objectType = " + lit(type) + "].label";
+            String objects = "f_own[item.objectType = " + lit(type) + "].label";
             if (!temporal) {
                 branches.add("for " + s + " in " + objects + " return " + row);
                 continue;
@@ -692,6 +701,8 @@ final class Lowering extends Expressions {
         // a parameter read at the evaluation date has a value on it (ch. 8.4)
         for (String v : vintages)
             checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");
+        // the links that lay a chain of objects end (ch. 6.2)
+        chains.forEach((d, fact) -> checks.add("if " + id(d) + ".ends then [] else [" + lit("EF-033 " + fact) + "]"));
         return "(for m1 in [[" + String.join(", ", types) + "]] return concatenate(" + String.join(", ", checks) + ")[item != null])[1]";
     }
 
@@ -706,10 +717,17 @@ final class Lowering extends Expressions {
     }
 
     // ---- the document
-    private void visit(Object key) {
-        if (done.contains(key)) return;
-        if (!active.add(key)) throw DmnCode.CYCLE.refuse(key instanceof Model.Key k ? k.type() + "." + k.name() : key.toString());
+    /**
+     * Lowers what a key decides and first all that it reads. Keys that read each other come together: the result is the
+     * place of the first open key that this one leads to, and the last to be open closes the part (Tarjan).
+     */
+    private int visit(Object key) {
+        if (done.contains(key)) return Integer.MAX_VALUE;
+        if (open.contains(key)) return open.indexOf(key);
+        int place = open.size(), low = place;
+        open.add(key);
         reads = new LinkedHashSet<>();
+        walks = new LinkedHashMap<>();
         String body, name;
         Collection<JsonNode> forms = List.of();
         if (key instanceof Model.Key m) {
@@ -746,17 +764,104 @@ final class Lowering extends Expressions {
             name = Model.name(form);
             forms = List.of(form);
         }
-        Set<Object> needs = reads;
-        for (Object n : needs) visit(n);
+        bodies.put(key, new Body(body, name, forms, reads, walks));
+        for (Object n : bodies.get(key).needs()) low = Math.min(low, visit(n));
+        if (low < place) return low;
+        List<Object> part = List.copyOf(open.subList(place, open.size()));
+        open.subList(place, open.size()).clear();
+        done.addAll(part);
+        if (part.size() == 1 && !bodies.get(key).needs().contains(key)) decide(key, name, body, bodies.get(key).needs(), forms);
+        else chain(part);
+        return Integer.MAX_VALUE;
+    }
+
+    private void decide(Object key, String name, String body, Set<Object> needs, Collection<JsonNode> forms) {
         List<String> entries = new ArrayList<>(), requires = new ArrayList<>(), made = new ArrayList<>();
         for (Object n : needs) {
             requires.add(id(n));
             if (n.toString().startsWith("creation ")) made.add(id(n));
             if (n instanceof Model.Key) entries.add("k_" + id(n) + ": context(for r in " + id(n) + " return {key: r.id, value: r})");
         }
-        active.remove(key);
-        done.add(key);
         decisions.add(new Decision(id(key), name, key, requires, Helpers.wrap(body, entries, made), forms));
+    }
+
+    // ---- members that read each other along a chain of objects (ch. 6.2; IR-SPEC ch. 5.3)
+    /** one decision for the depths of the objects, one that evaluates the members depth by depth, and per member one with its rows */
+    private void chain(List<Object> part) {
+        String at = part.stream().map(k -> k instanceof Model.Key m ? m.type() + "." + m.name() : k.toString()).collect(Collectors.joining(", "));
+        for (Object k : part) if (!(k instanceof Model.Key)) throw DmnCode.CYCLE.refuse(at);
+        Set<String> sides = new LinkedHashSet<>();
+        for (Object k : part) for (Object n : part) bodies.get(k).walks().getOrDefault(n, List.of()).forEach(sides::addAll);
+        // the relation of the chain links an object to its one predecessor, and that of a satellite links it to its one owner
+        JsonNode chained = null;
+        int before = -1;
+        for (JsonNode f : model.facts())
+            for (int i = 0; i < 2 && f.get("roles").size() == 2; i++)
+                if (sides.contains(side(f, Model.name(f.get("roles").get(i)))) && comparable(filler(f, 0), filler(f, 1))) {
+                    if (chained != null || written(f) || f.get("roles").get(i).path("many").asBoolean()) throw DmnCode.CYCLE.refuse(at + ", over " + Model.name(f));
+                    chained = f;
+                    before = i;
+                }
+        if (chained == null) throw DmnCode.CYCLE.refuse(at);
+        String back = side(chained, Model.name(chained.get("roles").get(before))), on = side(chained, Model.name(chained.get("roles").get(1 - before)));
+        Set<String> households = new LinkedHashSet<>(List.of(back)), satellites = new LinkedHashSet<>(), owned = new LinkedHashSet<>();
+        for (JsonNode f : model.facts())
+            for (int i = 0; i < 2 && f != chained && f.get("roles").size() == 2; i++) {
+                String owner = side(f, Model.name(f.get("roles").get(i))), satellite = side(f, Model.name(f.get("roles").get(1 - i)));
+                if (!sides.contains(owner) && !sides.contains(satellite) || !comparable(filler(f, i), filler(chained, 1 - before)) || comparable(filler(f, 0), filler(f, 1))) continue;
+                if (written(f) || f.get("roles").get(i).path("many").asBoolean() || model.below(filler(f, 1 - i)).stream().anyMatch(t -> !owned.add(t))) throw DmnCode.CYCLE.refuse(at + ", over " + Model.name(f));
+                households.addAll(List.of(owner, satellite));
+                satellites.add(satellite);
+            }
+        for (String s : sides) if (!households.contains(s)) throw DmnCode.CYCLE.refuse(at + ", over a relation that reaches other objects of the chain");
+        // within one depth a member comes after those it reads there
+        List<Object> order = new ArrayList<>();
+        while (order.size() < part.size()) {
+            Object next = part.stream().filter(k -> !order.contains(k) && part.stream().allMatch(n -> order.contains(n)
+                    || bodies.get(k).walks().getOrDefault(n, List.of()).stream().allMatch(w -> w.contains(back)))).findFirst().orElseThrow(() -> DmnCode.CYCLE.refuse(at));
+            order.add(next);
+        }
+        Set<Object> needs = new LinkedHashSet<>();
+        for (Object k : part) needs.addAll(bodies.get(k).needs());
+        needs.removeAll(part);
+        String depth = "depth " + chains.size(), rounds = "chain " + chains.size();
+        chains.put(depth, Model.name(chained));
+
+        Set<String> types = new LinkedHashSet<>(model.below(filler(chained, 0)));
+        types.addAll(model.below(filler(chained, 1)));
+        String near = satellites.stream().map(s -> ", flatten(for p1 in h1[n1] return f_nn(get value(" + s + ", p1)))").collect(Collectors.joining());
+        Set<Object> world = needs.stream().filter(n -> !(n instanceof Model.Key)).collect(Collectors.toCollection(LinkedHashSet::new));
+        decide(depth, "depth over " + Model.name(chained), "(for c1 in [f_all[list contains(" + list(List.copyOf(types)) + ", item.objectType)].label] return for h1 in [for n1 in 1..(count(c1) + 1) return if n1 = 1 then c1[count(f_nn(get value("
+                + back + ", item))) = 0] else if count(partial[-1]) = 0 then [] else flatten(for p1 in partial[-1] return f_nn(get value(" + on + ", p1)))] return for h2 in [for n1 in 1..count(h1) return concatenate(h1[n1]" + near
+                + ")] return for h3 in [flatten(h2)] return {ends: count(flatten(h1)) = count(c1), layers: (for n1 in 1..count(h2) return if n1 = 1 then concatenate(h2[1], f_all.label[not(list contains(h3, item))]) else h2[n1])[count(item) > 0]})[1][1][1][1]",
+                world, List.of());
+
+        String n = var("n"), y = var("y"), st = var("st"), steps = "null";
+        for (int i = order.size() - 1; i >= 0; i--) {
+            Body b = bodies.get(order.get(i));
+            String code = "{m: " + i + ", r: " + b.code() + "}";
+            for (Object k : b.needs())
+                if (part.contains(k)) code = "(for k_" + id(k) + " in [context(for r in flatten(" + st + "[item.m = " + order.indexOf(k) + "].r) return {key: r.id, value: r})] return " + code + ")[1]";
+            steps = i == order.size() - 1 ? code : "if modulo(" + n + " - 1, " + order.size() + ") = " + i + " then " + code + " else " + steps;
+        }
+        needs.add(depth);
+        List<JsonNode> all = new ArrayList<>();
+        for (Object k : order) all.addAll(bodies.get(k).forms());
+        decide(rounds, "along " + Model.name(chained), "(for " + y + " in [" + id(depth) + ".layers] return if count(" + y + ") = 0 then [] else for " + n + " in 1..(count(" + y + ") * " + order.size() + ") return (for " + st
+                + " in [partial] return (for f_own in [for l1 in " + y + "[floor((" + n + " - 1) / " + order.size() + ") + 1] return f_inst(l1)] return " + steps + ")[1])[1])[1]", needs, all);
+        for (Object k : order) {
+            Body b = bodies.get(k);
+            decide(k, b.name(), "flatten(" + id(rounds) + "[item.m = " + order.indexOf(k) + "].r)", new LinkedHashSet<>(List.of(rounds)), b.forms());
+        }
+    }
+
+    private String filler(JsonNode fact, int role) { return model.type(fact.get("roles").get(role).get("objectType").asText()); }
+
+    private boolean comparable(String a, String b) { return model.chain(a).contains(b) || model.chain(b).contains(a); }
+
+    /** whether a rule lays links of this fact type */
+    private boolean written(JsonNode fact) {
+        return fact.path("reciprocal").asBoolean() || makings.stream().anyMatch(m -> m.fact() == fact) || linkings.stream().anyMatch(l -> l.fact() == fact);
     }
 
     OperatonDmn lower() {
@@ -772,13 +877,13 @@ final class Lowering extends Expressions {
         List<String> requires = new ArrayList<>(List.of("input"));
         requires.addAll(out);
         for (Linking l : linkings) if (!requires.contains(id("fact " + Model.name(l.fact())))) requires.add(id("fact " + Model.name(l.fact())));
-        decisions.add(new Decision("input", "input", null, List.of(), Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then true else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
+        decisions.add(new Decision("input", "input", null, chains.keySet().stream().map(this::id).toList(), Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then true else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
         decisions.add(new Decision("outcome", "outcome", null, requires, "if input = true then " + rows + " else null", List.of()));
         return new OperatonDmn(DmnWriter.write(decisions), manifest());
     }
 
     /** a decision that only other decisions read */
-    private static boolean inner(Object key) { return key.toString().startsWith("fact ") || key.toString().startsWith("allocation "); }
+    private static boolean inner(Object key) { return Stream.of("fact ", "allocation ", "depth ", "chain ").anyMatch(key.toString()::startsWith); }
 
     /** what each decision of the outcome decides, for a reader of the result */
     private JsonNode manifest() {

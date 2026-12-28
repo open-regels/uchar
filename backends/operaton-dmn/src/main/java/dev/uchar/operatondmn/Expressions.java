@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The lowering of values and conditions to FEEL, for one literal expression at a time. */
@@ -63,6 +65,10 @@ class Expressions {
     final Set<String> vintages = new LinkedHashSet<>();
     /** what the expression at hand reads */
     Set<Object> reads = new LinkedHashSet<>();
+    /** per decision that the expression at hand reads, for each read the sides of the fact types it crosses from the object it starts at */
+    Map<Object, List<Set<String>>> walks = new LinkedHashMap<>();
+    private final Map<String, Set<String>> crossed = new HashMap<>();
+    private static final Pattern STEP = Pattern.compile("d_\\w+\\.[pq]\\b|\\be\\d+\\b");
     private int fresh;
     /** whether the condition at hand is that of a writer, where a whole-period qualifier is a truth per bucket */
     private boolean gating;
@@ -152,7 +158,22 @@ class Expressions {
         });
     }
 
-    String row(Model.Key key, String label) { return "get value(" + rows(key) + ", " + label + ")"; }
+    /** the sides of the fact types in the code of a label; an element of a fold stands for those of its range */
+    private Set<String> crossed(String code) {
+        Set<String> out = new LinkedHashSet<>();
+        for (Matcher m = STEP.matcher(code); m.find(); )
+            if (m.group().contains(".")) out.add(m.group());
+            else out.addAll(crossed.getOrDefault(m.group(), Set.of()));
+        return out;
+    }
+
+    /** where the links to the objects that fill `role` stand, by the object they start at */
+    String side(JsonNode fact, String role) { return id("fact " + Model.name(fact)) + "." + (Model.same(Model.name(fact.get("roles").get(0)), role) ? "q" : "p"); }
+
+    String row(Model.Key key, String label) {
+        walks.computeIfAbsent(key, k -> new ArrayList<>()).add(crossed(label));
+        return "get value(" + rows(key) + ", " + label + ")";
+    }
 
     /** labels of the objects that fill `role` of `fact`, linked to `start` */
     String links(JsonNode fact, String role, String start) {
@@ -169,7 +190,7 @@ class Expressions {
                 population(l.anchor());
                 population(l.target());
             }
-        return "f_nn(get value(" + id(d) + "." + (Model.same(Model.name(fact.get("roles").get(0)), role) ? "q" : "p") + ", " + start + "))";
+        return "f_nn(get value(" + side(fact, role) + ", " + start + "))";
     }
 
     String typeList(String type) { return list(model.below(type)); }
@@ -687,6 +708,7 @@ class Expressions {
         String code = order ? inOrder(h[0], steps.get(0), start) : h[0], t = model.type(h[1]);
         for (JsonNode b : steps.subList(1, steps.size())) { // the flat union: an object counts once (ch. 3.4b)
             String e = var("e");
+            crossed.put(e, crossed(code));
             h = hop(b, e);
             code = "distinct values(flatten(for " + e + " in " + code + " return " + (order ? inOrder(h[0], b, e) : h[0]) + "))";
             t = model.type(h[1]);
@@ -698,7 +720,9 @@ class Expressions {
                 t = el;
             } else if (!model.chain(t).contains(el)) throw DmnCode.FOLD.refuse(el + " beside its role");
         }
-        return new Range(element == null ? var("e") : element, t, code);
+        String e = element == null ? var("e") : element;
+        crossed.put(e, crossed(code));
+        return new Range(e, t, code);
     }
 
     private String filtered(JsonNode node, Range r, Env inner) {

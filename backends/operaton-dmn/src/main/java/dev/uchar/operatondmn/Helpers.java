@@ -32,6 +32,8 @@ final class Helpers {
         {"f_par", "function(n) if get value(parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(parameters, n)"},
         // the objects by their label: those of the input and those that the creations named in `wrap` make
         {"f_all", "instances"},
+        // the objects that a member is decided for; along a chain those of one depth
+        {"f_own", "f_all"},
         {"f_ix", "context(for x in f_all return {key: x.label, value: x})"},
         {"f_inst", "function(l) get value(f_ix, l)"},
         {"f_in", "function(l, a) get value(f_inst(l).attributes, a)"},

@@ -1,0 +1,428 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "V1",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2023-12-31"
+          },
+          "stopdag": {
+            "date": "2023-12-26"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T1"
+          ],
+          "vorige vergunning": [
+            "V7"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T1",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V2",
+        "objectType": "Noodvergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2022-06-30"
+          },
+          "stopdag": {
+            "date": "2022-06-23"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T2"
+          ],
+          "vorige vergunning": [
+            "V4"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T2",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V3",
+        "objectType": "Noodvergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2021-12-31"
+          },
+          "stopdag": {
+            "date": "2021-12-11"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T3"
+          ],
+          "vorige vergunning": [
+            "V9"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T3",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V4",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2021-06-30"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T4"
+          ],
+          "vorige vergunning": [
+            "V9"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T4",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V5",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2019-12-31"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T5"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T5",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V7",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2022-12-31"
+          },
+          "stopdag": {
+            "date": "2022-12-21"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T7"
+          ],
+          "vorige vergunning": [
+            "V3"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T7",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V8",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2023-06-30"
+          },
+          "stopdag": {
+            "date": "2023-06-27"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T8"
+          ],
+          "vorige vergunning": [
+            "V2"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T8",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V9",
+        "objectType": "Vergunning",
+        "attributes": {
+          "basiseinddag": {
+            "date": "2020-12-31"
+          },
+          "stopdag": {
+            "date": "2020-12-01"
+          }
+        },
+        "roles": {
+          "termijn": [
+            "T9"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "T9",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "T0",
+        "objectType": "Termijn",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "characteristicPresent",
+      "label": "V1",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2024-01-10"
+      }
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "T1",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "T1",
+      "attribute": "overschot"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V2",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2022-06-30"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "T2",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "T2",
+      "attribute": "overschot",
+      "value": {
+        "number": "7"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V3",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2022-01-30"
+      }
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "T3",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "T3",
+      "attribute": "overschot"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V4",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2021-07-30"
+      }
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "T4",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "T4",
+      "attribute": "overschot"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V5",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V5",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2019-12-31"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "T5",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "T5",
+      "attribute": "overschot"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V7",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2022-12-31"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "T7",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "T7",
+      "attribute": "overschot",
+      "value": {
+        "number": "10"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V8",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V8",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2023-07-07"
+      }
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "T8",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "T8",
+      "attribute": "overschot"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V9",
+      "characteristic": "verlengd"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V9",
+      "attribute": "verlengde einddag",
+      "value": {
+        "date": "2020-12-31"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "T9",
+      "characteristic": "overdraagbaar"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "T9",
+      "attribute": "overschot",
+      "value": {
+        "number": "30"
+      }
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "T0",
+      "characteristic": "overdraagbaar"
+    }
+  ]
+}

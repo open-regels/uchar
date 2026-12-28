@@ -1,6 +1,5 @@
 # Documents this backend does not play: <zone> <name> <code>. RUNNER: test/replay.py has no reading for an expectation.
 corpus/golden ambiguous-fold-role-name DMN-015
-corpus/golden anchor-hub-own-hops DMN-035
 corpus/golden anchor/jutterswet-aanmeldquotum DMN-018
 corpus/golden anchor/jutterswet-aanspraaktelling DMN-018
 corpus/golden anchor/jutterswet-beschikkingsom DMN-018
@@ -69,7 +68,6 @@ corpus/golden jutterswet-tariefrecht-catala DMN-027
 corpus/golden jutterswet-tekst-van-een-waarde DMN-018
 corpus/golden jutterswet-tempototaal DMN-029
 corpus/golden jutterswet-tempovouw DMN-017
-corpus/golden jutterswet-termijnoverdracht DMN-035
 corpus/golden jutterswet-uniekwantor DMN-028
 corpus/golden jutterswet-uniestratum DMN-028
 corpus/golden jutterswet-unievoorwaarde DMN-028
@@ -77,9 +75,6 @@ corpus/golden jutterswet-vaarwaterspelling DMN-018
 corpus/golden jutterswet-vaarwatertoeslag-catala DMN-018
 corpus/golden jutterswet-vangstwaardering DMN-012
 corpus/golden jutterswet-vast-startpunt DMN-013
-corpus/golden jutterswet-vergunningketen DMN-035
-corpus/golden jutterswet-vergunningketen-eigenaarsrol DMN-035
-corpus/golden jutterswet-vergunningtermijnen DMN-035
 corpus/golden jutterswet-verzuimrente-dagen-afgerond DMN-029
 corpus/golden jutterswet-volledig-gegeven DMN-001
 corpus/golden jutterswet-vondstunie DMN-028
@@ -123,7 +118,6 @@ corpus/red context-value-de-dag-outside-day-kind DMN-027
 corpus/red day-kind-reference-other-day DMN-032
 corpus/red filled-count-temporal-set-source DMN-017
 corpus/red finite-chain-over-budget DMN-007
-corpus/red instance-order-link-cycle DMN-035
 corpus/red irrational-power-without-rounding DMN-023
 corpus/red jutterswet-attribuut-gevuld-en-leeg DMN-001
 corpus/red jutterswet-budgetgrens-over DMN-007

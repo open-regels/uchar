@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 333 (951 cases) | 0 | 1 | 117 |
+| `corpus/golden` | 451 | 338 (964 cases) | 0 | 1 | 112 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 48 | 0 | 2 | 30 |
+| `corpus/red` | 80 | 49 | 0 | 2 | 29 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -412,8 +412,18 @@ The red cases check that the evaluation stops with the right fault.
   calendar days. Refused: a count between two instants, and a kind whose
   condition divides.
 
-Next: what RegelSpraak can write and this backend refuses. Of the 117 goldens
+- **A value that reads the same value of the previous object** (RS ch. 6.2, the
+  instance-ordered cycle), such as a permit extended by what was left of the
+  one before it. DMN has no recursion between decisions, so the members that
+  read each other share one decision, which evaluates them object by object
+  along the chain; each still has a decision of its own with its rule and
+  statute. Links that go round stop the evaluation (EF-033). Any other cycle is
+  refused (DMN-035), and the backend judges that itself: the unit tests hold it
+  on every `wf045-instance-cycle-*` of `corpus/negative`. A chain of 300 permits
+  takes 3.2 s on Operaton and 0.6 s on the edge-rule-engine (single runs).
+
+Next: what RegelSpraak can write and this backend refuses. Of the 112 goldens
 refused, DMN-018 is the largest group (32), but 31 of those are forms that only
 Catala or a hand-written document has. From a RegelSpraak source come, among
-others, recursion (7) and
+others, recursive rule groups (7) and
 `inferFromEmpty: false` (17), a mode of uchar itself.
