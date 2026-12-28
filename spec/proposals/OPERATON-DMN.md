@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 345 (979 cases) | 0 | 1 | 105 |
+| `corpus/golden` | 451 | 371 (1028 cases) | 0 | 1 | 79 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 52 | 0 | 2 | 26 |
+| `corpus/red` | 80 | 66 | 0 | 0 | 14 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -251,9 +251,7 @@ The red cases check that the evaluation stops with the right fault.
   therefore lowered to nested `if`s, in the order of RS ch. 5.10. A quantifier
   fold whose test can stop the evaluation reads its members in the order of
   RS ch. 5.7a, up to the one that settles the outcome.
-- **Three known deviations.** `corpus/red`, twice: a `Let` with an empty binder
-  is empty at once, so a fault of an operand read before the binder is lost.
-  `date-with-parts` has a case in the year 12026.
+- **One known deviation**: `date-with-parts` has a case in the year 12026.
 - **Speed** (corrects §3.3): keyed contexts and a smaller result take the example
   for 400 persons from 77 s to 0.8 s on Operaton (edge 0.5 s). Single runs.
 - **Digits**: a sum of fractions takes a common denominator and a fraction is
@@ -434,7 +432,25 @@ The red cases check that the evaluation stops with the right fault.
   recursive group that negates what it makes (WF-046) is ill-formed and was
   refused with every other group; now it gives a DMN without a meaning.
 
-Next: what RegelSpraak can write and this backend refuses. Of the 105 goldens
-refused, DMN-018 is the largest group (32), but 31 of those are forms that only
-Catala or a hand-written document has. The next largest is
+- **Names** (`Let`, RS ch. 10.6). FEEL has no way to leave an expression from
+  within, so a value or condition that reads a name is a record: its value, what
+  it deposits, and the `Let` that it ends. Its operands are evaluated in the
+  order of RS ch. 5.11, and none after the one that ends it. A name whose value
+  can stop the evaluation is evaluated only where it is read. A name inside a
+  whole period stays refused (DMN-027).
+- **Powers** (RS ch. 2.2) with an exponent that is a literal, whole or a number
+  of halves: exact, and a root is rounded once from the exact square. An
+  irrational root without a rounding stops the evaluation (EF-045). A root that
+  needs more than 34 digits under way does so too (DMN-LIMIT).
+- **A count over a union of sets**, **a value read on a date** (`TemporalRead`),
+  a listed sum with a fallback, and an **unresolved part of the source**, which
+  stops the evaluation only where it is reached (EF-019).
+- **Names in the input** are compared as uchar compares them, without regard to
+  case and white space. A decision `given` holds the input in the declared
+  spelling, and every other decision reads that. A name given twice in two
+  spellings stops the evaluation.
+
+Next: the goal is that all goldens and red cases play, forms that only Catala or
+a hand-written document has included. Of the 79 goldens refused, the largest
+group is lists, structures, sum types and `Match` (about 45), then
 `inferFromEmpty: false` (17), a mode of uchar itself.

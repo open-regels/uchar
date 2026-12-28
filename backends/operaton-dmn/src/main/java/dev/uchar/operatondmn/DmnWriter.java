@@ -1,6 +1,7 @@
 package dev.uchar.operatondmn;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Writes decisions as DMN 1.3. The extension elements carry where a decision comes from: rule, source text, statute. */
@@ -22,7 +23,9 @@ final class DmnWriter {
             }
             x.append("  <variable id=\"v_").append(id).append("\" name=\"").append(id).append("\"/>\n");
             int i = 0;
-            for (String r : d.requires())
+            List<String> requires = new ArrayList<>(d.requires());
+            if (!id.equals("given") && d.body().contains("given.")) requires.add("given");
+            for (String r : requires)
                 x.append("  <informationRequirement id=\"r_").append(id).append('_').append(i++).append("\"><requiredDecision href=\"#").append(r).append("\"/></informationRequirement>\n");
             x.append("  <literalExpression id=\"l_").append(id).append("\" expressionLanguage=\"feel\"><text>").append(escape(d.body())).append("</text></literalExpression>\n</decision>\n");
         }

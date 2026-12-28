@@ -35,9 +35,7 @@ fs.writeFileSync(process.argv[4],JSON.stringify(out))"""
 
 # documents this backend answers otherwise, with the reason; counted apart, and an entry that no longer applies fails
 KNOWN = {
-    "clamp-reads-bounds-in-order": "a Let with an empty binder is empty at once; a fault of an operand read before the binder is lost",
     "date-with-parts": "FEEL has no date after the year 9999, and a case has the year 12026",
-    "duration-reads-van-before-tot": "the same",
 }
 
 
@@ -131,44 +129,55 @@ def canonical(segs):
     return out
 
 
+def norm(name):
+    """a name as names are compared: without regard to case and to the length of white space"""
+    return " ".join(name.split()).lower()
+
+
 def with_cells(attributes):
-    """input attributes by name in lower case, a cell as an attribute of its own"""
+    """input attributes by their compared name, a cell as an attribute of its own"""
     out = {}
     for n, v in (attributes or {}).items():
-        out |= {f"{n}[{', '.join(c['labels'])}]".lower(): c["value"] for c in v["cells"]} if "cells" in v else {n.lower(): v}
+        out |= {norm(f"{n}[{', '.join(c['labels'])}]"): c["value"] for c in v["cells"]} if "cells" in v else {norm(n): v}
     return out
 
 
 def links(ir, case, manifest, result):
     """per fact type of two roles the pairs of labels in the order of its roles: those of the input and those a creation lays"""
-    types, out = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}, collections.defaultdict(set)
+    types, out = {norm(t["name"]): t for t in ir["model"]["objectTypes"]}, collections.defaultdict(set)
 
     def chain(t):
         while t:
-            yield t.lower()
-            t = types[t.lower()].get("supertype")
+            yield norm(t)
+            t = types[norm(t)].get("supertype")
 
+    mutual = {f["name"] for f in ir["model"].get("factTypes", []) if f.get("reciprocal")}
     for f in ir["model"].get("factTypes", []):
-        for i in range(2 if len(f["roles"]) == 2 else 0):
-            near, far = f["roles"][i], f["roles"][1 - i]
+        roles = f["roles"] * (2 if f.get("reciprocal") else 1) # its one role is on both sides
+        for i in range(2 if len(roles) == 2 else 0):
+            near, far = roles[i], roles[1 - i]
             for o in case["input"]["instances"]:
-                if near["objectType"].lower() in chain(o["objectType"]):
-                    out[f["name"]] |= {(o["label"], x) if i == 0 else (x, o["label"]) for n in {far["name"], far.get("plural")} for x in o["roles"].get(n, [])}
+                if norm(near["objectType"]) in chain(o["objectType"]):
+                    out[f["name"]] |= {(o["label"], x) if i == 0 else (x, o["label"]) for n, xs in o["roles"].items() if norm(n) in {norm(far["name"]), norm(far.get("plural") or far["name"])} for x in xs}
+        if f.get("reciprocal"):
+            out[f["name"]] |= {p[::-1] for p in out[f["name"]]}
     for d, m in manifest.items():
         for r in (result[d] or []) if "links" in m else []:
             if l := m["links"][r["v"]]:
                 pair = r["of"], r.get("to", r.get("label"))
                 out[l["fact"]].add(pair if l["of"] == 0 else pair[::-1])
+                if l["fact"] in mutual:
+                    out[l["fact"]].add(pair if l["of"] else pair[::-1])
     return out
 
 
 def compare(ir, case, manifest, result):
     """the expectations of a case that the result misses"""
-    types = {t["name"].lower(): t for t in ir["model"]["objectTypes"]}
+    types = {norm(t["name"]): t for t in ir["model"]["objectTypes"]}
     inputs = {i["label"]: i for i in case["input"]["instances"]}
     rows, facts, bad = {}, set(), []
     inputs |= {r["label"]: r for d, m in manifest.items() if "creation" in m for r in result[d] or []}
-    groups = {(g["subject"].lower(), (g.get("attribute") or g["characteristic"]).lower()): f"{g['subject']}.{g.get('attribute') or g['characteristic']}" for g in ir["rules"].get("prioritizedDefaults", [])}
+    groups = {(norm(g["subject"]), norm(g.get("attribute") or g["characteristic"])): f"{g['subject']}.{g.get('attribute') or g['characteristic']}" for g in ir["rules"].get("prioritizedDefaults", [])}
     for d, m in manifest.items():
         for r in result[d] or []:
             if "creation" in m:
@@ -180,26 +189,26 @@ def compare(ir, case, manifest, result):
                 facts.add((r["rule"], r["id"], r["ch"]))
                 continue
             char = "characteristic" in m
-            rows[m["type"], (m["characteristic"] if char else m["attribute"]).lower(), char, r["id"]] = r
+            rows[m["type"], norm(m["characteristic"] if char else m["attribute"]), char, r["id"]] = r
             if r.get("x"):
                 facts.add((r["x"], r["id"], "EF-027"))
             # what a defaults group deposits stands under the member it writes (ch. 7.9)
-            group = groups.get((m["type"].lower(), (m["characteristic"] if char else m["attribute"]).lower()))
+            group = groups.get((norm(m["type"]), norm(m["characteristic"] if char else m["attribute"])))
             facts |= {(f, r["id"], c) for f in ([group] if group else m["forms"]) for c in set(r.get("ch") or []) - {"EF-027"}}
 
     def got(l, name, char):
-        t = types[inputs[l]["objectType"].lower()]
+        t = types[norm(inputs[l]["objectType"])]
         while True:
-            decl = next((x for x in t["characteristics" if char else "attributes"] if x["name"].lower() in (name.lower(), name.lower().partition("[")[0])), None)
+            decl = next((x for x in t["characteristics" if char else "attributes"] if norm(x["name"]) in (norm(name), norm(name).partition("[")[0])), None)
             if decl:
                 break
-            t = types[t["supertype"].lower()]
-        r = rows.get((t["name"], name.lower(), char, l))
+            t = types[norm(t["supertype"])]
+        r = rows.get((t["name"], norm(name), char, l))
         conv = lambda w: Fraction(w) if w is not None and not char and decl["datatype"]["node"] == "Number" else w
         if r is None:
             if char:
-                return name in inputs[l]["characteristics"]
-            v = with_cells(inputs[l]["attributes"]).get(name.lower())
+                return norm(name) in map(norm, inputs[l]["characteristics"])
+            v = with_cells(inputs[l]["attributes"]).get(norm(name))
             return [(g.get("from", ""), g.get("to", "~"), value(g["value"])) for g in v["timeline"]] if v and "timeline" in v else value(v)
         if "t" in r:
             return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
@@ -212,11 +221,11 @@ def compare(ir, case, manifest, result):
         near = set()
         t = inputs[l]["objectType"]
         while t:
-            near.add(t.lower())
-            t = types[t.lower()].get("supertype")
+            near.add(norm(t))
+            t = types[norm(t)].get("supertype")
         name, fact = (ref["role"], ref.get("factType")) if isinstance(ref, dict) else (ref, None)
-        hits = [(f["name"], i) for f in ir["model"]["factTypes"] for i, r in enumerate(f["roles"]) if len(f["roles"]) == 2 and name.lower() in (r["name"].lower(), (r.get("plural") or "").lower())
-                and f["roles"][1 - i]["objectType"].lower() in near and fact in (None, f["name"])]
+        hits = [(f["name"], i) for f in ir["model"]["factTypes"] for i, r in enumerate(f["roles"]) if (len(f["roles"]) == 2 or f.get("reciprocal")) and norm(name) in (norm(r["name"]), norm(r.get("plural") or ""))
+                and norm(f["roles"][len(f["roles"]) - 1 - i]["objectType"]) in near and fact in (None, f["name"])]
         if len(hits) != 1:
             raise Outside("a role that names " + str(len(hits)) + " relations")
         (f, i), = hits

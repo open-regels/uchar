@@ -1,0 +1,1411 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "K1",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K2",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "0.0625"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K3",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "2.25"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K4",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K5",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "-4"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K6",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "0.0002"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K7",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "12.3456"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K8",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "1.0201"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K9",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "1.41"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "2.82"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "0.7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "1.42"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "2.83"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "0.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "1.41"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "2.83"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "1.41"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "2.82"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "0.7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "1.42"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "2.83"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "0.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 4",
+      "value": {
+        "number": "16"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "macht -3",
+      "value": {
+        "number": "0.125"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "0.25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "0.25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "0.02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "0.02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "0.25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "0.25"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "0.02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 4",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "macht -3",
+      "value": {
+        "number": "4096"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "1.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "3.37"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "0.66"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "1.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "3.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "0.67"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "1.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "3.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.67"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "1.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "3.37"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "0.66"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "1.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "3.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "0.67"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 4",
+      "value": {
+        "number": "25.629"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "macht -3",
+      "value": {
+        "number": "0.088"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -0.5 floor"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -0.5 ceiling"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -0.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -0.5 towardZero"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -0.5 awayFromZero"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 4",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "macht -3"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 0.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 1.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht -0.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 0.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 1.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht -0.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 0.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 1.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht -0.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 0.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 1.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht -0.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 0.5 awayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht 1.5 awayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K5",
+      "attribute": "macht -0.5 awayFromZero"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "macht 4",
+      "value": {
+        "number": "256"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "macht -3",
+      "value": {
+        "number": "-0.016"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "70.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "0.02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "70.72"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "70.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "70.71"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "0.02"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "0.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "70.72"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 4",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "macht -3",
+      "value": {
+        "number": "125000000000"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "3.51"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "43.37"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "0.28"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "3.52"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "43.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "0.29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "3.51"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "43.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.28"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "3.51"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "43.37"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "0.28"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "3.52"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "43.38"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "0.29"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 4",
+      "value": {
+        "number": "23229.978"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K7",
+      "attribute": "macht -3",
+      "value": {
+        "number": "0.001"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0.5 floor",
+      "value": {
+        "number": "1.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 1.5 floor",
+      "value": {
+        "number": "1.03"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -0.5 floor",
+      "value": {
+        "number": "0.99"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0.5 ceiling",
+      "value": {
+        "number": "1.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 1.5 ceiling",
+      "value": {
+        "number": "1.04"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -0.5 ceiling",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0.5 halfAwayFromZero",
+      "value": {
+        "number": "1.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 1.5 halfAwayFromZero",
+      "value": {
+        "number": "1.03"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -0.5 halfAwayFromZero",
+      "value": {
+        "number": "0.99"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0.5 towardZero",
+      "value": {
+        "number": "1.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 1.5 towardZero",
+      "value": {
+        "number": "1.03"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -0.5 towardZero",
+      "value": {
+        "number": "0.99"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0.5 awayFromZero",
+      "value": {
+        "number": "1.01"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 1.5 awayFromZero",
+      "value": {
+        "number": "1.04"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -0.5 awayFromZero",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 4",
+      "value": {
+        "number": "1.083"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht 0",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K8",
+      "attribute": "macht -3",
+      "value": {
+        "number": "0.942"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 1.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -0.5 floor"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 1.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -0.5 ceiling"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 1.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -0.5 halfAwayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 1.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -0.5 towardZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0.5 awayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 1.5 awayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -0.5 awayFromZero"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 4"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht 0"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K9",
+      "attribute": "macht -3"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 awayFromZero",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 awayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 ceiling",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 ceiling",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 floor",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 floor",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 halfAwayFromZero",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 halfAwayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 towardZero",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -0.5 towardZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht -3",
+      "label": "K4",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 0.5 awayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 0.5 ceiling",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 0.5 floor",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 0.5 halfAwayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 0.5 towardZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 1.5 awayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 1.5 ceiling",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 1.5 floor",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 1.5 halfAwayFromZero",
+      "label": "K5",
+      "code": "EF-044"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "macht 1.5 towardZero",
+      "label": "K5",
+      "code": "EF-044"
+    }
+  ]
+}

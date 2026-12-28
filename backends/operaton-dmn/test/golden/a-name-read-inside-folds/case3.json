@@ -1,0 +1,123 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "K6",
+        "objectType": "Kist",
+        "attributes": {
+          "deler": {
+            "number": "1"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V8",
+            "V9"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "V8",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "4"
+          },
+          "stuks": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V9",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "1"
+          },
+          "stuks": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "telling in filter"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "som met terugval"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "genest"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "toets"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "tot de eerste lezing"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "al beslist",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "lijst",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

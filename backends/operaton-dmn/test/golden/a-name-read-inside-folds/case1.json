@@ -1,0 +1,740 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "K1",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "3"
+          },
+          "deler": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V1",
+            "V2",
+            "V3"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K2",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "3"
+          },
+          "deler": {
+            "number": "0"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V4"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K3",
+        "objectType": "Kist",
+        "attributes": {
+          "deler": {
+            "number": "4"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V5"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K4",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "5"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K5",
+        "objectType": "Kist",
+        "attributes": {
+          "maat": {
+            "number": "4"
+          },
+          "deler": {
+            "number": "2"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V6",
+            "V7"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "K6",
+        "objectType": "Kist",
+        "attributes": {
+          "deler": {
+            "number": "1"
+          }
+        },
+        "roles": {
+          "vondsten": [
+            "V8",
+            "V9"
+          ]
+        },
+        "characteristics": []
+      },
+      {
+        "label": "V8",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "4"
+          },
+          "stuks": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V9",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "1"
+          },
+          "stuks": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V1",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "4"
+          },
+          "stuks": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V2",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "2"
+          },
+          "stuks": {
+            "number": "9"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V3",
+        "objectType": "Vondst",
+        "attributes": {
+          "stuks": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V4",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V5",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "1"
+          },
+          "stuks": {
+            "number": "1"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V6",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "9"
+          },
+          "stuks": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V7",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "5"
+          },
+          "stuks": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "telling in filter",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "som met terugval",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "2.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "genest",
+      "value": {
+        "number": "6"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "toets",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "tot de eerste lezing",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "al beslist",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K1",
+      "attribute": "lijst",
+      "value": {
+        "number": "4.5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "telling in filter",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "som met terugval",
+      "value": {
+        "number": "3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "genest",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "toets",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K2",
+      "attribute": "deling in naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "tot de eerste lezing",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "al beslist",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K2",
+      "attribute": "lijst",
+      "value": {
+        "number": "3"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K3",
+      "attribute": "telling in filter"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K3",
+      "attribute": "som met terugval"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K3",
+      "attribute": "genest"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K3",
+      "attribute": "toets"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K3",
+      "attribute": "tot de eerste lezing"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "al beslist",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K3",
+      "attribute": "lijst",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "telling in filter",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "som met terugval",
+      "value": {
+        "number": "5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "genest",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "toets",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "tot de eerste lezing",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "al beslist",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K4",
+      "attribute": "ongelezen"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K4",
+      "attribute": "lijst",
+      "value": {
+        "number": "5"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "telling in filter",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "som met terugval",
+      "value": {
+        "number": "14"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "3"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "genest",
+      "value": {
+        "number": "7"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "toets",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "tot de eerste lezing",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "al beslist",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K5",
+      "attribute": "lijst",
+      "value": {
+        "number": "6"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "telling in filter"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "som met terugval"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "eenmaal",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "genest"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "toets"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "deling in naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "K6",
+      "attribute": "tot de eerste lezing"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "al beslist",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "ongelezen",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "K6",
+      "attribute": "lijst",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "deling in naam",
+      "label": "K2",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "eenmaal",
+      "label": "K2",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "eenmaal",
+      "label": "K4",
+      "code": "EF-031"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "lijst",
+      "label": "K2",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "lijst",
+      "label": "K4",
+      "code": "EF-031"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "toets",
+      "label": "K1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "toets",
+      "label": "K2",
+      "code": "EF-031"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "toets",
+      "label": "K5",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "tot de eerste lezing",
+      "label": "K1",
+      "code": "EF-005"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "tot de eerste lezing",
+      "label": "K2",
+      "code": "EF-031"
+    },
+    {
+      "kind": "inconsistent",
+      "rule": "tot de eerste lezing",
+      "label": "K5",
+      "code": "EF-005"
+    }
+  ]
+}

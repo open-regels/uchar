@@ -1,0 +1,1122 @@
+{
+  "format": "uchar-ir-v1",
+  "model": {
+    "objectTypes": [
+      {
+        "node": "ObjectType",
+        "name": "Kist",
+        "plural": "Kisten",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "maat",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "deler",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "telling in filter",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "som met terugval",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "eenmaal",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "genest",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "toets",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "deling in naam",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "tot de eerste lezing",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "al beslist",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "ongelezen",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "lijst",
+            "datatype": {
+              "node": "Number",
+              "whole": false,
+              "decimals": 2,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      },
+      {
+        "node": "ObjectType",
+        "name": "Vondst",
+        "plural": "Vondsten",
+        "attributes": [
+          {
+            "node": "Attribute",
+            "name": "gewicht",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          },
+          {
+            "node": "Attribute",
+            "name": "stuks",
+            "datatype": {
+              "node": "Number",
+              "whole": true,
+              "decimals": 0,
+              "sign": "unspecified"
+            }
+          }
+        ],
+        "characteristics": []
+      }
+    ],
+    "factTypes": [
+      {
+        "node": "FactType",
+        "name": "inhoud",
+        "reciprocal": false,
+        "roles": [
+          {
+            "node": "Role",
+            "name": "kist",
+            "objectType": "Kist",
+            "many": false
+          },
+          {
+            "node": "Role",
+            "name": "vondst",
+            "objectType": "Vondst",
+            "plural": "vondsten",
+            "many": true
+          }
+        ]
+      }
+    ],
+    "parameters": [],
+    "domains": [],
+    "unitSystems": [],
+    "dimensions": [],
+    "timelines": [],
+    "dayKinds": []
+  },
+  "rules": {
+    "rules": [
+      {
+        "node": "Rule",
+        "name": "telling in filter",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "telling in filter",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "count",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "vondsten",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Comparison",
+                  "op": "greater",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "gewicht",
+                    "subjectType": "Vondst"
+                  },
+                  "right": {
+                    "node": "BinderRef",
+                    "name": "k"
+                  }
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "som met terugval",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "som met terugval",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "sum",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "gewicht",
+                    "subjectType": "Vondst"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Comparison",
+                  "op": "greater",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "gewicht",
+                    "subjectType": "Vondst"
+                  },
+                  "right": {
+                    "node": "BinderRef",
+                    "name": "k"
+                  }
+                },
+                "emptyFallback": {
+                  "node": "BinderRef",
+                  "name": "k"
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "eenmaal",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "eenmaal",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "Binary",
+                "op": "plus",
+                "left": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "maat",
+                    "subjectType": "Kist"
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "deler",
+                    "subjectType": "Kist"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "right": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "0"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "body": {
+                "node": "Rounding",
+                "base": {
+                  "node": "Binary",
+                  "op": "plus",
+                  "left": {
+                    "node": "BinderRef",
+                    "name": "k"
+                  },
+                  "right": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "1"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "mode": "floor",
+                "decimals": 2,
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 2,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "genest",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "genest",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Binary",
+                "op": "plus",
+                "left": {
+                  "node": "Literal",
+                  "value": {
+                    "number": "1"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "right": {
+                  "node": "Let",
+                  "binder": "k2",
+                  "value": {
+                    "node": "AttributeReference",
+                    "attribute": "deler",
+                    "subjectType": "Kist"
+                  },
+                  "body": {
+                    "node": "Binary",
+                    "op": "plus",
+                    "left": {
+                      "node": "BinderRef",
+                      "name": "k2"
+                    },
+                    "right": {
+                      "node": "BinderRef",
+                      "name": "k"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "toets",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "toets",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "count",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "vondsten",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Compound",
+                  "quantifier": "atLeast",
+                  "threshold": 1,
+                  "parts": [
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "AttributeReference",
+                        "attribute": "stuks",
+                        "subjectType": "Vondst"
+                      },
+                      "right": {
+                        "node": "BinderRef",
+                        "name": "k"
+                      }
+                    },
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "Binary",
+                        "op": "dividedBy",
+                        "left": {
+                          "node": "AttributeReference",
+                          "attribute": "gewicht",
+                          "subjectType": "Vondst"
+                        },
+                        "right": {
+                          "node": "AttributeReference",
+                          "attribute": "stuks",
+                          "subjectType": "Vondst"
+                        },
+                        "type": {
+                          "node": "Number",
+                          "whole": false,
+                          "decimals": 0,
+                          "sign": "unspecified"
+                        }
+                      },
+                      "right": {
+                        "node": "BinderRef",
+                        "name": "k"
+                      }
+                    }
+                  ]
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "deling in naam",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "deling in naam",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "Binary",
+                "op": "dividedBy",
+                "left": {
+                  "node": "AttributeReference",
+                  "attribute": "maat",
+                  "subjectType": "Kist"
+                },
+                "right": {
+                  "node": "AttributeReference",
+                  "attribute": "deler",
+                  "subjectType": "Kist"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "count",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "vondsten",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Comparison",
+                  "op": "greater",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "gewicht",
+                    "subjectType": "Vondst"
+                  },
+                  "right": {
+                    "node": "BinderRef",
+                    "name": "k"
+                  }
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "tot de eerste lezing",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "tot de eerste lezing",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "count",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "vondsten",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Compound",
+                  "quantifier": "all",
+                  "threshold": 0,
+                  "parts": [
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "Binary",
+                        "op": "dividedBy",
+                        "left": {
+                          "node": "AttributeReference",
+                          "attribute": "gewicht",
+                          "subjectType": "Vondst"
+                        },
+                        "right": {
+                          "node": "AttributeReference",
+                          "attribute": "stuks",
+                          "subjectType": "Vondst"
+                        },
+                        "type": {
+                          "node": "Number",
+                          "whole": false,
+                          "decimals": 0,
+                          "sign": "unspecified"
+                        }
+                      },
+                      "right": {
+                        "node": "Literal",
+                        "value": {
+                          "number": "0"
+                        },
+                        "type": {
+                          "node": "Number",
+                          "whole": true,
+                          "decimals": 0,
+                          "sign": "unspecified"
+                        }
+                      }
+                    },
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "AttributeReference",
+                        "attribute": "gewicht",
+                        "subjectType": "Vondst"
+                      },
+                      "right": {
+                        "node": "BinderRef",
+                        "name": "k"
+                      }
+                    }
+                  ]
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "al beslist",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "al beslist",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "k",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "maat",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Aggregation",
+                "kind": "count",
+                "arguments": [
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "vondsten",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "elementType": "Vondst",
+                "filter": {
+                  "node": "Compound",
+                  "quantifier": "atLeast",
+                  "threshold": 1,
+                  "parts": [
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "AttributeReference",
+                        "attribute": "gewicht",
+                        "subjectType": "Vondst"
+                      },
+                      "right": {
+                        "node": "Literal",
+                        "value": {
+                          "number": "0"
+                        },
+                        "type": {
+                          "node": "Number",
+                          "whole": true,
+                          "decimals": 0,
+                          "sign": "unspecified"
+                        }
+                      }
+                    },
+                    {
+                      "node": "Comparison",
+                      "op": "greater",
+                      "left": {
+                        "node": "AttributeReference",
+                        "attribute": "gewicht",
+                        "subjectType": "Vondst"
+                      },
+                      "right": {
+                        "node": "BinderRef",
+                        "name": "k"
+                      }
+                    }
+                  ]
+                },
+                "sourceRole": {
+                  "node": "RoleBinding",
+                  "factType": "inhoud",
+                  "role": "vondst"
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "ongelezen",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "ongelezen",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Let",
+              "binder": "d",
+              "value": {
+                "node": "AttributeReference",
+                "attribute": "deler",
+                "subjectType": "Kist"
+              },
+              "body": {
+                "node": "Let",
+                "binder": "j",
+                "value": {
+                  "node": "ContextValue",
+                  "name": "evaluationYear",
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "body": {
+                  "node": "IfThenElse",
+                  "condition": {
+                    "node": "Comparison",
+                    "op": "greater",
+                    "left": {
+                      "node": "BinderRef",
+                      "name": "d"
+                    },
+                    "right": {
+                      "node": "Literal",
+                      "value": {
+                        "number": "100"
+                      },
+                      "type": {
+                        "node": "Number",
+                        "whole": true,
+                        "decimals": 0,
+                        "sign": "unspecified"
+                      }
+                    }
+                  },
+                  "then": {
+                    "node": "BinderRef",
+                    "name": "j"
+                  },
+                  "else": {
+                    "node": "Literal",
+                    "value": {
+                      "number": "1"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": true,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    }
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": true,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": true,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "type": {
+                "node": "Number",
+                "whole": true,
+                "decimals": 0,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      },
+      {
+        "node": "Rule",
+        "name": "lijst",
+        "versions": [
+          {
+            "validity": {
+              "node": "Validity"
+            },
+            "target": {
+              "node": "AttributeReference",
+              "attribute": "lijst",
+              "subjectType": "Kist"
+            },
+            "value": {
+              "node": "Rounding",
+              "base": {
+                "node": "Aggregation",
+                "kind": "sum",
+                "arguments": [
+                  {
+                    "node": "Binary",
+                    "op": "dividedBy",
+                    "left": {
+                      "node": "AttributeReference",
+                      "attribute": "maat",
+                      "subjectType": "Kist"
+                    },
+                    "right": {
+                      "node": "AttributeReference",
+                      "attribute": "deler",
+                      "subjectType": "Kist"
+                    },
+                    "type": {
+                      "node": "Number",
+                      "whole": false,
+                      "decimals": 0,
+                      "sign": "unspecified"
+                    }
+                  },
+                  {
+                    "node": "AttributeReference",
+                    "attribute": "maat",
+                    "subjectType": "Kist"
+                  }
+                ],
+                "emptyFallback": {
+                  "node": "Binary",
+                  "op": "dividedBy",
+                  "left": {
+                    "node": "AttributeReference",
+                    "attribute": "maat",
+                    "subjectType": "Kist"
+                  },
+                  "right": {
+                    "node": "AttributeReference",
+                    "attribute": "deler",
+                    "subjectType": "Kist"
+                  },
+                  "type": {
+                    "node": "Number",
+                    "whole": false,
+                    "decimals": 0,
+                    "sign": "unspecified"
+                  }
+                },
+                "type": {
+                  "node": "Number",
+                  "whole": false,
+                  "decimals": 0,
+                  "sign": "unspecified"
+                }
+              },
+              "mode": "floor",
+              "decimals": 2,
+              "type": {
+                "node": "Number",
+                "whole": false,
+                "decimals": 2,
+                "sign": "unspecified"
+              }
+            },
+            "kind": "attribute",
+            "presentation": "calculation"
+          }
+        ]
+      }
+    ],
+    "dayKindDefinitions": [],
+    "objectCreations": [],
+    "allocations": [],
+    "consistencies": [],
+    "uniquenesses": [],
+    "factCreations": [],
+    "startPointDeterminations": [],
+    "ruleGroups": []
+  },
+  "diagnostics": []
+}

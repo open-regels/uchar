@@ -28,8 +28,9 @@ final class Model {
 
     static String name(JsonNode n) { return n.get("name").asText(); }
 
+    /** a name as names are compared: without regard to case, and with every run of white space as one space */
     static String fold(String s) {
-        StringBuilder b = new StringBuilder(s);
+        StringBuilder b = new StringBuilder(s.replaceAll("[ \\t]+", " ").replaceAll("^ | $", ""));
         for (int i = 0; i < b.length(); i++) if (b.charAt(i) >= 'A' && b.charAt(i) <= 'Z') b.setCharAt(i, (char) (b.charAt(i) + 32));
         return b.toString();
     }

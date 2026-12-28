@@ -200,7 +200,7 @@ final class Lowering extends Expressions {
                     if (!shared.isEmpty() && names(g.get("roles").get(1 - j)).stream().map(Model::fold).anyMatch(folded::contains)) throw DmnCode.AMBIGUOUS_ROLE.refuse(Model.name(role));
                 }
             String reach = names.stream().map(n -> "f_nn(get value(o1.roles, " + lit(n) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
-            rows.add("flatten(for o1 in instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
+            rows.add("flatten(for o1 in given.instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
                     + (i == 0 ? "{p: o1.label, q: t1}" : "{p: t1, q: o1.label}") + ")");
         }
         return rows;
@@ -634,6 +634,35 @@ final class Lowering extends Expressions {
         return rows.size() == 1 ? rows.get(0) : "concatenate(" + String.join(", ", rows) + ")";
     }
 
+    /** the input with its names in the spelling of the declarations, as every other decision reads it */
+    private String given() {
+        List<String> types = new ArrayList<>();
+        for (String t : model.types()) {
+            Set<String> names = new LinkedHashSet<>(), marks = new LinkedHashSet<>(), roles = new LinkedHashSet<>();
+            for (String d : model.chain(t)) {
+                for (JsonNode m : model.members(d, false)) names.add(m.has("cell") ? m.get("cell").get("attribute").asText() : Model.name(m));
+                for (JsonNode m : model.members(d, true)) marks.add(Model.name(m));
+                roles.addAll(rolesFrom(d));
+            }
+            types.add("{t: " + lit(t) + ", a: " + list(List.copyOf(names)) + ", c: " + list(List.copyOf(marks)) + ", r: " + list(List.copyOf(roles)) + "}");
+        }
+        List<String> parameters = new ArrayList<>();
+        for (JsonNode p : model.parameters()) parameters.add(Model.name(p));
+        return "(for m1 in [[" + String.join(", ", types) + "]] return {parameters: f_respell(parameters, " + list(parameters) + "), instances: for o1 in instances return (for n1 in [f_spell(o1.objectType, m1.t)] return for t1 in [m1[item.t = n1][1]] return "
+                + "if t1 = null or n1 = o1.objectType and f_known(f_keys(o1.attributes), t1.a) and f_known(f_nn(o1.characteristics), t1.c) and f_known(f_keys(o1.characteristicTimelines), t1.c) and f_known(f_keys(o1.roles), t1.r) then o1 "
+                + "else context merge([o1, {objectType: n1, attributes: f_respell(o1.attributes, t1.a), characteristics: for c1 in f_nn(o1.characteristics) return f_spell(c1, t1.c), "
+                + "characteristicTimelines: f_respell(o1.characteristicTimelines, t1.c), roles: f_respell(o1.roles, t1.r)}]))[1][1]})[1]";
+    }
+
+    /** the names of the roles that an object of exactly this declared type may write its links under */
+    private List<String> rolesFrom(String type) {
+        List<String> roles = new ArrayList<>();
+        for (JsonNode f : model.facts())
+            for (int i = 0; i < f.get("roles").size(); i++) // the one role of a reciprocal fact type is on both sides
+                if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(type)) roles.addAll(names(f.get("roles").get(f.get("roles").size() - 1 - i)));
+        return roles;
+    }
+
     /**
      * What is wrong with the input, a list of messages. An undeclared name or a malformed number would be read as an
      * absent value, so each stops the evaluation, like the faults of the case input in RUNTIME-SEMANTICS ch. 5.7b.
@@ -653,9 +682,7 @@ final class Lowering extends Expressions {
                     numeric(m, numbers);
                     kinds.add(kind(m));
                 }
-                for (JsonNode f : model.facts())
-                    for (int i = 0; i < f.get("roles").size(); i++) // the one role of a reciprocal fact type is on both sides
-                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d)) roles.addAll(names(f.get("roles").get(f.get("roles").size() - 1 - i)));
+                roles.addAll(rolesFrom(d));
                 for (JsonNode m : model.members(d, true)) {
                     (m.has("timeline") ? timed : marks).add(Model.name(m));
                     if (m.has("timeline") && derived.contains(new Model.Key(d, Model.name(m), true))) written.add(Model.name(m));
@@ -679,9 +706,9 @@ final class Lowering extends Expressions {
         String misfit = "flatten(for d1 in %s return for n1 in f_nums(get value(%s, d1.n)) return if number(n1) = null then \"DMN-INPUT not a number: \" + d1.n "
                 + "else if decimal(number(n1), d1.k) != number(n1) then \"EF-004 \" + d1.n + \" \" + n1 else null)";
         List<String> checks = new ArrayList<>(List.of(
-                "if count(instances[contains(item.label, \"::\")]) > 0 then [\"DMN-INPUT a label with :: , which made objects have\"] else []",
-                "if count(distinct values(instances.label)) < count(instances) then [\"EF-039 a label occurs twice\"] else []",
-                "flatten(for o1 in instances return for t1 in [m1[item.t = o1.objectType][1]] return if t1 = null then [\"EF-040 not declared: \" + o1.objectType] else concatenate("
+                "if count(given.instances[contains(item.label, \"::\")]) > 0 then [\"DMN-INPUT a label with :: , which made objects have\"] else []",
+                "if count(distinct values(given.instances.label)) < count(given.instances) then [\"EF-039 a label occurs twice\"] else []",
+                "flatten(for o1 in given.instances return for t1 in [m1[item.t = o1.objectType][1]] return if t1 = null then [\"EF-040 not declared: \" + o1.objectType] else concatenate("
                         + String.format(undeclared, "f_keys(o1.attributes)", "t1.a") + ", " + String.format(undeclared, "f_nn(o1.characteristics)", "t1.c") + ", "
                         + String.format(undeclared, "f_keys(o1.characteristicTimelines)", "t1.k") + ", "
                         + "(for n1 in f_keys(o1.characteristicTimelines)[list contains(t1.w, item)] return \"EF-041 \" + n1), "
@@ -695,9 +722,9 @@ final class Lowering extends Expressions {
                         + "if count(distinct values(ls)) < count(ls) then [\"EF-035 a cell occurs twice: \" + z1.n] else [])), "
                         + String.format(misfit, "t1.d", "o1.attributes") + "))",
                 "if asOfDate != null and date(asOfDate) = null then [\"EF-003 no date: \" + asOfDate] else []",
-                String.format(undeclared, "f_keys(parameters)", list(parameters)),
-                String.format(unfit, "[" + String.join(", ", kinds) + "]", "parameters"),
-                String.format(misfit, "[" + String.join(", ", numbers) + "]", "parameters")));
+                String.format(undeclared, "f_keys(given.parameters)", list(parameters)),
+                String.format(unfit, "[" + String.join(", ", kinds) + "]", "given.parameters"),
+                String.format(misfit, "[" + String.join(", ", numbers) + "]", "given.parameters")));
         // a parameter read at the evaluation date has a value on it (ch. 8.4)
         for (String v : vintages)
             checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");
@@ -943,6 +970,7 @@ final class Lowering extends Expressions {
         List<String> requires = new ArrayList<>(List.of("input"));
         requires.addAll(out);
         for (Linking l : linkings) if (!requires.contains(id("fact " + Model.name(l.fact())))) requires.add(id("fact " + Model.name(l.fact())));
+        decisions.add(new Decision("given", "given", null, List.of(), Helpers.wrap(given(), List.of(), List.of()), List.of()));
         decisions.add(new Decision("input", "input", null, chains.keySet().stream().map(this::id).toList(), Helpers.wrap("(for u1 in [" + inputCheck() + "] return if count(u1) = 0 then true else assert(null, false, u1[1]))[1]", List.of(), List.of()), List.of()));
         decisions.add(new Decision("outcome", "outcome", null, requires, "if input = true then " + rows + " else null", List.of()));
         return new OperatonDmn(DmnWriter.write(decisions), manifest());

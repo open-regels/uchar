@@ -29,9 +29,14 @@ final class Helpers {
         // the evaluation date and a parameter, which a case that does not give them cannot read (EF-011, EF-014)
         {"f_today", "function(u) if asOfDate = null then assert(null, false, \"EF-011 no evaluation date\") else asOfDate"},
         {"f_win", "function(a, b) if asOfDate = null then assert(false, false, \"EF-012 a validity window without an evaluation date\") else a <= asOfDate and (b = \"~\" or asOfDate <= b)"},
-        {"f_par", "function(n) if get value(parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(parameters, n)"},
+        {"f_par", "function(n) if get value(given.parameters, n) = null then assert(null, false, \"EF-014 \" + n) else get value(given.parameters, n)"},
+        // names of the input in the spelling of the declarations `ns`; one that is not declared stays as it is
+        {"f_name", "function(s) lower case(string join(split(s, \"[ \\t]+\")[item != \"\"], \" \"))"},
+        {"f_known", "function(ks, ns) count(ks[not(list contains(ns, item))]) = 0"},
+        {"f_spell", "function(k, ns) if list contains(ns, k) then k else (for f in [f_name(k)] return for d in [ns[f_name(item) = f][1]] return if d = null then k else d)[1][1]"},
+        {"f_respell", "function(c, ns) if c = null or f_known(f_keys(c), ns) then c else (for es in [for e in get entries(c) return {key: f_spell(e.key, ns), value: e.value}] return if count(distinct values(es.key)) < count(es) then assert(null, false, \"DMN-INPUT a name given twice\") else context(es))[1]"},
         // the objects by their label: those of the input and those that the creations named in `wrap` make
-        {"f_all", "instances"},
+        {"f_all", "given.instances"},
         // the objects that a member is decided for; along a chain those of one depth
         {"f_own", "f_all"},
         {"f_ix", "context(for x in f_all return {key: x.label, value: x})"},
@@ -128,6 +133,16 @@ final class Helpers {
         {"f_walk", "function(q, hs) if q.g + (if count(hs) = 0 then q.w + 1 else abs(f_days(q.d, hs[1], 1))) > 40000 then {r: \"\", e: \"EF-009 no day of the kind within 40000 days\"} else if count(hs) >= q.n then {r: hs[q.n]} else f_walkto(f_dplus(q.d, q.w * q.u, \"P1D\"), q.n - count(hs), if count(hs) = 0 then q.g + q.w else q.w - abs(f_days(q.d, hs[-1], 1)), q.u, 366)"},
         {"f_found", "function(q) if q.e = null then q.r else assert(null, false, q.e)"},
         {"f_between", "function(a, b) if a = b then [] else if f_days(if a < b then a else b, if a < b then b else a, 1) > 200000 then assert([], false, \"DMN-LIMIT a count over more than 200000 days\") else for i in 1..abs(f_days(a, b, 1)) return string(date(if a < b then a else b) + i * duration(\"P1D\"))"},
+        // records {v, ch, s} of a value: a read of a binder, which ends the Let `t` where it is empty; what came before a record; and rows up to the first that ends a Let
+        {"f_need", "function(r, t) if r.s != null or r.v != null then r else {v: null, ch: r.ch, s: t}"},
+        {"f_then", "function(ch, r) {v: r.v, ch: concatenate(ch, r.ch), s: r.s}"},
+        {"f_each", "function(rs) (for stop in [(if count(rs) = 0 then [] else for i in 1..count(rs) return if rs[i].s != null then i else null)[item != null][1]] return if stop = null then {ch: flatten(rs.ch), s: null} else {ch: flatten((for i in 1..stop return rs[i]).ch), s: rs[stop].s})[1]"},
+        // powers and square roots of a fraction (ch. 2.2); `x` is the base before its power `p`
+        {"f_pow", "function(x, n) if x = null then null else if n = 0 then {n: 1, d: 1} else (for p in [(for i in 1..abs(n) return if i = 1 then x else f_rmul(partial[-1], x))[-1]] return if n < 0 then f_rdiv({n: 1, d: 1}, p) else p)[1]"},
+        {"f_isqrt", "function(m) if m = 0 then 0 else (for a in [sqrt(m)] return for b in [floor((a + m / a) / 2, 0)] return max([b - 1, b, b + 1][item >= 0 and item * item <= m]))[1][1]"},
+        {"f_root", "function(x, p) if x = null or x.n < 0 or p = null then null else (for a in [f_isqrt(p.n)] return for b in [f_isqrt(p.d)] return if a * a = p.n and b * b = p.d then {n: a, d: b} else assert(null, false, \"EF-045 an irrational root without a rounding\"))[1][1]"},
+        {"f_rootr", "function(x, p, mode, k) if x = null or x.n < 0 or p = null then null else (for s in [f_x(p.n * 100 ** k)] return for t in [f_isqrt(floor(s / p.d, 0))] return for up in [if t * t * p.d = s then 0 else if mode = \"ceiling\" or mode = \"awayFromZero\" then 1 "
+                + "else if mode = \"halfAwayFromZero\" and (2 * t + 1) * (2 * t + 1) * p.d <= 4 * s then 1 else 0] return (t + up) / 10 ** k)[1][1][1]"},
         {"f_clamp", "function(x, lo, hi) if x = null then null else if hi != null and (if lo != null and x < lo then lo else x) > hi then hi else if lo != null and x < lo then lo else x"},
         // buckets of k months: the first day of the one that holds a day, and of the next one
         {"f_bs", "function(c, k) if k = 1 then substring(c, 1, 7) + \"-01\" else substring(c, 1, 4) + \"-01-01\""},
@@ -194,7 +209,7 @@ final class Helpers {
                     for (String[] h : ALL) if (h[0].equals(m.group())) todo.add(h[1]);
         }
         StringBuilder out = new StringBuilder("{\n");
-        for (String[] h : ALL) if (need.contains(h[0])) out.append("  ").append(h[0]).append(": ").append(h[0].equals("f_all") && !made.isEmpty() ? "concatenate(instances, " + String.join(", ", made) + ")" : h[1]).append(",\n");
+        for (String[] h : ALL) if (need.contains(h[0])) out.append("  ").append(h[0]).append(": ").append(h[0].equals("f_all") && !made.isEmpty() ? "concatenate(given.instances, " + String.join(", ", made) + ")" : h[1]).append(",\n");
         for (String e : entries) out.append("  ").append(e).append(",\n");
         return out.append("  result: ").append(body).append("\n}.result").toString();
     }
