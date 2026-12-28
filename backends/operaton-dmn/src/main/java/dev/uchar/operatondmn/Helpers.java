@@ -147,6 +147,21 @@ final class Helpers {
         // records {v, ch, s} of a value: a read of a binder, which ends the Let `t` where it is empty; what came before a record; and rows up to the first that ends a Let
         {"f_need", "function(r, t) if r.s != null or r.v != null then r else {v: null, ch: r.ch, s: t}"},
         {"f_then", "function(ch, r) {v: r.v, ch: concatenate(ch, r.ch), s: r.s}"},
+        // what a document that infers nothing from an empty value adds (ch. 1.5): whether the case names a member or a role of
+        // an object in a list, whether a mark is a fault, and the members of a composite counted, one after an undetermined one provisionally
+        {"f_says", "function(l, k, ns) count((for n in f_nn(get value(f_inst(l), k)) return f_name(n))[list contains(ns, item)]) > 0"},
+        {"f_fault", "function(s) if s = null then false else starts with(s, \"!\")"},
+        {"f_tally", "function(t, p, v) if t.u then {h: t.h + (if v = true then 1 else 0), f: t.f + (if v = false then 1 else 0), u: true, ch: t.ch, s: null} else {h: t.h + (if v = true then 1 else 0), f: t.f + (if v = false then 1 else 0), "
+                + "u: v = null, ch: concatenate(t.ch, p.ch), s: if p.s = \"?\" then null else p.s}"},
+        // the outcome k of a default or a chain: d decides w, c conflicts, a gives way, v open with the constant w, o open, ! faults with e.
+        // one below `a`, the constant of an open default above it: the outcome r that ends the chain, or the constant for the rest of it
+        {"f_const", "function(w, ch) if w = null then {k: \"o\", ch: ch} else {k: \"v\", w: w, ch: ch}"},
+        {"f_above", "function(a, r) if a = null then (if r.k = \"a\" then {end: null, on: null} else if r.k = \"v\" then {end: null, on: {w: r.w}} else {end: r, on: null}) else if r.k = \"a\" then {end: null, on: a} "
+                + "else if r.k = \"v\" and r.w = a.w then {end: null, on: a} else if r.k = \"d\" and r.w = a.w then {end: {k: \"d\", w: r.w, ch: [], n: r.n, s: r.s}, on: null} else {end: {k: \"o\", ch: []}, on: null}"},
+        // the members of a group: a conflict under the path p, or what they agree on
+        {"f_agree", "function(rs, p) if count(rs[item.k = \"!\"]) > 0 then rs[item.k = \"!\"][1] else if count(rs[item.k = \"c\"]) > 0 then rs[item.k = \"c\"][1] else if count(distinct values(rs[item.k = \"d\"].w)) > 1 then {k: \"c\", x: p, ch: [\"EF-027\"]} "
+                + "else if count(rs[item.k = \"o\"]) > 0 or count(distinct values(rs[item.k = \"d\" or item.k = \"v\"].w)) > 1 then {k: \"o\", ch: []} else if count(rs[item.k = \"d\"]) > 0 then rs[item.k = \"d\"][1] "
+                + "else if count(rs[item.k = \"v\"]) > 0 then rs[item.k = \"v\"][1] else {k: \"a\", ch: []}"},
         {"f_each", "function(rs) (for stop in [(if count(rs) = 0 then [] else for i in 1..count(rs) return if rs[i].s != null then i else null)[item != null][1]] return if stop = null then {ch: flatten(rs.ch), s: null} else {ch: flatten((for i in 1..stop return rs[i]).ch), s: rs[stop].s})[1]"},
         // powers and square roots of a fraction (ch. 2.2); `x` is the base before its power `p`
         {"f_pow", "function(x, n) if x = null then null else if n = 0 then {n: 1, d: 1} else (for p in [(for i in 1..abs(n) return if i = 1 then x else f_rmul(partial[-1], x))[-1]] return if n < 0 then f_rdiv({n: 1, d: 1}, p) else p)[1]"},

@@ -234,9 +234,9 @@ The Java backend replaces the prototype. Where this section differs from
 
 | Zone | With cases | Played | Failed | Known deviation | Refused |
 |---|---|---|---|---|---|
-| `corpus/golden` | 451 | 432 (1186 cases) | 0 | 1 | 18 |
+| `corpus/golden` | 451 | 450 (1278 cases) | 0 | 1 | 0 |
 | `toka/cases` | 29 | 29 | 0 | 0 | 0 |
-| `corpus/red` | 80 | 75 | 0 | 0 | 5 |
+| `corpus/red` | 80 | 80 | 0 | 0 | 0 |
 
 Both engines give the same result on every golden and TOKA case played.
 The red cases check that the evaluation stops with the right fault.
@@ -481,7 +481,24 @@ The red cases check that the evaluation stops with the right fault.
   (DMN-018): a part of another shape than a read, a literal, a rounding, a sum, a
   product or a quotient.
 
-Next: the goal is that all goldens and red cases play, forms that only Catala or
-a hand-written document has included. What is still refused is
-`inferFromEmpty: false` (18 goldens and 5 red cases), a mode of uchar itself in
-which an absent value is open instead of empty (RS ch. 1.5).
+- **A document that infers nothing from an empty value** (`inferFromEmpty: false`,
+  RS ch. 1.5). A value and a condition are evaluated to a record with a mark: it
+  read an open value, or it faults. So a condition has the three outcomes of
+  Kleene's table, and a part that is read provisionally can drop its fault, which
+  an `assert` cannot. A row of the outcome has a field `o`, true where the member
+  is open; an input member that no rule writes has no row, so whether it is open
+  follows from the case and the declaration. Refused (DMN-001): the forms that ch.
+  1.5 leaves undefined, and creations, which it does define.
+- **Found by the random cases and by the documents written for them**, in ordinary
+  documents as well: two rules that give one fraction in two spellings (1/3 and
+  2/6) are no conflict; an empty dividend makes a quotient 0 also where the
+  divisor is a name that has no value; an initialisation keeps its exceptions; an
+  inherited initialisation stays above the one of the subtype (ch. 7.10); a
+  rounded root of a name is one step.
+
+State of the goal that all goldens and red cases play: all 80 red cases do, and
+all goldens with cases but one. That one, `date-with-parts`, has a case in the
+year 12026, and FEEL has no date after the year 9999.
+
+Next: ALEF models as input (`frontends/alef-smi/`): enumerations, dimensions and
+times of day first.

@@ -191,6 +191,8 @@ class Generator:
                     if any(other["label"] in ls for ls in holder["roles"].values()) and f.get("reciprocal"):
                         continue
                     holder["roles"].setdefault(name, []).append(other["label"])
+        if self.ir.get("inferFromEmpty") is False:
+            self.state(objects)
         like = r.choice(self.cases)
         parameters = {}
         for k, v in like["input"]["parameters"].items():
@@ -198,6 +200,26 @@ class Generator:
             parameters[k] = v if "timeline" in v or r.random() < .5 else self.value(decl["datatype"])
         day = like["asOfDate"] if like["asOfDate"] is None or r.random() < .5 else self.day()
         return {"format": "uchar-case-v0", "asOfDate": day, "input": {"instances": objects, "parameters": parameters}, "expected": [{"kind": "consistent"}]}
+
+
+    def state(self, objects):
+        """what a case can say about members and roles without a value or a link (ch. 1.5), at random"""
+        r = self.rnd
+        linked = {(f, i, p[i]) for f, ps in replay.links(self.ir, {"input": {"instances": objects}}, {}, {}).items() for p in ps for i in range(2)}
+        for o in objects:
+            chain = self.chain(o["objectType"])
+            o["attributesEmpty"] = [a["name"] for t in chain for a in t.get("attributes", []) if a["name"] not in o["attributes"] and r.random() < .4]
+            o["characteristicsAbsent"] = [c["name"] for t in chain for c in t.get("characteristics", []) if c["name"] not in o["characteristics"] and r.random() < .6]
+            o["rolesEmpty"], o["rolesClosed"] = [], []
+            for f, i, far in self.sides(o):
+                name = r.choice([far["name"], far.get("plural") or far["name"]])
+                if self.relations(o, name) == 1 and r.random() < .5 and (far.get("many") or (f["name"], i, o["label"]) not in linked):
+                    o["rolesClosed" if far.get("many") else "rolesEmpty"].append(name)
+
+    def sides(self, o):
+        """the relations of an object that is no made one: the fact type, the place of its own role and the role opposite"""
+        near = {t["name"].lower() for t in self.chain(o["objectType"])}
+        return [(f, i, f["roles"][1 - i]) for f in self.model.get("factTypes", []) if len(f["roles"]) == 2 and not f.get("reciprocal") for i in range(2) if f["roles"][i]["objectType"].lower() in near]
 
 
 def scalar(text):
@@ -257,6 +279,8 @@ def comparable(w):
     return replay.norm(w) if isinstance(w, str) else w
 
 
+# a member that is neither filled nor settled empty (ch. 1.5)
+OPEN = ("open",)
 NESTED = {"ListType", "StructType", "SumType"}
 
 
@@ -283,7 +307,7 @@ def reference(ir, case):
     for x in lines:
         kind, rest = x.split(" ", 1)
         if kind == "link":
-            m = re.fullmatch(f'("(?:[^"\\\\]|\\\\.)*") ("(?:[^"\\\\]|\\\\.)*") ({OBJECT}) ("(?:[^"\\\\]|\\\\.)*") ({OBJECT})', rest)
+            m = re.fullmatch(f'("(?:[^"\\\\]|\\\\.)*") ("(?:[^"\\\\]|\\\\.)*") ({OBJECT}|open) ("(?:[^"\\\\]|\\\\.)*") ({OBJECT}|open)', rest)
             ends = (m[3], m[5]) if m[2] != m[4] else sorted((m[3], m[5])) # one role on both sides: a link that runs both ways
             links.add((json.loads(m[1]), *ends))
             continue
@@ -295,7 +319,9 @@ def reference(ir, case):
             key = (m[1], False, json.loads(n[1]).lower())
             if c := re.match(r'(\["(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")*\]) (.*)$', n[2]):
                 n, key = c, (*key[:2], f"{key[2]}[{', '.join(json.loads(c[1]))}]".lower())
-            if key[2] in nested(ir):
+            if n[2] == "open":
+                values[key] = OPEN
+            elif key[2] in nested(ir):
                 values[key] = parsed(n[2])
             elif n[2].startswith("[["):
                 body = n[2][:n[2].rindex("]]") + 2]
@@ -304,7 +330,7 @@ def reference(ir, case):
                 values[key] = scalar(re.sub(r'(?<=\d) "[^"]*"$', "", n[2]))
         elif kind == "characteristic":
             n = re.match(r'("(?:[^"\\]|\\.)*")(?: (.*))?$', m[2])
-            values[m[1], True, json.loads(n[1]).lower()] = True if n[2] is None else [(a, b) for a, b in re.findall(r"\[+(\S+) (\S+) empty\]", n[2])]
+            values[m[1], True, json.loads(n[1]).lower()] = True if n[2] is None else OPEN if n[2] == "open" else [(a, b) for a, b in re.findall(r"\[+(\S+) (\S+) empty\]", n[2])]
         elif kind == "channel":
             m = re.fullmatch(f'"(?:[^"\\\\]|\\\\.)*" ({OBJECT}) (\\S+)', rest)
             codes |= {(m[1], c) for c in m[2].split(",")}
@@ -361,9 +387,17 @@ def generated(gen, case, manifest, result):
                         v = replay.canonical(v)
                         if char:
                             v = replay.Segments((x, y) for x, y, _ in v)
+                    if gen.ir.get("inferFromEmpty") is False and (r["o"] if r is not None else replay.open_member(gen.ir, o, a["name"], char)):
+                        v = OPEN if v in (None, False) else ("open with a value", v)
                     if v is not None and not (isinstance(v, replay.Segments) and not v) and not (char and v is False):
                         values[names[l], char, name.lower()] = v
-    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, {(f, *(sorted((names[x], names[y])) if f in mutual else (names[x], names[y]))) for f, ps in replay.links(gen.ir, case, manifest, result).items() for x, y in ps}, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
+    laid = replay.links(gen.ir, case, manifest, result)
+    pairs = {(f, *(sorted((names[x], names[y])) if f in mutual else (names[x], names[y]))) for f, ps in laid.items() for x, y in ps}
+    for l, o in objects.items():
+        for f, i, _ in gen.sides(o):
+            if replay.open_role(gen.ir, o, f, 1 - i, [p for p in laid[f["name"]] if p[i] == l]):
+                pairs.add((f["name"], names[l], "open") if i == 0 else (f["name"], "open", names[l]))
+    return {names[l]: o["objectType"] for l, o in objects.items()}, values, codes, pairs, {(names[r["of"]], c) for r in made for c in r["ch"] or []}
 
 
 def main():

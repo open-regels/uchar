@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** The lowering of a document: one decision per derived member, fact type, creation, allocation and consistency rule. */
-final class Lowering extends Expressions {
+final class Lowering extends OpenInput {
     /** one writer of a member: the subject type it is written on, its name and the parts of a default or rule version */
     private record Writer(String type, String name, JsonNode annotations, JsonNode condition, JsonNode value, boolean initialisation, JsonNode exceptions, JsonNode validity) {}
 
@@ -36,7 +36,7 @@ final class Lowering extends Expressions {
     private record Share(String allocation, String type, String side) {}
 
     /** the effective stack of one concrete type (ch. 7.8, 7.10) */
-    private record Stack(List<JsonNode> unordered, List<Writer> ordered, Writer initialisation) {}
+    private record Stack(List<JsonNode> unordered, List<Writer> ordered, List<Writer> initialisations) {}
 
     record Decision(String id, String name, Object key, List<String> requires, String body, Collection<JsonNode> forms) {}
 
@@ -55,10 +55,9 @@ final class Lowering extends Expressions {
     private record Body(String code, String name, Collection<JsonNode> forms, Set<Object> needs, Map<Object, List<Set<String>>> walks) {}
 
     Lowering(JsonNode document) {
-        super(new Model(document.path("model"), document.path("rules")));
+        super(new Model(document.path("model"), document.path("rules")), document);
         if (!document.path("format").asText().equals("uchar-ir-v1")) throw DmnCode.DOCUMENT.refuse(document.path("format").asText());
         rules = document.path("rules");
-        if (document.has("inferFromEmpty")) throw DmnCode.INFER_FROM_EMPTY.refuse(null);
         creations();
         factCreations();
         for (JsonNode r : rules.path("rules")) {
@@ -190,17 +189,11 @@ final class Lowering extends Expressions {
         int n = fact.get("roles").size(); // the one role of a reciprocal relation is on both sides, and a link of it runs both ways
         for (int i = 0; i < 2; i++) {
             JsonNode holder = fact.get("roles").get(i % n), role = fact.get("roles").get((n - 1) * (1 - i));
-            String reach = names(role).stream().map(x -> "f_nn(get value(o1.roles, " + lit(x) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
+            String reach = Model.names(role).stream().map(x -> "f_nn(get value(o1.roles, " + lit(x) + "))").collect(Collectors.joining(", ", "concatenate(", ")"));
             rows.add("flatten(for o1 in given.instances[list contains(" + typeList(holder.get("objectType").asText()) + ", item.objectType)] return for t1 in " + reach + " return "
                     + (i == 0 ? "{p: o1.label, q: t1}" : "{p: t1, q: o1.label}") + ")");
         }
         return rows;
-    }
-
-    private static Set<String> names(JsonNode role) {
-        Set<String> out = new LinkedHashSet<>(List.of(Model.name(role)));
-        if (role.hasNonNull("plural")) out.add(role.get("plural").asText());
-        return out;
     }
 
     // ---- candidates
@@ -217,8 +210,9 @@ final class Lowering extends Expressions {
     }
 
     /** a value in the unit of the member it is written to */
-    private Val assigned(JsonNode value, Env env, JsonNode decl) {
-        Val x = expr(value, env);
+    private Val assigned(JsonNode value, Env env, JsonNode decl) { return assigned(expr(value, env), decl); }
+
+    private Val assigned(Val x, JsonNode decl) {
         JsonNode dt = decl.get("datatype");
         Val.Rep to = rep(dt);
         if (to != x.rep() && !(x.number() && (to == DEC || to == RAT))) throw DmnCode.ASSIGNMENT.refuse(x.rep() + " to " + Model.name(decl));
@@ -269,14 +263,19 @@ final class Lowering extends Expressions {
             for (JsonNode x : m.get("defaults")) cs.add(withExceptions(writer(x, d.validity(), d.type(), "", characteristic), env, decl, characteristic, path + "/" + cs.size()));
             members.add(first(cs));
         }
-        return reconcile(members, own, path);
+        return reconcile(members, own, path, decl, characteristic);
+    }
+
+    /** the values of candidates as they are compared: a fraction by its one text */
+    private static String values(String candidates, JsonNode decl, boolean characteristic) {
+        return "distinct values(" + (!characteristic && rep(decl.get("datatype")) == RAT ? "for r1 in " + candidates + ".w return f_rout(r1)" : candidates + ".w") + ")";
     }
 
     /** declared-unordered members: they agree, or conflict in a fact of the channel under their path (ch. 7.2, 7.9) */
-    private String reconcile(List<String> members, String otherwise, String path) {
+    private String reconcile(List<String> members, String otherwise, String path, JsonNode decl, boolean characteristic) {
         String v = var("v"), conflict = "{n: " + lit(path) + ", s: [], j: true, w: null, x: " + lit(path) + ", ch: [\"EF-027\"]}";
         return "(for " + v + " in [[" + String.join(", ", members) + "][item != null]] return if count(" + v + ") = 0 then " + otherwise + " else if count(" + v + "[item.x != null]) > 0 then " + v
-                + "[item.x != null][1] else if count(distinct values(" + v + ".w)) > 1 then " + conflict + " else " + v + "[1])[1]";
+                + "[item.x != null][1] else if count(" + values(v, decl, characteristic) + ") > 1 then " + conflict + " else " + v + "[1])[1]";
     }
 
     private Stack stack(String type, Writers info, boolean characteristic) {
@@ -284,10 +283,10 @@ final class Lowering extends Expressions {
         List<JsonNode> groups = info.groups.stream().filter(g -> levels.contains(model.type(g.get("subject").asText()))).toList();
         List<Writer> own = info.rules.stream().filter(r -> levels.contains(r.type())).toList();
         if (groups.isEmpty()) return null;
-        if (groups.size() > 1 && own.isEmpty() && groups.stream().map(g -> model.type(g.get("subject").asText())).distinct().count() == 1) return new Stack(groups, null, null);
+        if (groups.size() > 1 && own.isEmpty() && groups.stream().map(g -> model.type(g.get("subject").asText())).distinct().count() == 1) return new Stack(groups, null, List.of());
         List<Writer> exceptions = new ArrayList<>();
-        Writer base = null, init = null;
-        List<Writer> left = new ArrayList<>();
+        Writer base = null;
+        List<Writer> inits = new ArrayList<>(), left = new ArrayList<>(), above = new ArrayList<>(); // an inherited initialisation stays, above an own one
         for (String level : levels) {
             List<JsonNode> here = groups.stream().filter(g -> model.type(g.get("subject").asText()).equals(level)).toList();
             List<Writer> rulesHere = own.stream().filter(r -> r.type().equals(level)).toList();
@@ -295,7 +294,11 @@ final class Lowering extends Expressions {
             if (rulesHere.size() + here.size() > 1) throw DmnCode.DEFAULTS.refuse("more than one writer on " + level);
             List<Writer> ds = new ArrayList<>(rulesHere);
             for (JsonNode g : here) for (JsonNode d : g.get("defaults")) ds.add(writer(d, g.path("validity"), level, Model.name(g), characteristic));
-            for (Writer d : ds) if (d.initialisation()) init = d;
+            for (Writer d : ds) if (d.initialisation()) {
+                if (d.exceptions() != null && !inits.isEmpty()) throw DmnCode.DEFAULTS.refuse("an initialisation with exceptions below an inherited one");
+                if (d.exceptions() != null) above.add(new Writer(d.type(), d.name(), d.annotations(), d.condition(), null, false, d.exceptions(), d.validity())); // they decide above the input (ch. 7.9)
+                inits.add(new Writer(d.type(), d.name(), d.annotations(), d.condition(), d.value(), true, null, d.validity()));
+            }
             ds.removeIf(Writer::initialisation);
             if (!ds.isEmpty() && ds.getLast().value() != null) {
                 if (base != null && base.exceptions() != null) // what goes before a base that is replaced stays (ch. 7.10)
@@ -306,13 +309,15 @@ final class Lowering extends Expressions {
         }
         exceptions.addAll(left);
         if (base != null) exceptions.add(base);
-        return new Stack(null, exceptions, init);
+        exceptions.addAll(above);
+        return new Stack(null, exceptions, inits);
     }
 
     // ---- members
     private String memberDecision(Model.Key key) {
         Writers info = targets.get(key);
         JsonNode decl = model.member(key);
+        if (openInput) return openDecision(key, info, decl);
         boolean characteristic = key.characteristic(), temporal = decl.has("timeline");
         start = temporal ? String.valueOf(grid(decl.get("timeline")).start()) : "null";
         Val.Rep rep = characteristic ? BOOL : rep(decl.get("datatype"));
@@ -329,7 +334,7 @@ final class Lowering extends Expressions {
             if (temporal && info.rules.stream().anyMatch(r -> bounded(r.validity())) || temporal && info.groups.stream().anyMatch(g -> bounded(g.path("validity")))) throw DmnCode.VALIDITY_WINDOW.refuse("of a time-dependent member, " + place);
             List<Writer> all = new ArrayList<>();
             List<String> entries = new ArrayList<>();
-            Writer init = null;
+            List<Writer> inits = new ArrayList<>();
             boolean several = false;
             if (stack != null && stack.unordered() != null) {
                 List<String> groups = new ArrayList<>();
@@ -344,12 +349,12 @@ final class Lowering extends Expressions {
                     }
                     groups.add(first(cs));
                 }
-                entries.add("c: " + reconcile(groups, "null", place));
+                entries.add("c: " + reconcile(groups, "null", place, decl, characteristic));
             } else if (stack != null) {
                 List<String> cs = new ArrayList<>();
                 for (Writer d : stack.ordered()) cs.add(withExceptions(d, env.at(d.type()), decl, characteristic, place + "/" + cs.size()));
                 all.addAll(stack.ordered());
-                init = stack.initialisation();
+                inits.addAll(stack.initialisations());
                 entries.add("c: " + first(cs));
             } else {
                 List<String> cs = new ArrayList<>();
@@ -357,8 +362,8 @@ final class Lowering extends Expressions {
                 for (Writer d : info.rules) {
                     if (!chain.contains(d.type())) continue;
                     if (d.initialisation()) {
-                        if (init != null) throw DmnCode.DEFAULTS.refuse("two initialisations of " + place);
-                        init = d;
+                        if (!inits.isEmpty()) throw DmnCode.DEFAULTS.refuse("two initialisations of " + place);
+                        inits.add(d);
                         continue;
                     }
                     all.add(d);
@@ -373,15 +378,17 @@ final class Lowering extends Expressions {
                 entries.add("cs: " + written);
                 entries.add("ds: cs[" + decided("item") + "]");
                 // two rules that write different values are a fault (EF-016)
-                entries.add("c: " + (several ? "if count(distinct values(ds.w)) > 1 then assert(null, false, " + lit("EF-016 " + place) + ") else ds[1]" : "ds[1]"));
+                entries.add("c: " + (several ? "if count(" + values("ds", decl, characteristic) + ") > 1 then assert(null, false, " + lit("EF-016 " + place) + ") else ds[1]" : "ds[1]"));
             }
             String own = temporal ? given(self) : null;
             entries.add("i: " + (temporal ? characteristic ? "f_at(" + own + ", " + p + ")" : raw("f_at(" + own + ", " + p + ")", rep)
                     : characteristic ? "(if f_has(" + s + ", " + lit(key.name()) + ") = true then true else null)" : givenValue(self)));
             String otherwise = "{n: null, s: [], w: i, ch: []}";
-            if (init != null) {
-                all.add(init);
-                entries.add("z: if c = null and i = null then " + candidate(init, env.at(init.type()), decl, characteristic) + " else null");
+            if (!inits.isEmpty()) {
+                all.addAll(inits);
+                List<String> cs = new ArrayList<>();
+                for (Writer d : inits) cs.add(candidate(d, env.at(d.type()), decl, characteristic));
+                entries.add("z: if c = null and i = null then " + (cs.size() == 1 ? cs.get(0) : first(cs)) + " else null");
                 otherwise = "if i != null then " + otherwise + " else if z.j != true then {n: null, s: [], w: i, ch: f_nn(z.ch)} else if z.w != null or z.u = true then z else {n: null, s: [], w: null, ch: z.ch}";
             }
             entries.add("g: if c != null then f_keep(c, i) else " + otherwise);
@@ -409,6 +416,113 @@ final class Lowering extends Expressions {
                     + ", t: " + (characteristic ? "if count([" + q + "[1], " + q + "[-1]][item.w = true and item.r != null]) > 0 then assert([], false, " + lit("EF-023 " + place) + ") else " : "")
                     + "f_runs(" + q + ", f_starts(" + q + ")), x: " + q + "[item.x != null][1].x, ch: distinct values(flatten(" + q + ".ch)), why: for " + k + " in " + q
                     + " return {from: " + k + ".a, r: " + k + ".r, s: " + k + ".s}})[1]");
+        }
+        return branches.size() == 1 ? branches.get(0) : branches.stream().map(b -> "(" + b + ")").collect(Collectors.joining(", ", "concatenate(", ")"));
+    }
+
+    // ---- members of a document that infers nothing from an empty value (ch. 1.5)
+    /** a writer or a default: it decides, gives way, or is open, with the constant that is all it can decide where it has one */
+    private String outcome(Writer d, Env env, JsonNode decl, boolean characteristic) {
+        String c = var("c"), x = var("x"), from = ", n: " + lit(d.name()) + ", s: " + list(texts(d.annotations())) + "}", decides, open = "{k: \"o\", ch: " + c + ".ch}";
+        if (characteristic) {
+            boolean w = d.value().isBoolean() ? d.value().asBoolean() : d.value().path("value").path("boolean").asBoolean();
+            decides = "{k: \"d\", w: " + w + ", ch: " + c + ".ch" + from;
+            open = "f_const(" + w + ", " + c + ".ch)";
+        } else {
+            Val v = effect(d.value(), env);
+            String ch = "concatenate(" + c + ".ch, " + x + ".ch)";
+            decides = bind(x, v.code(), "if f_fault(" + x + ".s) then {k: \"!\", e: " + x + ".s, ch: []} else if " + x + ".s != null then " + open + " else if " + x + ".v = null then {k: \"a\", ch: " + ch + "} else {k: \"d\", w: "
+                    + written(assigned(v.as(x + ".v"), decl), decl) + ", ch: " + ch + from);
+            if (node(d.value()).equals("Literal")) open = "f_const(" + written(assigned(d.value(), env, decl), decl) + ", " + c + ".ch)";
+        }
+        String condition = d.condition() == null ? "{v: true, ch: [], s: null}" : effect(d.condition(), env).code();
+        return within(d.validity(), bind(c, condition, "if f_fault(" + c + ".s) then {k: \"!\", e: " + c + ".s, ch: []} else if " + c + ".s != null then " + open + " else if " + c + ".v = true then " + decides + " else {k: \"a\", ch: " + c + ".ch}"), "{k: \"a\", ch: []}");
+    }
+
+    /** a value as its target holds it, a fraction as its one text; null where it does not fit the declared decimals */
+    private String written(Val x, JsonNode decl) {
+        JsonNode dt = decl.get("datatype");
+        return rep(dt) == RAT ? "f_rout(" + rat(x) + ")" : rep(dt) == DEC ? fit(rat(x), dt) : x.code();
+    }
+
+    /** the places of a default in its chain: its exceptions, and below them its own content */
+    private void places(Writer d, Env env, JsonNode decl, boolean characteristic, String path, List<String> out) {
+        if (d.exceptions() != null) {
+            List<String> members = new ArrayList<>();
+            for (JsonNode m : d.exceptions().get("members")) {
+                List<String> chain = new ArrayList<>();
+                for (int i = 0; i < m.get("defaults").size(); i++) places(writer(m.get("defaults").get(i), d.validity(), d.type(), "", characteristic), env, decl, characteristic, path + "/" + i, chain);
+                members.add(read(chain, 0, "null"));
+            }
+            out.add("f_agree([" + String.join(", ", members) + "], " + lit(path) + ")");
+        }
+        if (d.value() != null) out.add(outcome(d, env, decl, characteristic));
+    }
+
+    /** a chain from high to low, each place read only where the outcome does not stand without it; `above` is the constant of the open ones before it */
+    private String read(List<String> places, int i, String above) {
+        if (i == places.size()) return above.equals("null") ? "{k: \"a\", ch: []}" : "(if " + above + " = null then {k: \"a\", ch: []} else {k: \"v\", w: " + above + ".w, ch: []})";
+        String c = var("c");
+        return bind(c, "f_above(" + above + ", " + places.get(i) + ")", "if " + c + ".end != null then " + c + ".end else " + read(places, i + 1, c + ".on"));
+    }
+
+    private String openDecision(Model.Key key, Writers info, JsonNode decl) {
+        boolean characteristic = key.characteristic();
+        String place = key.type() + "." + key.name();
+        List<String> branches = new ArrayList<>();
+        for (String type : model.below(key.type())) {
+            String s = var("s"), o = var("o"), way = "{k: \"a\", ch: []}", g, others = "[]";
+            Env env = Env.of(s, type, null);
+            Attr self = new Attr(s, key, decl);
+            List<String> chain = model.chain(type), entries = new ArrayList<>();
+            List<Writer> own = info.rules.stream().filter(r -> chain.contains(r.type())).toList();
+            List<JsonNode> groups = info.groups.stream().filter(x -> chain.contains(model.type(x.get("subject").asText()))).toList();
+            Stack stack = stack(type, info, characteristic);
+            List<Writer> inits = stack != null ? stack.initialisations() : own.stream().filter(Writer::initialisation).toList();
+            if (stack == null && inits.size() > 1) throw DmnCode.DEFAULTS.refuse("two initialisations of " + place);
+            boolean written = own.stream().anyMatch(r -> !r.initialisation());
+            for (JsonNode x : groups) for (JsonNode d : x.get("defaults")) written |= !d.path("initialisation").asBoolean() || d.has("exceptions");
+            // an initialisation is at its turn where the input, and every writer above it, stands to give nothing
+            List<String> lowest = new ArrayList<>();
+            for (Writer d : inits) lowest.add(outcome(d, env.at(d.type()), decl, characteristic));
+            String last = inits.isEmpty() ? way : "if i != null then " + way + " else " + read(lowest, 0, "null");
+            entries.add("i: " + (characteristic ? "(if f_has(" + s + ", " + lit(key.name()) + ") = true then true else null)" : givenValue(self)));
+            if (!written) g = "if i = null and not(" + settled(self) + ") then {k: \"o\", ch: []} else " + last;
+            else if (stack != null && stack.unordered() != null) {
+                List<String> members = new ArrayList<>();
+                for (JsonNode x : stack.unordered()) {
+                    List<String> places = new ArrayList<>();
+                    String level = model.type(x.get("subject").asText());
+                    for (int i = 0; i < x.get("defaults").size(); i++) {
+                        Writer d = writer(x.get("defaults").get(i), x.path("validity"), level, Model.name(x), characteristic);
+                        if (d.initialisation()) throw DmnCode.DEFAULTS.refuse("an initialisation in an unordered group");
+                        places(d, env.at(level), decl, characteristic, place + "/" + i, places);
+                    }
+                    members.add(read(places, 0, "null"));
+                }
+                g = "f_agree([" + String.join(", ", members) + "], " + lit(place) + ")";
+            } else if (stack != null) {
+                List<String> places = new ArrayList<>();
+                for (int i = 0; i < stack.ordered().size(); i++) places(stack.ordered().get(i), env.at(stack.ordered().get(i).type()), decl, characteristic, place + "/" + i, places);
+                if (!inits.isEmpty()) places.add("(" + last + ")");
+                g = read(places, 0, "null");
+            } else {
+                entries.add("rs: [" + own.stream().filter(r -> !r.initialisation()).map(r -> outcome(r, env.at(r.type()), decl, characteristic)).collect(Collectors.joining(", ")) + "]");
+                others = o + ".rs.ch";
+                g = "if count(rs[item.k = \"!\"]) > 0 then rs[item.k = \"!\"][1] else if count(distinct values(rs[item.k = \"d\"].w)) > 1 then assert(null, false, " + lit("EF-016 " + place)
+                        + ") else if count(rs[item.k = \"d\"]) > 0 then rs[item.k = \"d\"][1] else if count(rs[item.k = \"o\" or item.k = \"v\"]) > 0 then {k: \"o\", ch: []} else " + last;
+            }
+            entries.add("g: " + g);
+            Val.Rep rep = characteristic ? BOOL : rep(decl.get("datatype"));
+            String text = rep == DEC ? "string(%s)" : "%s", input = rep == RAT ? "f_rout(i)" : rep == DEC ? "if i = null then null else string(i)" : "i";
+            entries.add("w: if g.k = \"!\" then assert(null, false, g.e) else " + (characteristic ? "(i = true or g.k = \"d\" and g.w = true)"
+                    : "if g.k = \"d\" then (if g.w = null then assert(null, false, " + lit("EF-006 " + place) + ") else " + String.format(text, "g.w") + ") else if g.k = \"o\" or g.k = \"v\" then null else " + input));
+            // open with not attributing, a characteristic stands not to hold: whatever the case adds, nothing attributes it
+            entries.add("o: " + (characteristic ? "not(w) and (g.k = \"o\" or g.k = \"v\" and g.w = true)" : "g.k = \"o\" or g.k = \"v\""));
+            // outside a defaults group every writer deposits, inside one only what decides
+            String deposits = stack != null ? "if " + o + ".g.k = \"d\" or " + o + ".g.k = \"c\" then f_nn(" + o + ".g.ch) else []" : "distinct values(concatenate(flatten(" + others + "), f_nn(" + o + ".g.ch)))";
+            branches.add("for " + s + " in f_own[item.objectType = " + lit(type) + "].label return (for " + o + " in [{" + String.join(", ", entries) + "}] return {id: " + s + ", w: " + o + ".w, o: " + o + ".o, x: " + o + ".g.x, ch: " + deposits
+                    + ", r: " + o + ".g.n, s: f_nn(" + o + ".g.s)})[1]");
         }
         return branches.size() == 1 ? branches.get(0) : branches.stream().map(b -> "(" + b + ")").collect(Collectors.joining(", ", "concatenate(", ")"));
     }
@@ -617,6 +731,12 @@ final class Lowering extends Expressions {
         for (JsonNode v : form.get("versions")) {
             known(v, "subject", "assertion", "validity");
             String s = var("s"), type = model.type(v.get("subject").asText());
+            if (openInput) { // it reports where its assertion is established false
+                String c = var("c"), x = var("x");
+                rows.add("flatten(for " + s + " in " + population(type) + ".label return for " + x + " in distinct values(" + within(v.path("validity"), bind(c, effect(v.get("assertion"), Env.of(s, type, null)).code(),
+                        "if f_fault(" + c + ".s) then assert([], false, " + c + ".s) else concatenate(if " + c + ".v = false then [\"EF-025\"] else [], " + c + ".ch)"), "[]") + ") return {rule: " + lit(Model.name(form)) + ", id: " + s + ", ch: " + x + "})");
+                continue;
+            }
             if (divides(v.get("assertion"))) {
                 depositing = true;
                 String c = var("c"), holds = cond(v.get("assertion"), Env.of(s, type, null)), deposits = conditionDeposit(v.get("assertion"), Env.of(s, type, null));
@@ -668,7 +788,7 @@ final class Lowering extends Expressions {
         List<String> roles = new ArrayList<>();
         for (JsonNode f : model.facts())
             for (int i = 0; i < f.get("roles").size(); i++) // the one role of a reciprocal fact type is on both sides
-                if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(type)) roles.addAll(names(f.get("roles").get(f.get("roles").size() - 1 - i)));
+                if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(type)) roles.addAll(Model.names(f.get("roles").get(f.get("roles").size() - 1 - i)));
         return roles;
     }
 
@@ -686,7 +806,7 @@ final class Lowering extends Expressions {
                 for (JsonNode f : model.facts())
                     for (int i = 0; i < f.get("roles").size(); i++) {
                         JsonNode far = f.get("roles").get(f.get("roles").size() - 1 - i);
-                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d) && far.hasNonNull("plural")) for (String n : names(far)) keys.add("{k: " + lit(n) + ", n: " + lit(Model.fold(Model.name(far))) + "}");
+                        if (model.type(f.get("roles").get(i).get("objectType").asText()).equals(d) && far.hasNonNull("plural")) for (String n : Model.names(far)) keys.add("{k: " + lit(n) + ", n: " + lit(Model.fold(Model.name(far))) + "}");
                     }
                 for (JsonNode m : model.members(d, false)) {
                     if (m.has("cell")) { // the input has the cells in a list under the name of their attribute
@@ -753,12 +873,43 @@ final class Lowering extends Expressions {
                 String.format(unfit, "[" + String.join(", ", kinds) + "]", "given.parameters"),
                 String.format(misfit, "[" + String.join(", ", numbers) + "]", "given.parameters")));
         checks.addAll(nestings);
+        checks.addAll(closures());
         // a parameter read at the evaluation date has a value on it (ch. 8.4)
         for (String v : vintages)
             checks.add("if count(f_nn(f_par(" + lit(v) + ").timeline)[(item.from = null or item.from <= f_today(0)) and (item.to = null or item.to > f_today(0))]) = 0 then [" + lit("EF-013 " + v) + "] else []");
         // the links that lay a chain of objects end (ch. 6.2)
         chains.forEach((d, fact) -> checks.add("if " + id(d) + ".ends then [] else [" + lit("EF-033 " + fact) + "]"));
         return "(for m1 in [[" + String.join(", ", types) + "]] return concatenate(" + String.join(", ", checks) + ")[item != null])[1]";
+    }
+
+    /** what the case states about members and roles that have no value or no link (ch. 1.5), against what it gives them (ch. 5.7) */
+    private List<String> closures() {
+        List<String> types = new ArrayList<>();
+        for (String t : model.types()) {
+            List<String> attributes = new ArrayList<>(), marks = new ArrayList<>(), single = new ArrayList<>(), many = new ArrayList<>();
+            for (String d : model.chain(t)) {
+                for (JsonNode m : model.members(d, false)) if (!m.has("cell") && !m.has("timeline")) attributes.add(Model.fold(Model.name(m)));
+                for (JsonNode m : model.members(d, true)) marks.add(Model.fold(Model.name(m)));
+                for (JsonNode f : model.facts())
+                    for (int i = 0; i < f.get("roles").size() && !f.path("reciprocal").asBoolean(); i++) {
+                        JsonNode far = f.get("roles").get(1 - i);
+                        if (!model.type(f.get("roles").get(i).get("objectType").asText()).equals(d)) continue;
+                        if (far.path("many").asBoolean()) Model.names(far).forEach(n -> many.add(lit(Model.fold(n))));
+                        else {
+                            String linked = "concatenate(" + String.join(", ", given(f)) + ")" + (i == 0 ? ".p" : ".q");
+                            Model.names(far).forEach(n -> single.add("{n: " + lit(Model.fold(n)) + ", l: " + linked + "}"));
+                        }
+                    }
+            }
+            types.add("{t: " + lit(t) + ", a: " + list(attributes) + ", c: " + list(marks) + ", e: [" + String.join(", ", single) + "], m: [" + String.join(", ", many) + "]}");
+        }
+        String names = "(for c2 in f_nn(o2.%s) return f_name(c2))", other = "(for n1 in " + names + "[not(list contains(%s, item))] return (if list contains(%s, n1) then \"DMN-INPUT a role of the other kind: \" else \"EF-040 not declared: \") + n1)";
+        return List.of("if count(given.instances[item.attributesEmpty != null or item.characteristicsAbsent != null or item.rolesEmpty != null or item.rolesClosed != null]) = 0 then [] else flatten(for m2 in [["
+                + String.join(", ", types) + "]] return flatten(for o2 in given.instances return for t1 in [m2[item.t = o2.objectType][1]] return concatenate(" + String.format(other, "attributesEmpty", "t1.a", "[]") + ", " + String.format(other, "characteristicsAbsent", "t1.c", "[]") + ", "
+                + String.format(other, "rolesEmpty", "t1.e.n", "t1.m") + ", " + String.format(other, "rolesClosed", "t1.m", "t1.e.n") + ", "
+                + "(for n1 in " + String.format(names, "characteristicsAbsent") + "[list contains(for c1 in f_nn(o2.characteristics) return f_name(c1), item)] return \"EF-047 \" + n1), "
+                + "(for n1 in " + String.format(names, "attributesEmpty") + "[list contains(for c1 in f_keys(o2.attributes) return f_name(c1), item)] return \"EF-048 \" + n1), "
+                + "(for n1 in " + String.format(names, "rolesEmpty") + " return if list contains(f_nn(t1.e[item.n = n1][1].l), o2.label) then \"EF-049 \" + n1 else null))))");
     }
 
     private static String kind(JsonNode declaration) {

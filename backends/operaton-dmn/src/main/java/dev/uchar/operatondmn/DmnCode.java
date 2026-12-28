@@ -2,7 +2,7 @@ package dev.uchar.operatondmn;
 
 /** The register of what this backend does not lower. A number keeps its meaning; a code is never reused. */
 public enum DmnCode {
-    INFER_FROM_EMPTY(1, "a document with inferFromEmpty: false"),
+    INFER_FROM_EMPTY(1, "a form in a document with inferFromEmpty: false"),
     OBJECT_CREATION(2, "a creation of objects of this form"),
     ALLOCATION(3, "an allocation of this form"),
     UNIQUENESS(4, "a uniqueness rule of this form"),

@@ -19,7 +19,9 @@ document, such as a recursive group that negates what it makes (WF-046), can giv
   text `asOfDate`.
 - **Output**: the decision `outcome`, with one list of rows per derived member. A row has the object (`id`), the value
   (`w`, a number as text; `t`, the periods of a value over time), the rule that decided (`r`) and its statute
-  annotations (`s`; per period in `why`). A creation gives the objects it made, each in the form of an object of the
+  annotations (`s`; per period in `why`). In a document with `inferFromEmpty: false` a row says as well whether the
+  member is open (`o`); an input member that no rule writes has no row, and is open where the case and its declaration
+  say nothing about it (ch. 1.5). A creation gives the objects it made, each in the form of an object of the
   input with its own `label`, the object it was made for (`of`) and the rule (`r`, `s`). A creation of facts gives the
   links it laid: the relation (`f`), the two objects (`of`, `to`) and the rule. A broken consistency or uniqueness rule
   gives the rule, the object and the code (`rule`, `id`, `ch`).

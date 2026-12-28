@@ -58,9 +58,9 @@ abstract class Expressions {
 
     record Attr(String label, Model.Key key, JsonNode decl) {}
 
-    private record Check(Attr member, boolean navigated, String narrow) {}
+    record Check(Attr member, boolean navigated, String narrow) {}
 
-    private record Range(String element, String type, String labels) {}
+    record Range(String element, String type, String labels) {}
 
     /** one version of an object creation: its place among all versions, and where its object and its subject are linked (null without a relation) */
     record Making(int form, int index, JsonNode version, String created, String subject, JsonNode fact, int createdRole) {}
@@ -91,7 +91,7 @@ abstract class Expressions {
     Set<Object> reads = new LinkedHashSet<>();
     /** per decision that the expression at hand reads, for each read the sides of the fact types it crosses from the object it starts at */
     Map<Object, List<Set<String>>> walks = new LinkedHashMap<>();
-    private final Map<String, Set<String>> crossed = new HashMap<>();
+    final Map<String, Set<String>> crossed = new HashMap<>();
     private static final Pattern STEP = Pattern.compile("d_\\w+\\.[pq]\\b|\\be\\d+\\b");
     private int fresh;
     /** whether the condition at hand is that of a writer, where a whole-period qualifier is a truth per bucket */
@@ -364,7 +364,7 @@ abstract class Expressions {
     }
 
     /** the sides of the fact types in the code of a label; an element of a fold stands for those of its range */
-    private Set<String> crossed(String code) {
+    Set<String> crossed(String code) {
         Set<String> out = new LinkedHashSet<>();
         for (Matcher m = STEP.matcher(code); m.find(); )
             if (m.group().contains(".")) out.add(m.group());
@@ -407,7 +407,7 @@ abstract class Expressions {
     }
 
     /** the objects one step along a role: a FEEL list of labels and their type */
-    private String[] hop(JsonNode binding, String start) {
+    String[] hop(JsonNode binding, String start) {
         JsonNode fact = model.fact(binding.get("factType").asText());
         for (JsonNode r : fact.get("roles"))
             if (Model.same(Model.name(r), binding.get("role").asText()))
@@ -984,20 +984,20 @@ abstract class Expressions {
     /** the nodes that can stop the evaluation whatever they read: what holds one is evaluated only where it is read */
     private static final Set<String> FAULTY = Set.of("BuiltinCall", "ContextValue", "TemporalRead", "Unresolved", "BoundDay");
 
-    private static boolean holds(JsonNode n, Set<String> nodes) {
+    static boolean holds(JsonNode n, Set<String> nodes) {
         if (nodes.contains(node(n))) return true;
         for (JsonNode x : n) if (holds(x, nodes)) return true;
         return false;
     }
 
     /** whether the node reads a binder of a Let around it */
-    private static boolean needs(JsonNode n, Env env) {
+    boolean needs(JsonNode n, Env env) {
         if (node(n).equals("BinderRef") && env.needs().containsKey(bound(n.get("name").asText()))) return true;
         for (JsonNode x : n) if (needs(x, env)) return true;
         return false;
     }
 
-    private static String bind(String name, String code, String body) { return "(for " + name + " in [" + code + "] return " + body + ")[1]"; }
+    static String bind(String name, String code, String body) { return "(for " + name + " in [" + code + "] return " + body + ")[1]"; }
 
     /** the forms that choose what they evaluate or evaluate it more than once: only their record has code */
     private static final Set<String> CONTROL = Set.of("Let", "Match", "Fold", "MapList", "FilterList", "Invoke");
@@ -1045,8 +1045,18 @@ abstract class Expressions {
             case "Compound" -> new Val(compound(node, env, 0, "0"), BOOL);
             case "QuantifierFold" -> quantified(node, env);
             case "Aggregation" -> ranged(node) ? folded(node, env) : strict(node, env, false);
-            default -> strict(node, env, condition);
+            default -> node.path("op").asText().startsWith("divided") && !node.get("left").path("name").asText().startsWith("\0") && needs(node.get("right"), env) ? division(node, env) : strict(node, env, condition);
         };
+    }
+
+    /** an empty dividend makes the quotient 0, whatever the divisor, which is not read (ch. 1.4) */
+    private Val division(JsonNode node, Env env) {
+        String l = var("x");
+        Val left = effect(node.get("left"), env);
+        ObjectNode rest = node.deepCopy();
+        rest.putObject("left").put("node", "BinderRef").put("name", "\0" + l);
+        Val x = effect(rest, env.binding("\0" + l, left.as(l + ".v")));
+        return x.as(bind(l, left.code(), "if " + l + ".s != null then " + l + " else if " + l + ".v = null then {v: " + (x.rep() == RAT ? "{n: 0, d: 1}" : "0") + ", ch: " + l + ".ch, s: null} else " + "f_then(" + l + ".ch, " + x.code() + ")"));
     }
 
     /** records whose values get one representation and one unit */
@@ -1154,6 +1164,7 @@ abstract class Expressions {
 
     /** a node that evaluates all its operands, in their order: each that can stop, deposit or end a Let goes before the node */
     private Val strict(JsonNode node, Env env, boolean condition) {
+        if (node(node).equals("Rounding") && node.get("base").path("op").asText().equals("power")) return roundedPower(node, env);
         ObjectNode rest = node.deepCopy();
         List<String[]> slots = new ArrayList<>();
         for (String k : List.of("left", "right", "base", "minimum", "maximum", "operand", "date", "arguments", "emptyFallback", "list", "argument", "elements", "fields", "parts"))
@@ -1188,6 +1199,17 @@ abstract class Expressions {
             code = bind(names.get(i), codes.get(i), "if " + names.get(i) + ".s != null then " + stopped(names, i) + " else " + code);
         }
         return x.as(code);
+    }
+
+    /** a root has no exact value, so it is evaluated together with its rounding: only its base goes before them */
+    private Val roundedPower(JsonNode node, Env env) {
+        String b = var("x");
+        Val base = effect(node.get("base").get("left"), env);
+        ObjectNode rest = node.deepCopy();
+        ((ObjectNode) rest.get("base")).putObject("left").put("node", "BinderRef").put("name", "\0" + b);
+        Env inner = env.binding("\0" + b, base.as(b + ".v"));
+        Val x = expr(rest, inner);
+        return x.as(bind(b, base.code(), "if " + b + ".s != null then " + b + " else {v: " + x.code() + ", ch: concatenate(" + b + ".ch, " + deposit(rest, inner) + "), s: null}"));
     }
 
     /** whether the outcome of a quantifier stands with `hits` of `all` members true and `rest` to go (ch. 5.10), and whether it holds when they are none */
@@ -1261,15 +1283,20 @@ abstract class Expressions {
     }
 
     // ---- folds
-    private static boolean ranged(JsonNode node) { return node.has("sourceRole") || node.has("sourcePath"); }
+    static boolean ranged(JsonNode node) { return node.has("sourceRole") || node.has("sourcePath"); }
 
     /** the range of a fold, before its filter */
     private Range range(JsonNode node, Env env) { return range(node, env, false, null); }
 
-    private Range range(JsonNode node, Env env, boolean order, String element) {
+    static List<JsonNode> steps(JsonNode node) {
         List<JsonNode> steps = new ArrayList<>();
         if (node.has("sourceRole")) steps.add(node.get("sourceRole"));
         else node.get("sourcePath").forEach(steps::add);
+        return steps;
+    }
+
+    Range range(JsonNode node, Env env, boolean order, String element) {
+        List<JsonNode> steps = steps(node);
         String start = node.has("anchor") ? env.form() : env.elem();
         String[] h = hop(steps.get(0), start);
         String code = order ? inOrder(h[0], steps.get(0), start) : h[0], t = model.type(h[1]);
@@ -1709,7 +1736,7 @@ abstract class Expressions {
         };
     }
 
-    private Check check(JsonNode node, Env env) {
+    Check check(JsonNode node, Env env) {
         known(node, "characteristic", "negated", "host", "anchor", "navigation", "wholePeriod");
         String s = node.has("anchor") ? env.form() : env.elem(), t = model.type(node.has("anchor") ? env.formType() : env.elemType()), narrow = null;
         boolean navigated = node.has("navigation");

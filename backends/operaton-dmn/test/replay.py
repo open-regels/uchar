@@ -200,6 +200,31 @@ def links(ir, case, manifest, result):
     return out
 
 
+def chain(ir, t):
+    """a type and its supertypes, as declared"""
+    types = {norm(t["name"]): t for t in ir["model"]["objectTypes"]}
+    while t:
+        yield types[norm(t)]
+        t = types[norm(t)].get("supertype")
+
+
+def open_member(ir, instance, name, char):
+    """whether a member that no decision gives is open: the case says nothing of it and its input is not complete (ch. 1.5)"""
+    if ir.get("inferFromEmpty") is not False:
+        return False
+    decl = next(x for t in chain(ir, instance["objectType"]) for x in t["characteristics" if char else "attributes"] if norm(x["name"]) == norm(name))
+    stated = instance["characteristics"] + instance.get("characteristicsAbsent", []) if char else [*instance["attributes"], *instance.get("attributesEmpty", [])]
+    return not decl.get("complete") and norm(name) not in map(norm, stated)
+
+
+def open_role(ir, instance, fact, i, filled):
+    """whether the role `i` of a relation is open on an object with the links `filled` there (ch. 1.5)"""
+    far = fact["roles"][i]
+    if ir.get("inferFromEmpty") is not False or fact.get("reciprocal") or far.get("complete") or filled and not far.get("many"):
+        return False
+    return not {norm(far["name"]), norm(far.get("plural") or far["name"])} & set(map(norm, instance.get("rolesClosed" if far.get("many") else "rolesEmpty", [])))
+
+
 def compare(ir, case, manifest, result):
     """the expectations of a case that the result misses"""
     types = {norm(t["name"]): t for t in ir["model"]["objectTypes"]}
@@ -243,6 +268,12 @@ def compare(ir, case, manifest, result):
             return canonical([(g["a"], g["b"], conv(g["w"])) for g in r["t"] or []])
         return conv(r["w"])
 
+    def is_open(l, name, char):
+        for t in chain(ir, inputs[l]["objectType"]):
+            if r := rows.get((t["name"], norm(name), char, l)):
+                return r.get("o") is True
+        return open_member(ir, inputs[l], name, char)
+
     laid = links(ir, case, manifest, result)
 
     def filled(l, ref):
@@ -253,12 +284,13 @@ def compare(ir, case, manifest, result):
             near.add(norm(t))
             t = types[norm(t)].get("supertype")
         name, fact = (ref["role"], ref.get("factType")) if isinstance(ref, dict) else (ref, None)
-        hits = [(f["name"], i) for f in ir["model"]["factTypes"] for i, r in enumerate(f["roles"]) if (len(f["roles"]) == 2 or f.get("reciprocal")) and norm(name) in (norm(r["name"]), norm(r.get("plural") or ""))
+        hits = [(f, i) for f in ir["model"]["factTypes"] for i, r in enumerate(f["roles"]) if (len(f["roles"]) == 2 or f.get("reciprocal")) and norm(name) in (norm(r["name"]), norm(r.get("plural") or ""))
                 and norm(f["roles"][len(f["roles"]) - 1 - i]["objectType"]) in near and fact in (None, f["name"])]
         if len(hits) != 1:
             raise Outside("a role that names " + str(len(hits)) + " relations")
         (f, i), = hits
-        return sorted(p[i] for p in laid[f] if p[1 - i] == l)
+        to = sorted(p[i] for p in laid[f["name"]] if p[1 - i] == l)
+        return to, open_role(ir, inputs[l], f, i, to)
 
     for e in case["expected"]:
         k = e["kind"]
@@ -267,16 +299,24 @@ def compare(ir, case, manifest, result):
             if isinstance(g, (dict, list)): # one text per number, whatever its number of zeros
                 g, w = plain(g), plain(w)
             ok = g == w or (w is None and isinstance(g, Segments) and not g)
+            ok = ok and not is_open(e["label"], e["attribute"], False)
         elif k == "attributeTimeline":
             g, w = got(e["label"], e["attribute"], False), canonical([(s.get("from", ""), s.get("to", "~"), value(s["value"])) for s in e["timeline"]])
             ok = g == w
         elif k in ("characteristicPresent", "characteristicAbsent"):
             g, w = got(e["label"], e["characteristic"], True), k.endswith("Present")
-            ok = bool(g) == w
+            ok = bool(g) == w and not is_open(e["label"], e["characteristic"], True)
+        elif k in ("attributeOpen", "characteristicOpen"):
+            char = k.startswith("characteristic")
+            g, w = is_open(e["label"], e["characteristic" if char else "attribute"], char), True
+            ok = g and not got(e["label"], e["characteristic" if char else "attribute"], char)
+        elif k == "roleOpen":
+            (_, g), w = filled(e["label"], e["role"]), True
+            ok = g
         elif k in ("roleTarget", "roleCount", "roleEmpty"):
-            g = filled(e["label"], e["role"])
+            g, unsettled = filled(e["label"], e["role"])
             w = {"roleTarget": e.get("target"), "roleCount": e.get("count"), "roleEmpty": 0}[k]
-            ok = g == [w] if k == "roleTarget" else len(g) == w
+            ok = not unsettled and (g == [w] if k == "roleTarget" else len(g) == w)
         elif k == "consistent":
             g, w, ok = facts, "consistent", not facts
         elif k == "inconsistent":

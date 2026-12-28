@@ -1,0 +1,1265 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": "2026-06-01",
+  "input": {
+    "instances": [
+      {
+        "label": "V1",
+        "objectType": "Vondst",
+        "attributes": {
+          "schade": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V2",
+        "objectType": "Vondst",
+        "attributes": {
+          "schade": {
+            "number": "4"
+          },
+          "deler": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": [],
+        "characteristicsAbsent": [
+          "gemerkt"
+        ]
+      },
+      {
+        "label": "V3",
+        "objectType": "Vondst",
+        "attributes": {
+          "gewicht": {
+            "number": "1"
+          },
+          "schade": {
+            "number": "8"
+          },
+          "deler": {
+            "number": "2"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gemerkt"
+        ],
+        "characteristicsAbsent": [
+          "betwist"
+        ]
+      },
+      {
+        "label": "V4",
+        "objectType": "Vondst",
+        "attributes": {
+          "schade": {
+            "number": "4"
+          },
+          "deler": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "V6",
+        "objectType": "Vondst",
+        "attributes": {
+          "schade": {
+            "number": "4"
+          },
+          "deler": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gemerkt"
+        ]
+      },
+      {
+        "label": "K1",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {
+          "vondsten": [
+            "V1",
+            "V2",
+            "V4"
+          ]
+        },
+        "characteristics": [],
+        "rolesClosed": [
+          "vondsten"
+        ]
+      },
+      {
+        "label": "V7",
+        "objectType": "Vondst",
+        "attributes": {
+          "schade": {
+            "number": "4"
+          },
+          "deler": {
+            "number": "0"
+          }
+        },
+        "roles": {},
+        "characteristics": [
+          "gemerkt"
+        ]
+      },
+      {
+        "label": "V8",
+        "objectType": "Vondst",
+        "attributes": {},
+        "roles": {},
+        "characteristics": []
+      },
+      {
+        "label": "K4",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {
+          "vondsten": [
+            "V7",
+            "V8"
+          ]
+        },
+        "characteristics": [],
+        "rolesClosed": [
+          "vondsten"
+        ]
+      },
+      {
+        "label": "K2",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {
+          "vondsten": [
+            "V6"
+          ]
+        },
+        "characteristics": [
+          "verzegeld"
+        ]
+      },
+      {
+        "label": "V5",
+        "objectType": "Vondst",
+        "attributes": {},
+        "roles": {},
+        "characteristics": [],
+        "rolesEmpty": [
+          "kist"
+        ]
+      },
+      {
+        "label": "K3",
+        "objectType": "Kist",
+        "attributes": {},
+        "roles": {
+          "vondsten": [
+            "V3"
+          ]
+        },
+        "characteristics": [],
+        "characteristicsAbsent": [
+          "verzegeld"
+        ]
+      }
+    ],
+    "parameters": {}
+  },
+  "expected": [
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "schade",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "deler"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "wortel",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "breuk"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V1",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V1",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V1",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V1",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V1",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V1",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V1",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "schade",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "deler",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "wortel",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "breuk"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V2",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V2",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V2",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V2",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V2",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V2",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V2",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "gewicht",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "schade",
+      "value": {
+        "number": "8"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "deler",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "deel onder een naam",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "wortel",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "breuk",
+      "value": {
+        "number": "1/3"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V3",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V3",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "oordeel",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "open waarde",
+      "value": {
+        "number": "1.125"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V3",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "grote open waarde",
+      "value": {
+        "number": "1"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "strandloon",
+      "value": {
+        "number": "8"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V3",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V3",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V3",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V3",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V3",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V3",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "schade",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "deler",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "wortel",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "breuk"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V4",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V4",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V4",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V4",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V4",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V4",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V4",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "schade",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "deler",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "wortel",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "breuk",
+      "value": {
+        "number": "1/3"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V6",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V6",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V6",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V6",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V6",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V6",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V6",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "K1",
+      "attribute": "totaal"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "telt all"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "telt none"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "telt atLeast"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "K1",
+      "characteristic": "telt atMost"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "telt exactly"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "verzegeld"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K1",
+      "characteristic": "telt wat deelbaar is"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "schade",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "deler",
+      "value": {
+        "number": "0"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "wortel",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "wortel zonder naam",
+      "value": {
+        "number": "2"
+      }
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "breuk",
+      "value": {
+        "number": "1/3"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeEmpty",
+      "label": "V7",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V7",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V7",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "V7",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V7",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V7",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V7",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "schade"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "deler"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "wortel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "wortel zonder naam"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "breuk"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V8",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V8",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V8",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V8",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V8",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V8",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "K4",
+      "attribute": "totaal"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K4",
+      "characteristic": "telt all"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K4",
+      "characteristic": "telt none"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K4",
+      "characteristic": "telt atLeast"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "K4",
+      "characteristic": "telt atMost"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K4",
+      "characteristic": "telt exactly"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K4",
+      "characteristic": "verzegeld"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K4",
+      "characteristic": "telt wat deelbaar is"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "K2",
+      "attribute": "totaal"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K2",
+      "characteristic": "telt all"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K2",
+      "characteristic": "telt none"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K2",
+      "characteristic": "telt atLeast"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K2",
+      "characteristic": "telt atMost"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K2",
+      "characteristic": "telt exactly"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "K2",
+      "characteristic": "verzegeld"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K2",
+      "characteristic": "telt wat deelbaar is"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "gewicht"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "schade"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "deler"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "deel onder een naam"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "wortel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "wortel zonder naam"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "breuk"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "vindloon"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "na een open deel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "oordeel"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "na een ongezegd lid"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "grote open waarde"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "strandloon"
+    },
+    {
+      "kind": "attributeValue",
+      "label": "V5",
+      "attribute": "keuze",
+      "value": {
+        "number": "4"
+      }
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "V5",
+      "attribute": "keuze met een deling"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V5",
+      "characteristic": "gemerkt"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V5",
+      "characteristic": "betwist"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "V5",
+      "characteristic": "ongemerkt"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "V5",
+      "characteristic": "in een ongezegelde kist"
+    },
+    {
+      "kind": "attributeOpen",
+      "label": "K3",
+      "attribute": "totaal"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K3",
+      "characteristic": "telt all"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K3",
+      "characteristic": "telt none"
+    },
+    {
+      "kind": "characteristicPresent",
+      "label": "K3",
+      "characteristic": "telt atLeast"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K3",
+      "characteristic": "telt atMost"
+    },
+    {
+      "kind": "characteristicOpen",
+      "label": "K3",
+      "characteristic": "telt exactly"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K3",
+      "characteristic": "verzegeld"
+    },
+    {
+      "kind": "characteristicAbsent",
+      "label": "K3",
+      "characteristic": "telt wat deelbaar is"
+    },
+    {
+      "kind": "consistent"
+    }
+  ]
+}

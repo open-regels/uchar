@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,6 +73,13 @@ final class Model {
             called.set("body", f.get("body").deepCopy());
         }
         for (JsonNode x : node) inline(x, functions);
+    }
+
+    /** the names of a role: its own and its plural */
+    static Set<String> names(JsonNode role) {
+        Set<String> out = new LinkedHashSet<>(List.of(name(role)));
+        if (role.hasNonNull("plural")) out.add(role.get("plural").asText());
+        return out;
     }
 
     static String name(JsonNode n) { return n.get("name").asText(); }

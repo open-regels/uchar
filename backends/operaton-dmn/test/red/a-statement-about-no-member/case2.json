@@ -1,0 +1,27 @@
+{
+  "format": "uchar-case-v0",
+  "asOfDate": null,
+  "input": {
+    "instances": [
+      {
+        "label": "V1",
+        "objectType": "Vondst",
+        "attributes": {
+          "waarde": {
+            "number": "100"
+          }
+        },
+        "roles": {},
+        "characteristics": [],
+        "characteristicsAbsent": [
+          "waarde"
+        ]
+      }
+    ],
+    "parameters": {}
+  },
+  "expectedFault": {
+    "code": "EF-040",
+    "params": {}
+  }
+}
