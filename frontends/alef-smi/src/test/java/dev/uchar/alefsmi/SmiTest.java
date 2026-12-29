@@ -146,4 +146,40 @@ class SmiTest {
     void aCountOverADimensionIsRefused() {
         assertTrue(refusedGetijpost("het maximum van ", "het aantal voorkomens van ", DIMENSIONS).contains("count over a dimension"));
     }
+
+    private static String table(String from, String to) throws Exception {
+        String export = Files.readString(Path.of("test/tenttarief/smi.json"));
+        assertTrue(export.contains(from), from);
+        return new Smi(JSON.readTree(export.replace(from, to)), Map.of()).source();
+    }
+
+    private static String refusedTable(String from, String to) { return assertThrows(SmiRefusal.class, () -> table(from, to)).getMessage(); }
+
+    @Test
+    void aDecisionTableBecomesARulePerRowAndConclusion() throws Exception {
+        assertEquals(Files.readString(Path.of("test/tenttarief/source.rgs")), table("", ""));
+    }
+
+    @Test
+    void aConditionWithOnwaarIsNegatedAsAlefDoes() throws Exception {
+        assertTrue(table("}}}} een {{t1:vergunning}} heeft", "}}}} geen {{t1:vergunning}} heeft").contains("• hij een vergunning heeft\n        • hij niet seizoengebonden is"));
+        assertTrue(table("}}}} een {{t1:vergunning}} heeft", "}}}} leeg is").contains("• hij gevuld is\n        • hij niet seizoengebonden is"));
+        assertTrue(refusedTable("}}}} een {{t1:vergunning}} heeft", "}}}} gelijk is aan {{t1:vergunning}}").contains("onwaar"));
+    }
+
+    @Test
+    void anEmptyCellValueAsksWhetherThereIsAValue() throws Exception {
+        assertTrue(table("{{t0:openingsdatum}} van {{o0:de {{t1:strandtent}}}}}} gelijk is aan", "{{t0:openingsdatum}} van {{o0:de {{t1:strandtent}}}}}} ongelijk is aan").contains("zijn openingsdatum gevuld is"));
+        assertTrue(refusedTable("{{o0:dd. 1-6-2026}}", "{{o0:leeg}}").contains("'leeg'"));
+        assertTrue(refusedTable("{{o1:{{t1:'kar'}}}}", "{{o1:leeg}}").contains("'leeg'"));
+    }
+
+    @Test
+    void whatADecisionTableCannotSayIsRefused() {
+        assertTrue(refusedTable("gelijk is aan", "groter of gelijk is aan").contains("a list under another comparison"));
+        assertTrue(refusedTable("gelijk is aan", "ongelijk is aan").contains("a list under another comparison"));
+        assertTrue(refusedTable("{{o0:onwaar}}", "{{o0:5}}").contains("another value than waar and onwaar"));
+        assertTrue(refusedTable("\"concept\": \"BeslistabelVersie\"", "\"concept\": \"BeslistabelVersieHierarchisch\"").contains("BeslistabelVersieHierarchisch"));
+        assertTrue(refusedTable("\"concept\": \"BtConditieCell\"", "\"concept\": \"BtCell\"").contains("BtCell"));
+    }
 }

@@ -1,0 +1,121 @@
+Domein Soort tent is van het type Enumeratie
+    'kiosk'
+    'kar'
+    'paviljoen'
+
+Objecttype de Strandtent (mv: Strandtenten)
+    de soort Soort tent;
+    de oppervlakte Numeriek (geheel getal);
+    de openingsdatum Datum in dagen;
+    het tarief Numeriek (geheel getal);
+    de code Tekst;
+    de vergunning kenmerk (bezittelijk);
+    is seizoengebonden kenmerk (bijvoeglijk);
+    is klein kenmerk (bijvoeglijk);
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 1 rij 1
+    geldig t/m 2025
+        Het tarief van een Strandtent moet gesteld worden op 10
+        indien er aan ten minste één van de volgende voorwaarden wordt voldaan:
+        • zijn soort gelijk is aan 'kiosk'
+        • zijn soort gelijk is aan 'kar'.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 1 rij 2
+    geldig t/m 2025
+        Het tarief van een Strandtent moet gesteld worden op 20
+        indien zijn soort gelijk is aan 'paviljoen'.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 1, conclusie 1
+    geldig vanaf 2026
+        Het tarief van een Strandtent moet gesteld worden op 12
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • er wordt voldaan aan ten minste één van de volgende voorwaarden:
+            •• zijn soort gelijk is aan 'kiosk'
+            •• zijn soort gelijk is aan 'kar'
+            •• zijn soort gelijk is aan 'paviljoen'
+        • zijn oppervlakte kleiner is dan 20
+        • zijn openingsdatum eerder is dan dd. 1-6-2026
+        • hij een vergunning heeft.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 1, conclusie 2
+    geldig vanaf 2026
+        De code van een Strandtent moet gesteld worden op "K, kort"
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • er wordt voldaan aan ten minste één van de volgende voorwaarden:
+            •• zijn soort gelijk is aan 'kiosk'
+            •• zijn soort gelijk is aan 'kar'
+            •• zijn soort gelijk is aan 'paviljoen'
+        • zijn oppervlakte kleiner is dan 20
+        • zijn openingsdatum eerder is dan dd. 1-6-2026
+        • hij een vergunning heeft.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 1, conclusie 3
+    geldig vanaf 2026
+        Een Strandtent is klein
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • er wordt voldaan aan ten minste één van de volgende voorwaarden:
+            •• zijn soort gelijk is aan 'kiosk'
+            •• zijn soort gelijk is aan 'kar'
+            •• zijn soort gelijk is aan 'paviljoen'
+        • zijn oppervlakte kleiner is dan 20
+        • zijn openingsdatum eerder is dan dd. 1-6-2026
+        • hij een vergunning heeft.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 2, conclusie 1
+    geldig vanaf 2026
+        Het tarief van een Strandtent moet gesteld worden op 18
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • er wordt voldaan aan ten minste één van de volgende voorwaarden:
+            •• zijn soort gelijk is aan 'kiosk'
+            •• zijn soort gelijk is aan 'kar'
+        • zijn oppervlakte kleiner is dan 20
+        • zijn openingsdatum eerder is dan dd. 1-6-2026
+        • hij geen vergunning heeft
+        • hij niet seizoengebonden is.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 2, conclusie 2
+    geldig vanaf 2026
+        De code van een Strandtent moet gesteld worden op "Z"
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • er wordt voldaan aan ten minste één van de volgende voorwaarden:
+            •• zijn soort gelijk is aan 'kiosk'
+            •• zijn soort gelijk is aan 'kar'
+        • zijn oppervlakte kleiner is dan 20
+        • zijn openingsdatum eerder is dan dd. 1-6-2026
+        • hij geen vergunning heeft
+        • hij niet seizoengebonden is.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 3, conclusie 1
+    geldig vanaf 2026
+        Het tarief van een Strandtent moet gesteld worden op 0
+        indien zijn openingsdatum leeg is.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 3, conclusie 2
+    geldig vanaf 2026
+        De code van een Strandtent moet gesteld worden op "LEEG"
+        indien zijn openingsdatum leeg is.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 4, conclusie 1
+    geldig vanaf 2026
+        Het tarief van een Strandtent moet gesteld worden op 25
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • zijn openingsdatum gelijk is aan dd. 1-6-2026
+        • hij seizoengebonden is.
+
+// Bron: Jutterswet art. 21
+Regel strandtarief versie 2 rij 4, conclusie 2
+    geldig vanaf 2026
+        De code van een Strandtent moet gesteld worden op "S"
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • zijn openingsdatum gelijk is aan dd. 1-6-2026
+        • hij seizoengebonden is.

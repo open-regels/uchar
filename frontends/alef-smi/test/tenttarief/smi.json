@@ -1,0 +1,1211 @@
+{
+ "smiVersion": "1.0",
+ "alefVersion": "14.10.1",
+ "rootnodes": [
+  {
+   "id": "om",
+   "concept": "ObjectModel",
+   "presentation": "Strandtenten",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.tenttarief"
+   },
+   "elem": [
+    {
+     "id": "dom",
+     "concept": "Domein",
+     "presentation": "soort tent",
+     "datatype": {
+      "concept": "EnumeratieType",
+      "presentation": "soort tent",
+      "waarde": [
+       {
+        "id": "w1",
+        "concept": "EnumeratieWaarde",
+        "presentation": "kiosk"
+       },
+       {
+        "id": "w2",
+        "concept": "EnumeratieWaarde",
+        "presentation": "kar"
+       },
+       {
+        "id": "w3",
+        "concept": "EnumeratieWaarde",
+        "presentation": "paviljoen"
+       }
+      ]
+     }
+    },
+    {
+     "id": "tent",
+     "concept": "ObjectType",
+     "presentation": "strandtent",
+     "lidwoord": "de",
+     "meervoudsvorm": "strandtenten",
+     "bezield": false,
+     "elem": [
+      {
+       "id": "soort",
+       "concept": "Attribuut",
+       "presentation": "soort",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "DomeinType",
+        "presentation": "soort tent",
+        "domein": {
+         "$ref": "dom"
+        }
+       }
+      },
+      {
+       "id": "opp",
+       "concept": "Attribuut",
+       "presentation": "oppervlakte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "open",
+       "concept": "Attribuut",
+       "presentation": "openingsdatum",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "DatumTijdType",
+        "presentation": "Datum",
+        "granulariteit": "dag"
+       }
+      },
+      {
+       "id": "tarief",
+       "concept": "Attribuut",
+       "presentation": "tarief",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "code",
+       "concept": "Attribuut",
+       "presentation": "code",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "TekstType",
+        "presentation": "Tekst"
+       }
+      },
+      {
+       "id": "verg",
+       "concept": "Kenmerk",
+       "presentation": "vergunning",
+       "lidwoord": "de",
+       "bezittelijk": true,
+       "bijvoeglijk": false
+      },
+      {
+       "id": "seiz",
+       "concept": "Kenmerk",
+       "presentation": "seizoengebonden",
+       "lidwoord": "",
+       "bezittelijk": false,
+       "bijvoeglijk": true
+      },
+      {
+       "id": "klein",
+       "concept": "Kenmerk",
+       "presentation": "klein",
+       "lidwoord": "",
+       "bezittelijk": false,
+       "bijvoeglijk": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rg",
+   "concept": "Regelgroep",
+   "presentation": "Tarieven",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.tenttarief"
+   },
+   "recursief": false,
+   "inhoud": [
+    {
+     "id": "tb",
+     "concept": "Beslistabel",
+     "presentation": "strandtarief",
+     "bronverwijzing": [
+      {
+       "id": "bv",
+       "concept": "Bronverwijzing",
+       "tekst": "Jutterswet art. 21",
+       "url": ""
+      }
+     ],
+     "versies": [
+      {
+       "id": "b1",
+       "concept": "BeslistabelVersie",
+       "presentation": "strandtarief",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "tm": "2025-01-01",
+        "text": "t/m 2025"
+       },
+       "conclusies": [
+        {
+         "id": "b3",
+         "concept": "BtAttribuutConclusie",
+         "presentation": "BtAttribuutConclusie",
+         "linguistics": {
+          "template": "{{o1:het {{t1:tarief}} van {{o0:een {{t0:strandtent}}}}}} moet gesteld worden op",
+          "targets": {
+           "t0": {
+            "$ref": "tent"
+           },
+           "t1": {
+            "$ref": "tarief"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "b2",
+            "concept": "UnivOnderwerp",
+            "presentation": "strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "het tarief van een strandtent"
+           }
+          }
+         }
+        }
+       ],
+       "condities": [
+        {
+         "id": "b4",
+         "concept": "BtAttribuutConditie",
+         "presentation": "BtAttribuutConditie",
+         "linguistics": {
+          "template": "indien {{o1:de {{t0:soort}} van {{o0:de {{t1:strandtent}}}}}} gelijk is aan",
+          "targets": {
+           "t0": {
+            "$ref": "soort"
+           },
+           "t1": {
+            "$ref": "b2"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de soort van de strandtent"
+           }
+          }
+         }
+        }
+       ],
+       "rijen": [
+        {
+         "id": "b5",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b6",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:10}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "10"
+             }
+            }
+           }
+          },
+          {
+           "id": "b7",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o2:{{o0:{{t0:'kiosk'}}}} of {{o1:{{t1:'kar'}}}}}}",
+            "targets": {
+             "t0": {
+              "$ref": "w1"
+             },
+             "t1": {
+              "$ref": "w2"
+             }
+            },
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "'kiosk'"
+             },
+             "o1": {
+              "id": "o1",
+              "concept": "Expressie",
+              "presentation": "'kar'"
+             },
+             "o2": {
+              "id": "o2",
+              "concept": "Expressie",
+              "presentation": "'kiosk' of 'kar'"
+             }
+            }
+           }
+          }
+         ]
+        },
+        {
+         "id": "b8",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b9",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:20}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "20"
+             }
+            }
+           }
+          },
+          {
+           "id": "b10",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:{{t0:'paviljoen'}}}}",
+            "targets": {
+             "t0": {
+              "$ref": "w3"
+             }
+            },
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "'paviljoen'"
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b11",
+       "concept": "BeslistabelVersie",
+       "presentation": "strandtarief",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "van": "2026-01-01",
+        "text": "van 2026"
+       },
+       "conclusies": [
+        {
+         "id": "b13",
+         "concept": "BtAttribuutConclusie",
+         "presentation": "BtAttribuutConclusie",
+         "linguistics": {
+          "template": "{{o1:het {{t1:tarief}} van {{o0:een {{t0:strandtent}}}}}} moet gesteld worden op",
+          "targets": {
+           "t0": {
+            "$ref": "tent"
+           },
+           "t1": {
+            "$ref": "tarief"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "b12",
+            "concept": "UnivOnderwerp",
+            "presentation": "strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "het tarief van een strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b14",
+         "concept": "BtAttribuutConclusie",
+         "presentation": "BtAttribuutConclusie",
+         "linguistics": {
+          "template": "{{o1:de {{t1:code}} van {{o0:de {{t0:strandtent}}}}}} moet gesteld worden op",
+          "targets": {
+           "t0": {
+            "$ref": "b12"
+           },
+           "t1": {
+            "$ref": "code"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de code van de strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b15",
+         "concept": "BtKenmerkConclusie",
+         "presentation": "BtKenmerkConclusie",
+         "linguistics": {
+          "template": "{{o0:de {{t0:strandtent}}}} is {{t1:klein}}",
+          "targets": {
+           "t0": {
+            "$ref": "b12"
+           },
+           "t1": {
+            "$ref": "klein"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           }
+          }
+         }
+        }
+       ],
+       "condities": [
+        {
+         "id": "b16",
+         "concept": "BtAttribuutConditie",
+         "presentation": "BtAttribuutConditie",
+         "linguistics": {
+          "template": "indien {{o1:de {{t0:soort}} van {{o0:de {{t1:strandtent}}}}}} gelijk is aan",
+          "targets": {
+           "t0": {
+            "$ref": "soort"
+           },
+           "t1": {
+            "$ref": "b12"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de soort van de strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b17",
+         "concept": "BtAttribuutConditie",
+         "presentation": "BtAttribuutConditie",
+         "linguistics": {
+          "template": "indien {{o1:de {{t0:oppervlakte}} van {{o0:de {{t1:strandtent}}}}}} kleiner is dan",
+          "targets": {
+           "t0": {
+            "$ref": "opp"
+           },
+           "t1": {
+            "$ref": "b12"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de oppervlakte van de strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b18",
+         "concept": "BtAttribuutConditie",
+         "presentation": "BtAttribuutConditie",
+         "linguistics": {
+          "template": "indien {{o1:de {{t0:openingsdatum}} van {{o0:de {{t1:strandtent}}}}}} gelijk is aan",
+          "targets": {
+           "t0": {
+            "$ref": "open"
+           },
+           "t1": {
+            "$ref": "b12"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de openingsdatum van de strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b19",
+         "concept": "BtAttribuutConditie",
+         "presentation": "BtAttribuutConditie",
+         "linguistics": {
+          "template": "indien {{o1:de {{t0:openingsdatum}} van {{o0:de {{t1:strandtent}}}}}} eerder is dan",
+          "targets": {
+           "t0": {
+            "$ref": "open"
+           },
+           "t1": {
+            "$ref": "b12"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "Selectie",
+            "presentation": "de openingsdatum van de strandtent"
+           }
+          }
+         }
+        },
+        {
+         "id": "b20",
+         "concept": "BtBoolConditie",
+         "presentation": "BtBoolConditie",
+         "linguistics": {
+          "template": "indien {{o1:{{o0:de {{t0:strandtent}}}} een {{t1:vergunning}} heeft}}",
+          "targets": {
+           "t0": {
+            "$ref": "b12"
+           },
+           "t1": {
+            "$ref": "verg"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "EnkeleVoorwaarde",
+            "presentation": "de strandtent een vergunning heeft"
+           }
+          }
+         }
+        },
+        {
+         "id": "b21",
+         "concept": "BtBoolConditie",
+         "presentation": "BtBoolConditie",
+         "linguistics": {
+          "template": "indien {{o1:{{o0:de {{t0:strandtent}}}} {{t1:seizoengebonden}} is}}",
+          "targets": {
+           "t0": {
+            "$ref": "b12"
+           },
+           "t1": {
+            "$ref": "seiz"
+           }
+          },
+          "origins": {
+           "o0": {
+            "id": "o0",
+            "concept": "Expressie",
+            "presentation": "de strandtent"
+           },
+           "o1": {
+            "id": "o1",
+            "concept": "EnkeleVoorwaarde",
+            "presentation": "de strandtent seizoengebonden is"
+           }
+          }
+         }
+        }
+       ],
+       "rijen": [
+        {
+         "id": "b22",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b23",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:12}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "12"
+             }
+            }
+           }
+          },
+          {
+           "id": "b24",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:\"K, kort\"}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "\"K, kort\""
+             }
+            }
+           }
+          },
+          {
+           "id": "b25",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:waar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "waar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b26",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o4:{{o2:{{o0:{{t0:'kiosk'}}}}, {{o1:{{t1:'kar'}}}}}} of {{o3:{{t2:'paviljoen'}}}}}}",
+            "targets": {
+             "t0": {
+              "$ref": "w1"
+             },
+             "t1": {
+              "$ref": "w2"
+             },
+             "t2": {
+              "$ref": "w3"
+             }
+            },
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "'kiosk'"
+             },
+             "o1": {
+              "id": "o1",
+              "concept": "Expressie",
+              "presentation": "'kar'"
+             },
+             "o2": {
+              "id": "o2",
+              "concept": "Expressie",
+              "presentation": "'kiosk', 'kar'"
+             },
+             "o3": {
+              "id": "o3",
+              "concept": "Expressie",
+              "presentation": "'paviljoen'"
+             },
+             "o4": {
+              "id": "o4",
+              "concept": "Expressie",
+              "presentation": "'kiosk', 'kar' of 'paviljoen'"
+             }
+            }
+           }
+          },
+          {
+           "id": "b27",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:20}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "20"
+             }
+            }
+           }
+          },
+          {
+           "id": "b28",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b29",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:dd. 1-6-2026}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "dd. 1-6-2026"
+             }
+            }
+           }
+          },
+          {
+           "id": "b30",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:waar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "waar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b31",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          }
+         ]
+        },
+        {
+         "id": "b32",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b33",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:18}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "18"
+             }
+            }
+           }
+          },
+          {
+           "id": "b34",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:\"Z\"}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "\"Z\""
+             }
+            }
+           }
+          },
+          {
+           "id": "b35",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:onwaar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "onwaar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b36",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o2:{{o0:{{t0:'kiosk'}}}} of {{o1:{{t1:'kar'}}}}}}",
+            "targets": {
+             "t0": {
+              "$ref": "w1"
+             },
+             "t1": {
+              "$ref": "w2"
+             }
+            },
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "'kiosk'"
+             },
+             "o1": {
+              "id": "o1",
+              "concept": "Expressie",
+              "presentation": "'kar'"
+             },
+             "o2": {
+              "id": "o2",
+              "concept": "Expressie",
+              "presentation": "'kiosk' of 'kar'"
+             }
+            }
+           }
+          },
+          {
+           "id": "b37",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:20}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "20"
+             }
+            }
+           }
+          },
+          {
+           "id": "b38",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b39",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:dd. 1-6-2026}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "dd. 1-6-2026"
+             }
+            }
+           }
+          },
+          {
+           "id": "b40",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:onwaar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "onwaar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b41",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:onwaar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "onwaar"
+             }
+            }
+           }
+          }
+         ]
+        },
+        {
+         "id": "b42",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b43",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:0}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "0"
+             }
+            }
+           }
+          },
+          {
+           "id": "b44",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:\"LEEG\"}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "\"LEEG\""
+             }
+            }
+           }
+          },
+          {
+           "id": "b45",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:onwaar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "onwaar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b46",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b47",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b48",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:leeg}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "leeg"
+             }
+            }
+           }
+          },
+          {
+           "id": "b49",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b50",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b51",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          }
+         ]
+        },
+        {
+         "id": "b52",
+         "concept": "BtRij",
+         "presentation": "BtRij",
+         "cellen": [
+          {
+           "id": "b53",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:25}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "25"
+             }
+            }
+           }
+          },
+          {
+           "id": "b54",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:\"S\"}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "\"S\""
+             }
+            }
+           }
+          },
+          {
+           "id": "b55",
+           "concept": "BtConclusieCell",
+           "presentation": "BtConclusieCell",
+           "linguistics": {
+            "template": "{{o0:onwaar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "onwaar"
+             }
+            }
+           }
+          },
+          {
+           "id": "b56",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b57",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b58",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:dd. 1-6-2026}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "dd. 1-6-2026"
+             }
+            }
+           }
+          },
+          {
+           "id": "b59",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b60",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:n.v.t.}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "n.v.t."
+             }
+            }
+           }
+          },
+          {
+           "id": "b61",
+           "concept": "BtConditieCell",
+           "presentation": "BtConditieCell",
+           "linguistics": {
+            "template": "{{o0:waar}}",
+            "origins": {
+             "o0": {
+              "id": "o0",
+              "concept": "Expressie",
+              "presentation": "waar"
+             }
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

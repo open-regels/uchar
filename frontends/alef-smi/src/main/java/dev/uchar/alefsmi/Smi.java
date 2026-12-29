@@ -116,7 +116,7 @@ public final class Smi {
         StringBuilder declarations = new StringBuilder(), text = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("ObjectType")) types.put(name(e).toLowerCase(), Names.type(name(e)));
         askPeriods(models);
-        for (JsonNode g : groups) for (JsonNode r : g.path("inhoud")) for (JsonNode v : r.path("versies")) if (holds(v)) plurals(v.path("linguistics"));
+        for (JsonNode g : groups) for (JsonNode r : g.path("inhoud")) for (JsonNode v : r.path("versies")) if (holds(v)) for (JsonNode l : v.findValues("linguistics")) plurals(l);
         // a unit is read before the declarations that use it
         StringBuilder systems = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("EenheidSysteem")) unitSystem(e, systems);
@@ -398,23 +398,121 @@ public final class Smi {
     // ---- rules
     private void rule(JsonNode r, StringBuilder out) {
         if (SKIPPED.contains(concept(r))) return;
-        if (!concept(r).equals("Regel")) throw unknown(r);
+        boolean table = concept(r).equals("Beslistabel");
+        if (!table && !concept(r).equals("Regel")) throw unknown(r);
         List<JsonNode> versions = new ArrayList<>();
         for (JsonNode v : r.path("versies"))
             if (holds(v)) versions.add(v);
             else leftOut.add(name(r) + " (geldig " + v.path("geldigheid").path("text").asText() + ")");
         if (versions.isEmpty()) return;
+        if (table) {
+            for (JsonNode v : versions) table(r, v, name(r) + (versions.size() > 1 ? " versie " + (versions.indexOf(v) + 1) : ""), out);
+            return;
+        }
         for (JsonNode s : r.path("bronverwijzing")) out.append(statute(s));
         for (JsonNode v : versions) for (JsonNode s : v.path("bronverwijzing")) out.append(statute(s));
-        if (rules.has(name(r))) throw new SmiRefusal("two rules with the name '" + name(r) + "'");
-        rules.put(name(r), r.get("id").asText());
-        out.append("Regel ").append(name(r)).append("\n");
+        header(name(r), r, out);
         for (JsonNode v : versions) {
             if (!concept(v).equals("RegelVersie") || !v.path("linguistics").has("template")) throw unknown(v);
             JsonNode l = v.get("linguistics");
-            String text = new Version(l).render();
-            out.append("    geldig ").append(v.path("geldigheid").path("text").asText().replaceFirst("^van ", "vanaf ")).append("\n        ").append(Names.capital(text)).append("\n\n");
+            validity(v, new Version(l, false).render(), out);
         }
+    }
+
+    private void header(String name, JsonNode from, StringBuilder out) {
+        if (rules.has(name)) throw new SmiRefusal("two rules with the name '" + name + "'");
+        rules.put(name, from.get("id").asText());
+        out.append("Regel ").append(name).append("\n");
+    }
+
+    private static void validity(JsonNode version, String text, StringBuilder out) {
+        out.append("    geldig ").append(version.path("geldigheid").path("text").asText().replaceFirst("^van ", "vanaf ")).append("\n        ").append(Names.capital(text)).append("\n\n");
+    }
+
+    /** A decision table is the rules that ALEF itself makes of it: one per row and conclusion, under the conditions of the row that apply. */
+    private void table(JsonNode t, JsonNode v, String name, StringBuilder out) {
+        if (!concept(v).equals("BeslistabelVersie")) throw unknown(v);
+        JsonNode conclusions = v.path("conclusies"), conditions = v.path("condities");
+        int row = 0;
+        for (JsonNode r : v.path("rijen")) {
+            String rowName = name + " rij " + ++row;
+            JsonNode cells = r.path("cellen"); // the conclusions first, then the conditions, both in the order of the columns
+            if (!concept(r).equals("BtRij") || cells.size() != conclusions.size() + conditions.size()) throw new SmiRefusal("a row without a cell for each column: '" + rowName + "'");
+            Map<Integer, String> results = new LinkedHashMap<>(); // by the number of the column
+            for (int i = 0; i < conclusions.size(); i++) {
+                String c = conclusion(conclusions.get(i), cell(cells.get(i), "BtConclusieCell"), rowName);
+                if (c != null) results.put(i + 1, c);
+            }
+            List<List<String>> all = new ArrayList<>(); // each condition with its alternatives
+            for (int i = 0; i < conditions.size(); i++) {
+                List<String> c = condition(conditions.get(i), cell(cells.get(conclusions.size() + i), "BtConditieCell"), rowName);
+                if (!c.isEmpty()) all.add(c);
+            }
+            results.forEach((column, result) -> {
+                for (JsonNode from : List.of(t, v, r)) for (JsonNode s : from.path("bronverwijzing")) out.append(statute(s));
+                header(rowName + (results.size() > 1 ? ", conclusie " + column : ""), r, out);
+                validity(v, result + conditions(all) + ".", out);
+            });
+        }
+    }
+
+    private Version cell(JsonNode cell, String concept) {
+        if (!concept(cell).equals(concept)) throw unknown(cell);
+        return new Version(cell.get("linguistics"), false);
+    }
+
+    /** the result of a rule, or null for a characteristic that a row does not give */
+    private String conclusion(JsonNode column, Version cell, String row) {
+        String head = new Version(column.get("linguistics"), true).render();
+        switch (concept(column)) {
+            case "BtAttribuutConclusie" -> {
+                if (cell.values().size() != 1) throw new SmiRefusal("a list as a conclusion: '" + row + "'");
+                return head + " " + cell.values().get(0);
+            }
+            case "BtKenmerkConclusie" -> { return truth(cell, row) ? head : null; }
+            default -> throw unknown(column);
+        }
+    }
+
+    /** the alternatives of which one must hold; none for a condition that does not apply to the row */
+    private List<String> condition(JsonNode column, Version cell, String row) {
+        List<String> values = cell.values();
+        if (values.equals(List.of("n.v.t."))) return List.of();
+        Version head = new Version(column.get("linguistics"), false);
+        switch (concept(column)) {
+            case "BtAttribuutConditie" -> {
+                String h = head.render().replaceFirst("^indien ", "");
+                if (values.contains("leeg")) {
+                    Matcher equal = Pattern.compile("(?s)(.*) (on)?gelijk (is|zijn) aan$").matcher(h);
+                    if (values.size() > 1 || !equal.matches() || equal.group(1).endsWith(" of")) throw new SmiRefusal("'leeg' in a list or under another comparison than equal or unequal: '" + row + "'");
+                    return List.of(equal.group(1) + (equal.group(2) == null ? " leeg " : " gevuld ") + equal.group(3));
+                }
+                if (values.size() > 1 && !h.matches("(?s).*(?<! of) gelijk (is|zijn) aan"))
+                    throw new SmiRefusal("a list under another comparison than equal: '" + row + "'");
+                return values.stream().map(x -> h + " " + x).toList();
+            }
+            case "BtBoolConditie" -> { return List.of((truth(cell, row) ? head.render() : head.negated()).replaceFirst("^indien ", "")); }
+            default -> throw unknown(column);
+        }
+    }
+
+    private static boolean truth(Version cell, String row) {
+        String value = String.join(",", cell.values());
+        if (!value.equals("waar") && !value.equals("onwaar")) throw new SmiRefusal("a characteristic or condition with another value than waar and onwaar: '" + row + "'");
+        return value.equals("waar");
+    }
+
+    private static String conditions(List<List<String>> all) {
+        if (all.isEmpty()) return "";
+        String line = "\n        ";
+        if (all.size() == 1) {
+            List<String> only = all.get(0);
+            return line + "indien " + (only.size() == 1 ? only.get(0) : "er aan ten minste één van de volgende voorwaarden wordt voldaan:" + line + "• " + String.join(line + "• ", only));
+        }
+        StringBuilder out = new StringBuilder(line + "indien er aan alle volgende voorwaarden wordt voldaan:");
+        for (List<String> c : all)
+            out.append(line).append("• ").append(c.size() == 1 ? c.get(0) : "er wordt voldaan aan ten minste één van de volgende voorwaarden:" + line + "    •• " + String.join(line + "    •• ", c));
+        return out.toString();
     }
 
     /** the statute annotation of the rule, which every uchar backend carries to its results */
@@ -427,8 +525,11 @@ public final class Smi {
     private final class Version {
         private final JsonNode targets, origins;
         private final Template.Mark root;
+        /** a conclusion of a decision table, whose every column names the subject of its rules: "een betaling" */
+        private final boolean conclusion;
 
-        Version(JsonNode linguistics) {
+        Version(JsonNode linguistics, boolean conclusion) {
+            this.conclusion = conclusion;
             targets = linguistics.path("targets");
             origins = linguistics.path("origins");
             root = Template.parse(linguistics.get("template").asText());
@@ -436,12 +537,51 @@ public final class Smi {
 
         String render() { return render(root, 0); }
 
+        /** the value of a cell, or the values of a list ("1, 2 of 3") */
+        List<String> values() {
+            if (root.parts().size() != 1 || !(root.parts().get(0) instanceof Template.Mark m)) throw new SmiRefusal("a cell of another form: '" + Template.plain(root) + "'");
+            List<String> out = new ArrayList<>();
+            values(m, out);
+            return out;
+        }
+
+        private void values(Template.Mark m, List<String> out) {
+            List<Template> ps = m.parts();
+            if (concept(m).equals("Expressie") && ps.size() == 3 && ps.get(0) instanceof Template.Mark a && ps.get(1) instanceof Template.Text t && ps.get(2) instanceof Template.Mark b && t.text().matches(", ?| of | en ")) {
+                values(a, out);
+                values(b, out);
+            } else out.add(part(m, 0));
+        }
+
+        /** the condition as ALEF negates it for "onwaar": a characteristic, or whether there is a value */
+        String negated() {
+            if (root.parts().size() != 2 || !(root.parts().get(1) instanceof Template.Mark m)) throw new SmiRefusal("a condition of another form: '" + Template.plain(root) + "'");
+            List<Template> ps = new ArrayList<>(m.parts());
+            int last = ps.size() - 1;
+            String verb = plain(ps, last);
+            if (ps.size() == 2 && verb.matches(" (leeg|gevuld) (is|zijn)")) ps.set(1, new Template.Text(verb.startsWith(" leeg") ? verb.replace("leeg", "gevuld") : verb.replace("gevuld", "leeg")));
+            else {
+                String not = switch (plain(ps, 1)) {
+                    case " " -> " niet ";
+                    case " niet " -> " ";
+                    case " een " -> " geen ";
+                    case " geen " -> " een ";
+                    default -> null;
+                };
+                if (ps.size() != 4 || not == null || !(ps.get(2) instanceof Template.Mark k) || k.form() || !verb.matches(" (is|zijn|heeft|hebben)")) throw new SmiRefusal("'onwaar' under a condition other than a characteristic, leeg or gevuld: '" + Template.plain(root) + "'");
+                ps.set(1, new Template.Text(not));
+            }
+            return render(new Template.Mark(m.key(), ps), 0);
+        }
+
         private String concept(Template t) { return t instanceof Template.Mark m && m.form() ? Smi.concept(origins.path(m.key())) : ""; }
 
         private String target(Template.Mark t) { return targets.path(t.key()).path("$ref").asText(); }
 
         /** "de betaling", which refers back to the subject of the rule */
-        private boolean subject(Template t) {
+        private boolean subject(Template t) { return !conclusion && refersBack(t); }
+
+        private boolean refersBack(Template t) {
             if (!concept(t).equals("Expressie")) return false;
             List<Template> ps = ((Template.Mark) t).parts();
             return ps.size() == 2 && ps.get(0) instanceof Template.Text a && a.text().matches("(?i)de |het ") && ps.get(1) instanceof Template.Mark r && !r.form()
@@ -486,6 +626,7 @@ public final class Smi {
                     List<Template> s = ((Template.Mark) p).parts();
                     out.append(((Template.Text) s.get(0)).text()).append(reference((Template.Mark) s.get(1), false));
                 } else if (subject(p)) out.append("hij");
+                else if (refersBack(p)) out.append("een ").append(reference((Template.Mark) ((Template.Mark) p).parts().get(1), false));
                 else if (p instanceof Template.Mark) out.append(part(p, depth + (kind.equals("SamengesteldeVoorwaarde") ? 1 : 0)));
                 else out.append(text(((Template.Text) p).text(), kind, i + 1 < ps.size() ? ps.get(i + 1) : null, depth));
             }

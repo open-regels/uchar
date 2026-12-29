@@ -65,10 +65,15 @@ searching the text:
 - a fact type gets its cardinality from the roles, and a plural that ALEF derives is read from the text of the rules;
 - a domain that is an enumeration, and a dimension with its labels, become declarations of uchar;
 - a *Tijdstip* of ALEF becomes a date with a time in milliseconds, and a literal like `8:30:00.0` is written out;
+- a decision table (*beslistabel*) becomes the rules that ALEF itself makes of it, one per row and conclusion, named
+  `<table> rij 2, conclusie 1` (with `versie 2` in between if the table has more versions). A list in a cell is an "at least
+  one of", `n.v.t.` leaves the condition out, `leeg` asks whether there is a value, and `onwaar` negates a characteristic
+  or gives no rule. The number of the conclusion is that of its column; ALEF counts it otherwise. `names.json` leads to
+  the row;
 - an allocation (*verdeling*) gets the lines uchar expects, with the source of the undivided rest written out.
 
 **Everything else is refused by name**, and nothing is written: extensions of an object type, timelines of one's own,
-parameter sets, decision tables, a count over a dimension (`het aantal voorkomens van`) and a date in hours, minutes or
+parameter sets, hierarchical decision tables, `onwaar` under a condition of a table that is a comparison, a count over a dimension (`het aantal voorkomens van`) and a date in hours, minutes or
 seconds. uchar itself has no counterpart for:
 
 - an allocation in equal shares with a maximum (WF-025);
@@ -81,6 +86,6 @@ A creation of objects is translated; the trace shows each made object with the r
 
 ## Tests
 
-`mvn package` runs the unit tests on `test/afdracht`, `test/kustpost` and `test/getijpost`, own material in the shape of an export. The
+`mvn package` runs the unit tests on the directories in `test`, own material in the shape of an export. The
 chain is checked by running it on those directories as above; `kustpost` needs `--model strand.kustpost --rekenjaar 2026`,
 and `getijpost` needs `--dimensie getijpost.vondsten=telling,seizoen --dimensie getijpost.bezoekers=seizoen`.

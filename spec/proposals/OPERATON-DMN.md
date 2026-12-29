@@ -507,5 +507,10 @@ year 12026, and FEEL has no date after the year 9999.
   situations what ALEF's own Java gives, on both engines. A time of day has not
   been compared with ALEF: none of the exported models has one.
 
-Next for ALEF models: decision tables, parameter sets and extensions of an object
-type.
+- **Decision tables of ALEF** become the rules that ALEF itself makes of them, one
+  per row and conclusion. ALEF's own test model of a table (`ALEF3183`: equality and
+  `n.v.t.`) gives in all 18 situations what ALEF's own Java gives, on both engines.
+  A list in a cell, `leeg` and a characteristic follow ALEF's source and were checked
+  with an own model only. Hierarchical tables are refused.
+
+Next for ALEF models: parameter sets and extensions of an object type.

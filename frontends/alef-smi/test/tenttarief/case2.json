@@ -1,0 +1,207 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2025-07-15",
+ "input": {
+  "instances": [
+   {
+    "label": "A",
+    "objectType": "Strandtent",
+    "attributes": {
+     "soort": {
+      "enumeration": "kiosk"
+     },
+     "oppervlakte": {
+      "number": "15"
+     },
+     "openingsdatum": {
+      "date": "2026-05-01"
+     }
+    },
+    "roles": {},
+    "characteristics": [
+     "vergunning"
+    ]
+   },
+   {
+    "label": "B",
+    "objectType": "Strandtent",
+    "attributes": {
+     "soort": {
+      "enumeration": "paviljoen"
+     },
+     "oppervlakte": {
+      "number": "15"
+     },
+     "openingsdatum": {
+      "date": "2026-05-01"
+     }
+    },
+    "roles": {},
+    "characteristics": [
+     "vergunning"
+    ]
+   },
+   {
+    "label": "C",
+    "objectType": "Strandtent",
+    "attributes": {
+     "soort": {
+      "enumeration": "kar"
+     },
+     "oppervlakte": {
+      "number": "15"
+     },
+     "openingsdatum": {
+      "date": "2026-05-01"
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "D",
+    "objectType": "Strandtent",
+    "attributes": {
+     "soort": {
+      "enumeration": "kar"
+     },
+     "oppervlakte": {
+      "number": "15"
+     },
+     "openingsdatum": {
+      "date": "2026-05-01"
+     }
+    },
+    "roles": {},
+    "characteristics": [
+     "seizoengebonden"
+    ]
+   },
+   {
+    "label": "E",
+    "objectType": "Strandtent",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "F",
+    "objectType": "Strandtent",
+    "attributes": {
+     "openingsdatum": {
+      "date": "2026-06-01"
+     }
+    },
+    "roles": {},
+    "characteristics": [
+     "seizoengebonden"
+    ]
+   }
+  ],
+  "parameters": {}
+ },
+ "expected": [
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "tarief",
+   "value": {
+    "number": "10"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "A",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "A",
+   "characteristic": "klein"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "tarief",
+   "value": {
+    "number": "20"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "B",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "B",
+   "characteristic": "klein"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "C",
+   "attribute": "tarief",
+   "value": {
+    "number": "10"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "C",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "C",
+   "characteristic": "klein"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "D",
+   "attribute": "tarief",
+   "value": {
+    "number": "10"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "D",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "D",
+   "characteristic": "klein"
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "E",
+   "attribute": "tarief"
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "E",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "E",
+   "characteristic": "klein"
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "F",
+   "attribute": "tarief"
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "F",
+   "attribute": "code"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "F",
+   "characteristic": "klein"
+  }
+ ]
+}
