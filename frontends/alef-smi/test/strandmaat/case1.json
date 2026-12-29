@@ -1,0 +1,136 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2026-07-01",
+ "input": {
+  "instances": [
+   {
+    "label": "J1",
+    "objectType": "jutter",
+    "attributes": {
+     "strandvak": {
+      "text": "noord"
+     }
+    },
+    "roles": {
+     "pacht": [
+      "P1"
+     ],
+     "invaller": [
+      "H4"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "H1",
+    "objectType": "hulp",
+    "attributes": {
+     "strandvak": {
+      "text": "zuid"
+     }
+    },
+    "roles": {
+     "pacht": [
+      "P1"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "P1",
+    "objectType": "pacht",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "J2",
+    "objectType": "jutter",
+    "attributes": {
+     "strandvak": {
+      "text": "noord"
+     }
+    },
+    "roles": {
+     "pacht": [
+      "P2"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "H2",
+    "objectType": "hulp",
+    "attributes": {
+     "strandvak": {
+      "text": "zuid"
+     }
+    },
+    "roles": {
+     "pacht": [
+      "P2"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "P2",
+    "objectType": "pacht",
+    "attributes": {},
+    "roles": {},
+    "characteristics": [
+     "melding van opzegging"
+    ]
+   },
+   {
+    "label": "H3",
+    "objectType": "hulp",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "H4",
+    "objectType": "hulp",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   }
+  ],
+  "parameters": {}
+ },
+ "expected": [
+  {
+   "kind": "roleTarget",
+   "label": "J1",
+   "role": "maat",
+   "target": "H1"
+  },
+  {
+   "kind": "roleTarget",
+   "label": "J2",
+   "role": "maat",
+   "target": "H2"
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "H1",
+   "characteristic": "Vaste maat"
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "H4",
+   "characteristic": "Vaste maat"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "H2",
+   "characteristic": "Vaste maat"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "H3",
+   "characteristic": "Vaste maat"
+  }
+ ]
+}

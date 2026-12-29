@@ -76,6 +76,13 @@ searching the text:
   one of", `n.v.t.` leaves the condition out, `leeg` asks whether there is a value, and `onwaar` negates a characteristic
   or gives no rule. The number of the conclusion is that of its column; ALEF counts it otherwise. `names.json` leads to
   the row;
+- a rule on a role, "de maat van een jutter met maat is …", becomes a rule on the maat itself, with "hij is een maat" as its
+  first condition; without it the rule would hold for a hulp who is nobody's maat. It is refused where one maat can have
+  several of these jutters;
+- a condition over two relations in such a rule, "de pacht van de jutter met maat heeft geen melding", becomes a
+  characteristic of the jutter with a rule of its own, named `voorwaarde 1 bij <rule>`. These rules are uchar's, not ALEF's;
+- a creation of facts keeps ALEF's words but for one article, also over relations that are one to one;
+- a bundle of rule groups holds no rules and is skipped;
 - an allocation (*verdeling*) gets the lines uchar expects, with the source of the undivided rest written out.
 
 **Everything else is refused by name**, and nothing is written: timelines and day kinds of one's own, hierarchical decision tables, `onwaar` under a condition of a table that is a comparison, a count over a dimension (`het aantal voorkomens van`) and a date in hours, minutes or
@@ -88,6 +95,9 @@ seconds. uchar itself has no counterpart for:
 - an aggregation over one dimension of an attribute that has two (its frontend stops at it);
 - a creation of an object without values, and a consistency rule over two steps of one relation (its frontend stops at
   them).
+
+**Known difference with ALEF:** two texts that are both empty are equal in ALEF; in uchar `gelijk aan` does not hold for them.
+Give such an attribute a value in a case.
 
 A creation of objects is translated; the trace shows each made object with the rule that made it.
 

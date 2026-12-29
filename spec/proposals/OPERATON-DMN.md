@@ -517,5 +517,13 @@ year 12026, and FEEL has no date after the year 9999.
   members to the object type. A parameter set becomes the parameters of a case, since a
   uchar model holds no values. None of the exported models lets these be compared with
   ALEF's own Java, but for one value of text.
+- **Rules on a role, and facts created over one-to-one relations.** The RegelSpraak frontend
+  refused a fact creation over relations that are one to one at both ends, because no side
+  holds the link; the wire names the relation and the role, so it now writes them. The
+  interpreter, both branches of the Drools backend and the DMN play it. In a rule of ALEF on
+  a role, the importer writes the membership of the role as a condition. A model from
+  practice (not in this repository) gives on both engines the expected values of all its 28
+  test cases, and in 1000 random situations what ALEF's own Java gives; in 200 more with
+  empty addresses 16 differ, all because two empty texts are equal in ALEF and not in uchar.
 - **The validity of a rule from ALEF** is read from its dates. The importer took ALEF's
   text before, which leaves out a date inside a year, so such a rule held too long.

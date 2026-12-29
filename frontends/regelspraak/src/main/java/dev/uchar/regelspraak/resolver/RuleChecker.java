@@ -4945,6 +4945,16 @@ final class RuleChecker {
                 ObjectType targetName = model.roleTargetTypeToSubject(cur, roleC);
                 String joinField = model.connectingRoleViaElementName(cur, roleC); // existing roleC relation's field on doel
                 String setField  = model.connectingRoleViaElementName(anchor, roleB); // the NEW relation's field on doel -> anker
+                // uchar symbolic form (WF-028, all-or-nothing): the created relation (anker/doel via
+                // roleB) and the final join relation (cur/doel via roleC), each as a declared-name
+                // binding, plus a RolBinding on every pathStep. Emitted only when all of that is
+                // uniquely derivable AND the created relation differs from the final hop's; otherwise
+                // the bean-field-only form stays (symbolic fields, and the tussenstap bindings, absent).
+                ElementBindingRef created = model.elementBinding(anchor, roleB);
+                ElementBindingRef join = model.elementBinding(cur, roleC);
+                boolean symbolic = created != null && join != null
+                        && !created.factType().equalsIgnoreCase(join.factType())
+                        && steps.stream().allMatch(s -> s.roleBinding() != null);
                 if (targetName == null || joinField == null || setField == null)
                     reason = Msg.frontend("RGS-190.ambiguous");
                 else if (joinField.equalsIgnoreCase(setField))
@@ -4952,21 +4962,12 @@ final class RuleChecker {
                 // The reference field lives on the MANY side, pointing at the ONE side (§13.3.9.1 cardinaliteit;
                 // the convention objectCreatie links by). Both the final join (roleC, from the last hop) and the
                 // set (roleB, from the anker) field exist on doel only when doel is the MANY side of BOTH — else
-                // the field belongs on the other side and a setter would be rejected or link the wrong way. WARN.
-                else if (!(model.toManyRole(cur, targetName, roleC) && model.toManyRole(anchor, targetName, roleB)))
+                // the field belongs on the other side and a setter would be rejected or link the wrong way. WARN,
+                // unless the symbolic form carries the creation: it names roles, and has no side to choose.
+                else if (!symbolic && !(model.toManyRole(cur, targetName, roleC) && model.toManyRole(anchor, targetName, roleB)))
                     reason = Msg.frontend("RGS-190.many-side");
                 else {
                     Condition effective = targetCondition(condition, vd, anchor, targetName, roleC);
-                    // uchar symbolic form (WF-028, all-or-nothing): the created relation (anker/doel via
-                    // roleB) and the final join relation (cur/doel via roleC), each as a declared-name
-                    // binding, plus a RolBinding on every pathStep. Emitted only when all of that is
-                    // uniquely derivable AND the created relation differs from the final hop's; otherwise
-                    // the bean-field-only form stays (symbolic fields, and the tussenstap bindings, absent).
-                    ElementBindingRef created = model.elementBinding(anchor, roleB);
-                    ElementBindingRef join = model.elementBinding(cur, roleC);
-                    boolean symbolic = created != null && join != null
-                            && !created.factType().equalsIgnoreCase(join.factType())
-                            && steps.stream().allMatch(s -> s.roleBinding() != null);
                     if (symbolic) {
                         RoleBindingRef path = new RoleBindingRef(join.factType(), join.elementRole());
                         model.factCreations.add(new dev.uchar.regelspraak.ir.ResolvedFactCreation(
@@ -4991,9 +4992,9 @@ final class RuleChecker {
      *  form, or null when undeterminable. The field lives on the MANY side (§13.3.9.1). A TO-MANY hop keeps it
      *  on the CHILD (next) -&gt; {@code next(veld == $prev)}. A TO-ONE hop keeps it on the PARENT (cur) only when
      *  cur is genuinely the many side (the reverse role is meervoudig) or an objectcreatie placed the link on
-     *  cur -&gt; {@code next(this == $prev.field)}; it is on the CHILD when an objectcreatie placed it on next. A
-     *  bare one-to-one with NEITHER signal is not derivable from the model — return null (honest WARN), never a
-     *  guessed side that may emit an uncompilable wrong-side join. */
+     *  cur -&gt; {@code next(this == $prev.field)}; it is on the CHILD when an objectcreatie placed it on next. For a
+     *  bare one-to-one with NEITHER signal the model gives no side; the uchar binding, which names a role and no field,
+     *  carries the step, and without one it is not derivable (null, honest WARN). */
     private ResolvedFactCreation.PathStep pathStep(ObjectType cur, ObjectType next, String role) {
         // The uchar RolBinding of a hop names the REACHED (far) role: for a to-many / on-child hop that
         // is the ELEMENT role the written name denotes (elementRoleBinding); for a to-one / on-parent hop
@@ -5015,7 +5016,9 @@ final class RuleChecker {
             return field == null ? null
                     : new ResolvedFactCreation.PathStep(next, field, false, model.elementRoleBinding(cur, role));
         }
-        return null;                                                        // bare 1-1: side not derivable
+        // a bare 1-1: no side holds the link, so the step is bound by its roles or not at all
+        RoleBindingRef bare = model.elementRoleBinding(cur, role);
+        return bare == null || curRole == null ? null : new ResolvedFactCreation.PathStep(next, curRole, false, bare);
     }
 
     /** True when an objectcreatie creates {@code holder} linked to {@code target} ("Een doelwit heeft een

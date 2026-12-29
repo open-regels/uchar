@@ -30,6 +30,13 @@ final class Names {
     /** the names that were joined, with the name in ALEF */
     final Map<String, String> joined = new LinkedHashMap<>();
 
+    /** an attribute, a characteristic or a role: uchar reads a capital there as the name of an object type or a domain */
+    String own(String name) {
+        String lower = Character.toLowerCase(name.charAt(0)) + name.substring(1), out = member(lower);
+        if (!lower.equals(name)) joined.put(out, name);
+        return out;
+    }
+
     String member(String name) {
         List<String> words = Arrays.asList(name.trim().split("\\s+"));
         if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase()) && !PHRASES.matcher(String.join(" ", words)).find() && !capitalInside(words)) return name;
@@ -46,7 +53,7 @@ final class Names {
     private String join(String name, List<String> words) {
         String out = String.join("-", words);
         String other = joined.put(out, name);
-        if (other != null && !other.equals(name)) throw new SmiRefusal("the names '" + other + "' and '" + name + "' become the same");
+        if (other != null && !other.equalsIgnoreCase(name)) throw new SmiRefusal("the names '" + other + "' and '" + name + "' become the same");
         return out;
     }
 

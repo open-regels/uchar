@@ -1,0 +1,79 @@
+Objecttype de Jutter (bezield)
+    is voorwaarde-1-bij-vaste-maat-uit-pacht kenmerk (bijvoeglijk);
+    is voorwaarde-2-bij-vaste-maat-uit-pacht kenmerk (bijvoeglijk);
+    is geschorst kenmerk (bijvoeglijk);
+    het strandvak Tekst;
+
+Objecttype de Hulp (bezield)
+    is vaste maat kenmerk (bijvoeglijk);
+    het strandvak Tekst;
+
+Objecttype de Pacht
+    de melding van opzegging kenmerk (bezittelijk);
+    de melding van overlijden kenmerk (bezittelijk);
+
+Feittype jutter  heeft maat
+    de jutter met maat Jutter
+    de maat Hulp
+Eén jutter met maat heeft één maat
+
+Feittype jutter heeft pacht
+    de pachtende jutter Jutter
+    de pacht Pacht
+Eén pachtende jutter heeft één pacht
+
+Feittype hulp heeft pacht
+    de meepachter Hulp
+    de pacht Pacht
+Eén meepachter heeft één pacht
+
+Feittype jutter heeft invaller
+    de vervangen jutter Jutter
+    de invaller Hulp
+Eén vervangen jutter heeft één invaller
+
+// Bron: Jutterswet art. 21
+Regel vaste maat uit pacht
+    geldig altijd
+        Een maat is vaste maat
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • hij is een maat
+        • er wordt voldaan aan precies één van de volgende voorwaarden:
+            •• zijn jutter met maat is voorwaarde-1-bij-vaste-maat-uit-pacht
+            •• er wordt voldaan aan alle volgende voorwaarden:
+                ••• zijn jutter met maat is voorwaarde-2-bij-vaste-maat-uit-pacht
+                ••• zijn strandvak is gelijk aan het strandvak van zijn jutter met maat.
+
+Regel voorwaarde 1 bij vaste maat uit pacht
+    geldig altijd
+        Een Jutter is voorwaarde-1-bij-vaste-maat-uit-pacht
+        indien zijn pacht geen melding van opzegging heeft.
+
+Regel voorwaarde 2 bij vaste maat uit pacht
+    geldig altijd
+        Een Jutter is voorwaarde-2-bij-vaste-maat-uit-pacht
+        indien zijn pacht de melding van opzegging heeft.
+
+// Bron: Jutterswet art. 22
+Regel vaste maat zonder melding
+    geldig altijd
+        Een maat is vaste maat
+        indien er aan alle volgende voorwaarden wordt voldaan:
+        • hij is een maat
+        • er wordt voldaan aan geen van de volgende voorwaarden:
+            •• er wordt voldaan aan precies één van de volgende voorwaarden:
+                ••• zijn pacht heeft de melding van opzegging
+                ••• zijn pacht heeft de melding van overlijden
+            •• zijn strandvak is ongelijk aan het strandvak van zijn jutter met maat.
+
+// Bron: Jutterswet art. 23
+Regel invaller
+    geldig altijd
+        Een invaller is vaste maat
+        indien hij een invaller is.
+
+// Bron: Jutterswet art. 20
+Regel maat uit pacht
+    geldig altijd
+        Een maat van een pachtende jutter is een meepachter van de pacht van de pachtende jutter
+        indien hij niet geschorst is.

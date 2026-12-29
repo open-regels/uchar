@@ -1,0 +1,85 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2026-07-01",
+ "input": {
+  "instances": [
+   {
+    "label": "J1",
+    "objectType": "jutter",
+    "attributes": {
+     "strandvak": {
+      "text": "noord"
+     }
+    },
+    "roles": {
+     "maat": [
+      "H1"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "H1",
+    "objectType": "hulp",
+    "attributes": {
+     "strandvak": {
+      "text": "noord"
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "J2",
+    "objectType": "jutter",
+    "attributes": {
+     "strandvak": {
+      "text": "noord"
+     }
+    },
+    "roles": {
+     "maat": [
+      "H2"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "H2",
+    "objectType": "hulp",
+    "attributes": {
+     "strandvak": {
+      "text": "zuid"
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   }
+  ],
+  "parameters": {}
+ },
+ "expected": [
+  {
+   "kind": "roleTarget",
+   "label": "J1",
+   "role": "maat",
+   "target": "H1"
+  },
+  {
+   "kind": "roleTarget",
+   "label": "J2",
+   "role": "maat",
+   "target": "H2"
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "H1",
+   "characteristic": "Vaste maat"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "H2",
+   "characteristic": "Vaste maat"
+  }
+ ]
+}

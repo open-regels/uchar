@@ -26,6 +26,8 @@ public final class Smi {
     private static final Set<String> SKIPPED = Set.of("Witruimte", "Commentaar", "Koptekst", "BaseCommentAttribute");
     /** the message definitions of a service; the case input of uchar takes their place */
     private static final Set<String> MESSAGES = Set.of("Service", "Invoerberichtmapping", "Uitvoerberichtmapping", "Enumeratiemapping");
+    /** a bundle names rule groups for a service or a test, and holds no rules */
+    private static final String BUNDLE = "RegelgroepBundel";
     private static final Pattern NUMERIC = Pattern.compile("(?:Numeriek|Percentage) ?\\((.*?)(?: in [^)]*)?\\)( voor elke? \\w+)?");
     private static final Map<String, String> UNITS = Map.of("€", "Munt", "dg", "Tijd", "wk", "Tijd", "mnd", "Tijd", "kw", "Tijd", "jr", "Tijd", "u", "Tijd", "minuut", "Tijd", "s", "Tijd", "ms", "Tijd");
     private static final Map<String, String> DECLARED = new LinkedHashMap<>();
@@ -68,6 +70,8 @@ public final class Smi {
     /** per object type the extensions that add members to it */
     private final Map<String, List<JsonNode>> extensions = new LinkedHashMap<>();
     private final ArrayNode parameterSets = new ObjectMapper().createArrayNode();
+    /** per object type the characteristics that a condition over two relations needs, which uchar reads over one */
+    private final Map<String, List<String>> auxiliaries = new LinkedHashMap<>();
     private boolean leapDay, timed;
 
     public Smi(JsonNode export, Map<String, String> periods) { this(export, periods, Map.of(), Set.of(), null); }
@@ -116,7 +120,7 @@ public final class Smi {
                 case "ObjectModel" -> models.add(r);
                 case "Regelgroep" -> groups.add(r);
                 case "Parameterset" -> { if (holds(r)) sets.add(r); else leftOut.add(name(r) + " (geldig " + validity(r) + ")"); }
-                default -> { if (!MESSAGES.contains(concept(r))) throw unknown(r); }
+                default -> { if (!MESSAGES.contains(concept(r)) && !concept(r).equals(BUNDLE)) throw unknown(r); }
             }
         StringBuilder declarations = new StringBuilder(), text = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("ObjectType")) types.put(name(e).toLowerCase(), Names.type(name(e)));
@@ -135,6 +139,11 @@ public final class Smi {
             if (g.path("recursief").asBoolean()) throw new SmiRefusal("a recursive Regelgroep is not translated: '" + name(g) + "'");
             for (JsonNode r : g.path("inhoud")) rule(r, text);
         }
+        auxiliaries.forEach((type, names) -> {
+            Matcher head = Pattern.compile("(?m)^Objecttype (?:(?:de|het) )?" + Pattern.quote(type) + "(?: \\(.*)?\n").matcher(declarations);
+            if (!head.find()) throw new SmiRefusal("no object type '" + type + "' for an auxiliary characteristic");
+            for (String n : names.reversed()) declarations.insert(head.end(), "    is " + n + " kenmerk (bijvoeglijk);\n");
+        });
         if (leapDay) {
             declarations.insert(0, "Dagsoort de schrikkeldag (mv: schrikkeldagen);\n\n");
             text.append("""
@@ -260,7 +269,7 @@ public final class Smi {
                 out.append("Objecttype ").append(article(e)).append(Names.type(name(e))).append(plural.isEmpty() ? "" : " (mv: " + Names.type(plural) + ")").append(e.path("bezield").asBoolean() ? " (bezield)" : "").append("\n");
                 for (JsonNode m : members(e))
                     switch (concept(m)) {
-                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(plural(m)).append(" ").append(attributeType(name(e) + "." + name(m), m.get("datatype"))).append(";\n");
+                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.own(name(m))).append(plural(m)).append(" ").append(attributeType(name(e) + "." + name(m), m.get("datatype"))).append(";\n");
                         case "Kenmerk" -> characteristic(name(e) + "." + name(m), m, out);
                         default -> { if (!SKIPPED.contains(concept(m))) throw unknown(m); }
                     }
@@ -341,7 +350,7 @@ public final class Smi {
 
     private String plural(JsonNode n) {
         String p = n.path("meervoudsvorm").asText(plurals.getOrDefault(n.path("id").asText(), "")).trim();
-        return p.isEmpty() || p.equalsIgnoreCase(name(n)) ? "" : " (mv: " + names.member(p) + ")";
+        return p.isEmpty() || p.equalsIgnoreCase(name(n)) ? "" : " (mv: " + names.own(p) + ")";
     }
 
     /** a relation; "single" says that an object on the other side has at most one object in this role */
@@ -352,18 +361,18 @@ public final class Smi {
         for (JsonNode r : roles) {
             JsonNode type = nodes.get(r.path("objecttype").path("$ref").asText());
             if (type == null || !types.containsKey(name(type).toLowerCase())) throw new SmiRefusal("the role '" + name(r) + "' of an object type that is not in the export");
-            out.append("    ").append(article(r)).append(names.member(name(r))).append(plural(r)).append(" ").append(types.get(name(type).toLowerCase())).append("\n");
+            out.append("    ").append(article(r)).append(names.own(name(r))).append(plural(r)).append(" ").append(types.get(name(type).toLowerCase())).append("\n");
         }
         // the side of which there is one comes first
         int first = roles.get(0).path("single").asBoolean() || !roles.get(1).path("single").asBoolean() ? 0 : 1;
         JsonNode a = roles.get(first), b = roles.get(1 - first);
         boolean one = a.path("single").asBoolean();
-        out.append(one ? "Eén " + names.member(name(a)) + " heeft " : "meerdere " + many(a) + " hebben ").append(b.path("single").asBoolean() ? "één " + names.member(name(b)) : "meerdere " + many(b)).append("\n\n");
+        out.append(one ? "Eén " + names.own(name(a)) + " heeft " : "meerdere " + many(a) + " hebben ").append(b.path("single").asBoolean() ? "één " + names.own(name(b)) : "meerdere " + many(b)).append("\n\n");
     }
 
     private String many(JsonNode role) {
         String p = role.path("meervoudsvorm").asText(plurals.getOrDefault(role.path("id").asText(), "")).trim();
-        return names.member(p.isEmpty() ? name(role) : p);
+        return names.own(p.isEmpty() ? name(role) : p);
     }
 
     /** ALEF derives a plural that its declaration does not give; the text of the rules shows it */
@@ -396,7 +405,7 @@ public final class Smi {
     }
 
     private void characteristic(String key, JsonNode k, StringBuilder out) {
-        String period = periods.getOrDefault(key, "geen"), n = names.member(name(k));
+        String period = periods.getOrDefault(key, "geen"), n = names.own(name(k));
         usedPeriods.add(key);
         out.append("    ").append(k.path("bijvoeglijk").asBoolean() ? "is " + n + " kenmerk (bijvoeglijk)" : article(k) + n + " kenmerk" + (k.path("bezittelijk").asBoolean() ? " (bezittelijk)" : ""));
         out.append(switch (period) {
@@ -477,11 +486,20 @@ public final class Smi {
         for (JsonNode s : r.path("bronverwijzing")) out.append(statute(s));
         for (JsonNode v : versions) for (JsonNode s : v.path("bronverwijzing")) out.append(statute(s));
         header(name(r), r, out);
+        StringBuilder behind = new StringBuilder();
+        int count = 0;
         for (JsonNode v : versions) {
             if (!concept(v).equals("RegelVersie") || !v.path("linguistics").has("template")) throw unknown(v);
-            JsonNode l = v.get("linguistics");
-            validity(v, new Version(l, false).render(), out);
+            Version version = new Version(v.get("linguistics"), false);
+            version.turn(name(r));
+            version.auxiliary = count;
+            validity(v, version.render(), out);
+            for (String a : version.behind) {
+                header("voorwaarde " + ++count + " bij " + name(r), r, behind);
+                validity(v, a, behind);
+            }
         }
+        out.append(behind);
     }
 
     private void header(String name, JsonNode from, StringBuilder out) {
@@ -611,6 +629,14 @@ public final class Smi {
     private final class Version {
         private final JsonNode targets, origins;
         private final Template.Mark root;
+        /** the subject of a rule on "de echtgenoot van een belanghebbende" and the role that leads back from it; null for any other rule */
+        private JsonNode turned, back;
+        private String rule, role;
+        /** the number of auxiliary rules before this version, and those of this version */
+        private int auxiliary;
+        private final List<String> behind = new ArrayList<>();
+        /** in a creation of facts uchar wants each step written out, not "zijn" */
+        private boolean writtenOut;
         /** a conclusion of a decision table, whose every column names the subject of its rules: "een betaling" */
         private final boolean conclusion;
 
@@ -621,7 +647,96 @@ public final class Smi {
             root = Template.parse(linguistics.get("template").asText());
         }
 
-        String render() { return render(root, 0); }
+        /**
+         * A rule on a role is a rule on the object type in uchar, so "een echtgenoot is …" would hold for a persoon who is nobody's echtgenoot as well.
+         * The role becomes a condition of its own, before the other.
+         */
+        String render() {
+            if (role == null) return render(root, 0);
+            List<Template> ps = root.parts();
+            boolean condition = ps.size() == 4 && plain(ps, 1).equals(" indien ") && plain(ps, 3).equals(".");
+            if (!condition && !(ps.size() == 2 && plain(ps, 1).equals("."))) throw new SmiRefusal("a rule on the role '" + role + "' of another form");
+            String given = part(ps.get(0), 0), line = "\n        ";
+            if (!condition) return given + line + "indien hij een " + role + " is.";
+            String other = part(ps.get(2), 1).replaceFirst("^er aan (.*) wordt voldaan:", "er wordt voldaan aan $1:");
+            return given + line + "indien er aan alle volgende voorwaarden wordt voldaan:" + line + "• hij is een " + role + line + "• " + other + ".";
+        }
+
+        /**
+         * A rule of uchar writes on its own subject. "De echtgenoot van een belanghebbende is …" becomes a rule on an echtgenoot, which reads
+         * "zijn belanghebbende"; that is the same rule only where an echtgenoot has one belanghebbende at most. ALEF's own Java does it like this.
+         */
+        void turn(String rule) {
+            this.rule = rule;
+            if (!(root.parts().get(0) instanceof Template.Mark given) || !concept(given).equals("KenmerkToekenning")) return;
+            if (!(given.parts().get(0) instanceof Template.Mark s)) return;
+            if (concept(s).equals("UnivOnderwerp") && s.parts().get(1) instanceof Template.Mark u && isRole(u)) role = names.own(Template.plain(u).trim());
+            if (!concept(s).equals("Selectie")) return;
+            List<Template> ps = s.parts();
+            if (ps.size() != 4 || !plain(ps, 0).matches("(?i)(de|het|een) ") || !plain(ps, 2).equals(" van ") || !concept(ps.get(3)).equals("UnivOnderwerp") || !(((Template.Mark) ps.get(3)).parts().get(1) instanceof Template.Mark universal))
+                throw new SmiRefusal("a characteristic of an object further away than one relation: '" + Template.plain(s) + "'");
+            String element = target((Template.Mark) ps.get(1)), from = target(universal);
+            for (JsonNode f : nodes.values())
+                if (Smi.concept(f).equals("FeitType") && f.path("rollen").size() == 2)
+                    for (int i = 0; i < 2; i++)
+                        if (f.get("rollen").get(i).path("id").asText().equals(element)) {
+                            turned = f.get("rollen").get(i);
+                            back = f.get("rollen").get(1 - i);
+                        }
+            if (turned == null) throw new SmiRefusal("a characteristic of something that is no role: '" + Template.plain(s) + "'");
+            role = names.own(name(turned));
+            if (!from.equals(back.path("id").asText()) && !from.equals(back.path("objecttype").path("$ref").asText())) throw new SmiRefusal("a role of a subject from another relation: '" + Template.plain(s) + "'");
+            if (!back.path("single").asBoolean()) throw new SmiRefusal("a characteristic of '" + Template.plain(s) + "', where one " + name(turned) + " can have several of them");
+        }
+
+        /** a subject by the name of a role, "een biologische co-ouder" */
+        private boolean isRole(Template.Mark t) {
+            String shown = Template.plain(t).trim();
+            return !types.containsKey(shown.toLowerCase()) && chosen.stream().map(nodes::get).anyMatch(n -> Smi.concept(n).equals("Rol") && name(n).equalsIgnoreCase(shown));
+        }
+
+        /** a reference without a target in the export, by which ALEF means an object that the rule named before; else null */
+        private String named(Template t) {
+            if (!concept(t).equals("Expressie")) return null;
+            List<Template> ps = ((Template.Mark) t).parts();
+            return ps.size() == 2 && plain(ps, 0).matches("(?i)de |het ") && ps.get(1) instanceof Template.Mark r && !r.form() && !nodes.containsKey(target(r)) ? Template.plain(r).trim() : null;
+        }
+
+        /** "het huwelijk", behind "het huwelijk van de echtgenoot": what it stands for; the form itself where nothing named it before */
+        private Template meant(Template t) {
+            String name = named(t);
+            if (name == null || subject(t)) return t;
+            Map<String, Template> found = new LinkedHashMap<>();
+            selections(root, name, found);
+            if (found.size() > 1) throw new SmiRefusal("'" + Template.plain(t) + "' can be " + String.join(" or ", found.keySet()));
+            return found.isEmpty() ? t : found.values().iterator().next();
+        }
+
+        private void selections(Template.Mark m, String name, Map<String, Template> found) {
+            List<Template> ps = m.parts();
+            if (concept(m).equals("Selectie") && ps.size() == 4 && plain(ps, 2).equals(" van ") && ps.get(1) instanceof Template.Mark r && !r.form()
+                    && Smi.concept(nodes.getOrDefault(target(r), export)).equals("Rol") && Template.plain(r).trim().equalsIgnoreCase(name)) found.put(Template.plain(m), m);
+            for (Template p : ps) if (p instanceof Template.Mark x) selections(x, name, found);
+        }
+
+        /** "het samenlevingscontract van de belanghebbende heeft geen verzoek" in a turned rule: two relations away, so the belanghebbende gets a characteristic of its own for it */
+        private String overTwo(List<Template> ps) {
+            if (turned == null || ps.size() < 3 || ps.size() > 4 || !(meant(ps.get(0)) instanceof Template.Mark s) || !concept(s).equals("Selectie") || !(ps.get(2) instanceof Template.Mark k)
+                    || !Smi.concept(nodes.getOrDefault(target(k), export)).equals("Kenmerk")) return null;
+            List<Template> path = s.parts();
+            if (path.size() != 4 || !plain(path, 2).equals(" van ") || !refersBack(path.get(3)) || !(path.get(1) instanceof Template.Mark role)) return null;
+            JsonNode characteristic = nodes.get(target(k));
+            String verb = plain(ps, 1) + (ps.size() == 4 ? plain(ps, 3) : ""), name = reference(k, false);
+            Matcher m = Pattern.compile(" (?:(heeft) (een|geen)|(is)( niet)?) | (?:(een|geen)  ?heeft|(niet )?is)").matcher(verb);
+            if (!m.matches() || timed) throw new SmiRefusal("a condition over two relations of another form: '" + Template.plain(new Template.Mark("", ps)) + "'");
+            boolean has = verb.contains("heeft"), not = verb.matches(".*\\b(geen|niet)\\b.*");
+            String type = types.get(name(nodes.get(back.path("objecttype").path("$ref").asText())).toLowerCase());
+            String own = ("voorwaarde " + (auxiliary + behind.size() + 1) + " bij " + rule).toLowerCase().replaceAll("[^\\p{L}\\p{N}]+", "-").replaceFirst("-$", "");
+            auxiliaries.computeIfAbsent(type, x -> new ArrayList<>()).add(own);
+            behind.add("een " + type + " is " + own + "\n        indien zijn " + reference(role, false) + " " + (not ? has ? "geen " : "niet " : has ? article(characteristic) : "") + name + (has ? " heeft." : " is."));
+            String subject = "zijn " + names.own(name(back));
+            return ps.size() == 4 ? subject + " " + own + " is" : subject + " is " + own;
+        }
 
         /** the value of a cell, or the values of a list ("1, 2 of 3") */
         List<String> values() {
@@ -665,7 +780,7 @@ public final class Smi {
         private String target(Template.Mark t) { return targets.path(t.key()).path("$ref").asText(); }
 
         /** "de betaling", which refers back to the subject of the rule */
-        private boolean subject(Template t) { return !conclusion && refersBack(t); }
+        private boolean subject(Template t) { return turned != null ? name(turned).equalsIgnoreCase(named(t)) : !conclusion && refersBack(t); }
 
         private boolean refersBack(Template t) {
             if (!concept(t).equals("Expressie")) return false;
@@ -676,6 +791,7 @@ public final class Smi {
 
         /** the place of the subject behind a member that starts at i, with the labels of its dimensions before or after it; else -1 */
         private int ownMember(List<Template> ps, int i) {
+            if (writtenOut) return -1;
             for (int j = i; j + 2 < ps.size() && ps.get(j) instanceof Template.Mark r && !r.form(); j += 2) {
                 if (ps.get(j + 1) instanceof Template.Text v && v.text().equals(" van ") && subject(ps.get(j + 2))) return j + 2;
                 if (!label(r) && !label(ps.get(j + 2))) return -1;
@@ -698,9 +814,23 @@ public final class Smi {
             // the percentage of a value, for a percentage per unit of time: ALEF's 3 (%/jr) stays 3
             if (kind.equals("Expressie") && ps.size() == 3 && ps.get(1) instanceof Template.Text of && of.text().equals(" van ") && only(ps.get(0)) != null && rates.contains(target(only(ps.get(0)))))
                 return "((" + reference(only(ps.get(0)), true) + " maal " + part(ps.get(2), depth) + ") gedeeld door 100)";
+            if (turned != null && kind.equals("Selectie") && m == ((Template.Mark) root.parts().get(0)).parts().get(0)) return "een " + reference((Template.Mark) ps.get(1), false);
+            if (kind.equals("EnkeleVoorwaarde")) {
+                String two = overTwo(ps);
+                if (two != null) return two;
+                // "zijn huwelijk voldoet aan …" with conditions that name the marriage themselves
+                Matcher all = Pattern.compile("(?s) (?:voldoet aan (.*?)|aan (.*?) voldoet)(: -+ ?)").matcher(plain(ps, 1));
+                if (ps.size() > 2 && concept(ps.get(0)).equals("Selectie") && all.matches()) {
+                    List<Template> spread = new ArrayList<>(ps.subList(2, ps.size()));
+                    spread.add(0, new Template.Text((all.group(1) != null ? "er wordt voldaan aan " + all.group(1) : "er aan " + all.group(2) + " wordt voldaan") + all.group(3)));
+                    ps = spread;
+                    kind = "SamengesteldeVoorwaarde";
+                }
+            }
+            if (kind.equals("FeitCreatie")) writtenOut = true;
             StringBuilder out = new StringBuilder();
             for (int i = 0; i < ps.size(); i++) {
-                Template p = ps.get(i);
+                Template p = meant(ps.get(i));
                 // "de vervaldatum van de betaling" reads "zijn vervaldatum"
                 int own = p instanceof Template.Text a && a.text().matches("(?is).*\\b(de|het) ") ? ownMember(ps, i + 1) : -1;
                 if (own >= 0) {
@@ -715,11 +845,16 @@ public final class Smi {
                     List<Template> s = ((Template.Mark) p).parts();
                     out.append(((Template.Text) s.get(0)).text()).append(reference((Template.Mark) s.get(1), false));
                 } else if (subject(p)) out.append("hij");
+                else if (turned != null && refersBack(p)) out.append("zijn ").append(names.own(name(back)));
                 else if (refersBack(p)) out.append("een ").append(reference((Template.Mark) ((Template.Mark) p).parts().get(1), false));
                 else if (p instanceof Template.Mark) out.append(part(p, depth + (kind.equals("SamengesteldeVoorwaarde") ? 1 : 0)));
                 else out.append(text(((Template.Text) p).text(), kind, i + 1 < ps.size() ? ps.get(i + 1) : null, depth));
             }
             if (kind.equals("Expressie") && plain(ps, 0).matches("(?i)(de|een) datum en tijd met jaar: ")) return moment(ps, out.toString());
+            if (kind.equals("FeitCreatie")) {
+                writtenOut = false;
+                return out.toString().replaceFirst(" is (de|het) ", " is een ");
+            }
             return kind.equals("Verdeling") ? allocation(out.toString()) : out.toString();
         }
 
@@ -782,6 +917,8 @@ public final class Smi {
                 s = s.replaceFirst("\\s*[-•]+ ?$", "\n        " + "    ".repeat(depth) + "•".repeat(depth + 1) + " ");
             // the exception of a condition behind such a list starts a line as well
             if (s.equals(" indien ")) s = "\n        indien ";
+            // "heeft een verzoek": uchar writes the article of the declaration
+            if (next instanceof Template.Mark r && !r.form() && nodes.getOrDefault(target(r), export).path("bezittelijk").asBoolean() && s.matches("(?s)(.* )?heeft een ")) s = s.replaceFirst("een $", article(nodes.get(target(r))));
             // uchar writes the article of the attribute that gives the order
             if (kind.equals("Verdeling") && next instanceof Template.Mark r && s.matches("(?s).*op volgorde van (toenemende?|afnemende?) $"))
                 s = s.replaceFirst("(toenemend|afnemend)e? $", "$1e " + article(nodes.getOrDefault(target(r), export)));
@@ -817,6 +954,7 @@ public final class Smi {
             switch (Smi.concept(to)) {
                 case "ObjectType", "UnivOnderwerp" -> {
                     String type = types.get(name.toLowerCase()), plural = to.path("meervoudsvorm").asText();
+                    if ((role != null || writtenOut) && shown.equalsIgnoreCase(name) && isRole(t)) return names.own(name);
                     if (type == null) throw new SmiRefusal("an object that is no object type: '" + shown + "'");
                     if (shown.equalsIgnoreCase(name)) return type;
                     if (shown.equalsIgnoreCase(plural)) return Names.type(plural);
@@ -833,15 +971,16 @@ public final class Smi {
                 }
                 case "BasisEenheid" -> { return to.path("afkorting").asText(); }
                 case "Attribuut", "Kenmerk", "Parameter", "Rol" -> {
+                    boolean parameter = Smi.concept(to).equals("Parameter");
                     if (rates.contains(id) && !rate) throw new SmiRefusal("a percentage per unit of time is translated as a percentage of a value only: '" + shown + "'");
                     String plural = to.path("meervoudsvorm").asText(plurals.getOrDefault(id, "")).trim();
-                    if (!plural.isEmpty() && shown.equalsIgnoreCase(plural)) return names.member(shown);
+                    if (!plural.isEmpty() && shown.equalsIgnoreCase(plural)) return parameter ? names.member(shown) : names.own(shown);
                     int at = shown.toLowerCase().indexOf(name.toLowerCase());
                     if (at < 0) {
-                        if (names.member(name).equals(name)) return shown;
+                        if ((parameter ? names.member(name) : names.own(name)).equals(name)) return shown;
                         throw new SmiRefusal("the name '" + name + "' written as '" + shown + "'");
                     }
-                    return shown.substring(0, at) + names.member(name) + shown.substring(at + name.length());
+                    return shown.substring(0, at) + (parameter ? names.member(name) : names.own(name)) + shown.substring(at + name.length());
                 }
                 default -> throw new SmiRefusal("a reference to a " + Smi.concept(to) + " is not translated: '" + shown + "'");
             }

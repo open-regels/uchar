@@ -232,4 +232,35 @@ class SmiTest {
         assertTrue(plekhuur("", "").source().contains("Regel korting\n    geldig t/m dd. 30-6-2026\n"));
         assertTrue(refusedPlekhuur("\"tm\": \"2026-06-30\"", "\"until\": \"2026-06-30\"").contains("without a date"));
     }
+
+    private static String strandmaat(String... changes) throws Exception {
+        String export = Files.readString(Path.of("test/strandmaat/smi.json"));
+        for (int i = 0; i < changes.length; i += 2) {
+            assertTrue(export.contains(changes[i]), changes[i]);
+            export = export.replace(changes[i], changes[i + 1]);
+        }
+        return new Smi(JSON.readTree(export), Map.of()).source();
+    }
+
+    private static String refusedStrandmaat(String... changes) { return assertThrows(SmiRefusal.class, () -> strandmaat(changes)).getMessage(); }
+
+    @Test
+    void aRuleOnARoleBecomesARuleOnItsOwnSubject() throws Exception {
+        assertEquals(Files.readString(Path.of("test/strandmaat/source.rgs")), strandmaat());
+    }
+
+    @Test
+    void aRuleOnARoleIsRefusedWhereItWouldMeanSomethingElse() throws Exception {
+        JsonNode export = JSON.readTree(Path.of("test/strandmaat/smi.json").toFile());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) export.at("/rootnodes/0/elem/3/rollen/0")).put("single", false);
+        assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of()).source()).getMessage().contains("one maat can have several of them"));
+        assertTrue(refusedStrandmaat("{{o1:een {{t0:invaller}}}} {{t1:is Vaste maat}}}}.", "{{o1:een {{t0:invaller}}}} {{t1:is Vaste maat}}}} indien {{t1:is Vaste maat}} daarbij.").contains("of another form"));
+    }
+
+    @Test
+    void aConditionOverTwoRelationsKeepsItsNegation() throws Exception {
+        String source = strandmaat("heeft geen {{t5:melding van opzegging}}", "heeft een {{t5:melding van opzegging}}");
+        assertFalse(source.contains("heeft geen") || source.contains("geen melding"), source);
+        assertTrue(refusedStrandmaat("heeft geen {{t5:melding van opzegging}}", "heeft nooit een {{t5:melding van opzegging}}").contains("over two relations of another form"));
+    }
 }
