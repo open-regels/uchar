@@ -42,7 +42,7 @@ rule in ALEF and its legal source. Not a gate yet.
 
        docker run -d --name operaton-trial -p 127.0.0.1:8095:8080 operaton/operaton:2.1.5
        npm install --prefix edge @open-regels/edge-rule-engine
-       OPERATON=http://127.0.0.1:8095/engine-rest EDGE_ENGINE=edge \
+       OPERATON=http://127.0.0.1:8095/engine-rest EDGE_ENGINE="$PWD/edge" \
          python3 backends/operaton-dmn/trace.py out/model.dmn case.json out/names.json
 
    Each value is printed with its period, the rule that gave it, the legal source and the id in ALEF:
