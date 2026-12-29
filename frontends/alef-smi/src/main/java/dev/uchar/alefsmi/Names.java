@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * The names of an ALEF model as uchar's RegelSpraak can read them. An object type is capitalised. A name with a word
- * that is a keyword and no name word is joined with hyphens; {@link #restore} puts the name of ALEF back in the IR,
+ * that is a keyword, or with a capital behind its first word, is joined with hyphens; {@link #restore} puts the name of ALEF back in the IR,
  * where a name is free text.
  */
 final class Names {
@@ -32,12 +32,17 @@ final class Names {
 
     String member(String name) {
         List<String> words = Arrays.asList(name.trim().split("\\s+"));
-        if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase()) && !PHRASES.matcher(String.join(" ", words)).find()) return name;
+        if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase()) && !PHRASES.matcher(String.join(" ", words)).find() && !capitalInside(words)) return name;
         if (words.size() == 1) throw new SmiRefusal("the name '" + name + "' is a keyword of RegelSpraak in uchar");
         String out = String.join("-", words);
         String other = joined.put(out, name);
         if (other != null && !other.equals(name)) throw new SmiRefusal("the names '" + other + "' and '" + name + "' become the same");
         return out;
+    }
+
+    /** "opmerking NL": in a declaration uchar reads the capitalised word as the name of a domain */
+    private static boolean capitalInside(List<String> words) {
+        return Character.isLowerCase(words.get(0).charAt(0)) && words.stream().anyMatch(w -> Character.isUpperCase(w.charAt(0)));
     }
 
     static String type(String name) { return capital(name); }

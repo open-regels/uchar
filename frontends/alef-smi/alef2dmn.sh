@@ -1,6 +1,6 @@
 #!/bin/sh
 # SMI export of ALEF to a DMN model: RegelSpraak source, uchar IR with the names of ALEF, DMN.
-#   alef2dmn.sh <smi.json> <out-dir> [--model <name>]… [--rekenjaar <jjjj>] [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]…
+#   alef2dmn.sh <smi.json> <out-dir> [--model <name>]… [--rekenjaar <jjjj>] [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]… [--dimensie <type>.<name>=<dimension>[,<dimension>]]…
 # Needs JDK 21+ and Maven for a build that is missing; the first build fetches its libraries.
 set -eu
 [ $# -ge 2 ] || { sed -n '2,3p' "$0" >&2; exit 1; }

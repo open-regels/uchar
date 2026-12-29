@@ -1,0 +1,881 @@
+{
+ "smiVersion": "1.0",
+ "alefVersion": "14.10.1",
+ "rootnodes": [
+  {
+   "id": "om",
+   "concept": "ObjectModel",
+   "presentation": "Getijpost",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.getijpost"
+   },
+   "elem": [
+    {
+     "id": "dom",
+     "concept": "Domein",
+     "presentation": "soort vondst",
+     "datatype": {
+      "concept": "EnumeratieType",
+      "presentation": "soort vondst",
+      "waarde": [
+       {
+        "id": "w1",
+        "concept": "EnumeratieWaarde",
+        "presentation": "schelp"
+       },
+       {
+        "id": "w2",
+        "concept": "EnumeratieWaarde",
+        "presentation": "hout"
+       },
+       {
+        "id": "w3",
+        "concept": "EnumeratieWaarde",
+        "presentation": "oud ijzer"
+       }
+      ]
+     }
+    },
+    {
+     "id": "dt",
+     "concept": "Dimensie",
+     "presentation": "telling",
+     "lidwoord": "de",
+     "meervoudsvorm": "tellingen",
+     "attributief": true,
+     "voorzetsel": "geen",
+     "labels": [
+      {
+       "id": "dt1",
+       "concept": "Label",
+       "presentation": "voorlopig",
+       "index": "1"
+      },
+      {
+       "id": "dt2",
+       "concept": "Label",
+       "presentation": "definitief",
+       "index": "2"
+      }
+     ]
+    },
+    {
+     "id": "ds",
+     "concept": "Dimensie",
+     "presentation": "seizoen",
+     "lidwoord": "het",
+     "meervoudsvorm": "seizoenen",
+     "attributief": false,
+     "voorzetsel": "in",
+     "labels": [
+      {
+       "id": "ds1",
+       "concept": "Label",
+       "presentation": "zomer",
+       "index": "1"
+      },
+      {
+       "id": "ds2",
+       "concept": "Label",
+       "presentation": "winter",
+       "index": "2"
+      }
+     ]
+    },
+    {
+     "id": "post",
+     "concept": "ObjectType",
+     "presentation": "getijpost",
+     "lidwoord": "de",
+     "meervoudsvorm": "getijposten",
+     "bezield": false,
+     "elem": [
+      {
+       "id": "soort",
+       "concept": "Attribuut",
+       "presentation": "soort",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "DomeinType",
+        "presentation": "soort vondst",
+        "domein": {
+         "$ref": "dom"
+        }
+       }
+      },
+      {
+       "id": "vondsten",
+       "concept": "Attribuut",
+       "presentation": "vondsten",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "GedimensioneerdType",
+        "presentation": "gedimensioneerd Numeriek(geheel getal)",
+        "datatype": {
+         "concept": "NumeriekType",
+         "presentation": "Numeriek(geheel getal)",
+         "range": "getal",
+         "soortGetal": "geheel getal"
+        },
+        "dimensies": [
+         {
+          "$ref": "x1"
+         },
+         {
+          "$ref": "x2"
+         }
+        ]
+       }
+      },
+      {
+       "id": "bezoek",
+       "concept": "Attribuut",
+       "presentation": "bezoekers",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "GedimensioneerdType",
+        "presentation": "gedimensioneerd Numeriek(geheel getal)",
+        "datatype": {
+         "concept": "NumeriekType",
+         "presentation": "Numeriek(geheel getal)",
+         "range": "getal",
+         "soortGetal": "geheel getal"
+        },
+        "dimensies": [
+         {
+          "$ref": "x3"
+         }
+        ]
+       }
+      },
+      {
+       "id": "top",
+       "concept": "Attribuut",
+       "presentation": "drukste seizoen",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "som",
+       "concept": "Attribuut",
+       "presentation": "jaartelling",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "schat",
+       "concept": "Attribuut",
+       "presentation": "winterschatting",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "meld",
+       "concept": "Attribuut",
+       "presentation": "meldtijdstip",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "DatumTijdType",
+        "presentation": "Tijdstip",
+        "granulariteit": "nanoseconde"
+       }
+      },
+      {
+       "id": "sluit",
+       "concept": "Attribuut",
+       "presentation": "sluittijdstip",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "DatumTijdType",
+        "presentation": "Tijdstip",
+        "granulariteit": "nanoseconde"
+       }
+      },
+      {
+       "id": "open",
+       "concept": "Attribuut",
+       "presentation": "openingstijdstip",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "DatumTijdType",
+        "presentation": "Tijdstip",
+        "granulariteit": "nanoseconde"
+       }
+      },
+      {
+       "id": "wacht",
+       "concept": "Attribuut",
+       "presentation": "wachttijd",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal in u)",
+        "range": "getal",
+        "eenheid": "u",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "code",
+       "concept": "Attribuut",
+       "presentation": "code VK",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "TekstType",
+        "presentation": "Tekst"
+       }
+      },
+      {
+       "id": "laat",
+       "concept": "Kenmerk",
+       "presentation": "laat",
+       "lidwoord": "",
+       "bezittelijk": false,
+       "bijvoeglijk": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rg",
+   "concept": "Regelgroep",
+   "presentation": "Regels",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.getijpost"
+   },
+   "recursief": false,
+   "inhoud": [
+    {
+     "id": "r1",
+     "concept": "Regel",
+     "presentation": "sluittijdstip",
+     "versies": [
+      {
+       "id": "v1",
+       "concept": "RegelVersie",
+       "presentation": "het sluittijdstip van een getijpost moet berekend worden als het meldtijdstip van de getijpost plus 3 u.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o6:{{o1:het {{t1:sluittijdstip}} van {{o0:een {{t0:getijpost}}}}}} moet berekend worden als {{o5:{{o3:het {{t2:meldtijdstip}} van {{o2:de {{t3:getijpost}}}}}} plus {{o4:3 {{t4:u}}}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "sluit"
+         },
+         "t2": {
+          "$ref": "meld"
+         },
+         "t3": {
+          "$ref": "u1"
+         },
+         "t4": {
+          "$ref": "alef_u"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u1",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "het sluittijdstip van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "het meldtijdstip van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "3 u"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "het meldtijdstip van de getijpost plus 3 u"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Gelijkstelling",
+          "presentation": "het sluittijdstip van een getijpost moet berekend worden als het meldtijdstip van de getijpost plus 3 u"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "concept": "Regel",
+     "presentation": "wachttijd",
+     "versies": [
+      {
+       "id": "v2",
+       "concept": "RegelVersie",
+       "presentation": "de wachttijd van een getijpost moet berekend worden als de tijdsduur van het meldtijdstip van de getijpost tot het sluittijdstip van de getijpost in hele uren.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o7:{{o1:de {{t1:wachttijd}} van {{o0:een {{t0:getijpost}}}}}} moet berekend worden als {{o6:de tijdsduur van {{o3:het {{t2:meldtijdstip}} van {{o2:de {{t3:getijpost}}}}}} tot {{o5:het {{t4:sluittijdstip}} van {{o4:de {{t3:getijpost}}}}}} in hele uren}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "wacht"
+         },
+         "t2": {
+          "$ref": "meld"
+         },
+         "t3": {
+          "$ref": "u2"
+         },
+         "t4": {
+          "$ref": "sluit"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u2",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de wachttijd van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "het meldtijdstip van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Selectie",
+          "presentation": "het sluittijdstip van de getijpost"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Expressie",
+          "presentation": "de tijdsduur van het meldtijdstip van de getijpost tot het sluittijdstip van de getijpost in hele uren"
+         },
+         "o7": {
+          "id": "o7",
+          "concept": "Gelijkstelling",
+          "presentation": "de wachttijd van een getijpost moet berekend worden als de tijdsduur van het meldtijdstip van de getijpost tot het sluittijdstip van de getijpost in hele uren"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "concept": "Regel",
+     "presentation": "late melding",
+     "versies": [
+      {
+       "id": "v3",
+       "concept": "RegelVersie",
+       "presentation": "een getijpost is laat indien het meldtijdstip van de getijpost later is dan dd. 1-7-2026 8:30:00.0.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o1:{{o0:een {{t0:getijpost}}}} is {{t1:laat}}}} indien {{o6:{{o4:het {{t2:meldtijdstip}} van {{o3:de {{t3:getijpost}}}}}} later is dan {{o5:dd. 1-7-2026 8:30:00.0}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "laat"
+         },
+         "t2": {
+          "$ref": "meld"
+         },
+         "t3": {
+          "$ref": "u3"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u3",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "KenmerkToekenning",
+          "presentation": "een getijpost is laat"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Selectie",
+          "presentation": "het meldtijdstip van de getijpost"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "dd. 1-7-2026 8:30:00.0"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "het meldtijdstip van de getijpost later is dan dd. 1-7-2026 8:30:00.0"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r4",
+     "concept": "Regel",
+     "presentation": "code",
+     "versies": [
+      {
+       "id": "v4",
+       "concept": "RegelVersie",
+       "presentation": "de code VK van een getijpost moet gesteld worden op \"SHELL\" indien de soort van de getijpost gelijk is aan 'schelp'.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o3:{{o1:de {{t1:code VK}} van {{o0:een {{t0:getijpost}}}}}} moet gesteld worden op {{o2:\"SHELL\"}}}} indien {{o8:{{o6:de {{t2:soort}} van {{o5:de {{t3:getijpost}}}}}} gelijk is aan {{o7:{{t4:'schelp'}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "code"
+         },
+         "t2": {
+          "$ref": "soort"
+         },
+         "t3": {
+          "$ref": "u4"
+         },
+         "t4": {
+          "$ref": "w1"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u4",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de code VK van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "\"SHELL\""
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Gelijkstelling",
+          "presentation": "de code VK van een getijpost moet gesteld worden op \"SHELL\""
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Selectie",
+          "presentation": "de soort van de getijpost"
+         },
+         "o7": {
+          "id": "o7",
+          "concept": "Expressie",
+          "presentation": "'schelp'"
+         },
+         "o8": {
+          "id": "o8",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "de soort van de getijpost gelijk is aan 'schelp'"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r5",
+     "concept": "Regel",
+     "presentation": "drukste seizoen",
+     "versies": [
+      {
+       "id": "v5",
+       "concept": "RegelVersie",
+       "presentation": "het drukste seizoen van een getijpost moet berekend worden als het maximum van de bezoekers van de getijpost over alle seizoenen.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o5:{{o1:het {{t1:drukste seizoen}} van {{o0:een {{t0:getijpost}}}}}} moet berekend worden als {{o4:het maximum van {{o3:de {{t2:bezoekers}} van {{o2:de {{t3:getijpost}}}}}} over {{t4:alle seizoenen}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "top"
+         },
+         "t2": {
+          "$ref": "bezoek"
+         },
+         "t3": {
+          "$ref": "u5"
+         },
+         "t4": {
+          "$ref": "ds"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u5",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "het drukste seizoen van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "de bezoekers van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "het maximum van de bezoekers van de getijpost over alle seizoenen"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Gelijkstelling",
+          "presentation": "het drukste seizoen van een getijpost moet berekend worden als het maximum van de bezoekers van de getijpost over alle seizoenen"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r6",
+     "concept": "Regel",
+     "presentation": "jaartelling",
+     "versies": [
+      {
+       "id": "v6",
+       "concept": "RegelVersie",
+       "presentation": "de jaartelling van een getijpost moet berekend worden als de som van de bezoekers van de getijpost over de seizoenen in {zomer en winter}.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o5:{{o1:de {{t1:jaartelling}} van {{o0:een {{t0:getijpost}}}}}} moet berekend worden als {{o4:de som van {{o3:de {{t2:bezoekers}} van {{o2:de {{t3:getijpost}}}}}} over {{t4:de seizoenen}} in {{{t5:zomer}} en {{t6:winter}}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "som"
+         },
+         "t2": {
+          "$ref": "bezoek"
+         },
+         "t3": {
+          "$ref": "u6"
+         },
+         "t4": {
+          "$ref": "ds"
+         },
+         "t5": {
+          "$ref": "ds1"
+         },
+         "t6": {
+          "$ref": "ds2"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u6",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de jaartelling van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "de bezoekers van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "de som van de bezoekers van de getijpost over de seizoenen in {zomer en winter}"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Gelijkstelling",
+          "presentation": "de jaartelling van een getijpost moet berekend worden als de som van de bezoekers van de getijpost over de seizoenen in {zomer en winter}"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r7",
+     "concept": "Regel",
+     "presentation": "winterschatting",
+     "versies": [
+      {
+       "id": "v7",
+       "concept": "RegelVersie",
+       "presentation": "de winterschatting van een getijpost moet berekend worden als de voorlopig vondsten in winter van de getijpost plus 5.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o6:{{o1:de {{t1:winterschatting}} van {{o0:een {{t0:getijpost}}}}}} moet berekend worden als {{o5:{{o3:de {{t2:voorlopig}} {{t3:vondsten}} in {{t4:winter}} van {{o2:de {{t5:getijpost}}}}}} plus {{o4:5}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "schat"
+         },
+         "t2": {
+          "$ref": "dt1"
+         },
+         "t3": {
+          "$ref": "vondsten"
+         },
+         "t4": {
+          "$ref": "ds2"
+         },
+         "t5": {
+          "$ref": "u7"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u7",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de winterschatting van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "de voorlopig vondsten in winter van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "5"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "de voorlopig vondsten in winter van de getijpost plus 5"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Gelijkstelling",
+          "presentation": "de winterschatting van een getijpost moet berekend worden als de voorlopig vondsten in winter van de getijpost plus 5"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r8",
+     "concept": "Regel",
+     "presentation": "openingstijdstip",
+     "versies": [
+      {
+       "id": "v8",
+       "concept": "RegelVersie",
+       "presentation": "het openingstijdstip van een getijpost moet gesteld worden op de datum en tijd met jaar: het jaar uit het meldtijdstip van de getijpost, maand: de maand uit het meldtijdstip van de getijpost, dag: 1, uur: 8 en minuut: 30.",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o12:{{o1:het {{t1:openingstijdstip}} van {{o0:een {{t0:getijpost}}}}}} moet gesteld worden op {{o11:de datum en tijd met jaar: {{o4:het jaar uit {{o3:het {{t2:meldtijdstip}} van {{o2:de {{t3:getijpost}}}}}}}}, maand: {{o7:de maand uit {{o6:het {{t2:meldtijdstip}} van {{o5:de {{t3:getijpost}}}}}}}}, dag: {{o8:1}}, uur: {{o9:8}} en minuut: {{o10:30}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "post"
+         },
+         "t1": {
+          "$ref": "open"
+         },
+         "t2": {
+          "$ref": "meld"
+         },
+         "t3": {
+          "$ref": "u8"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u8",
+          "concept": "UnivOnderwerp",
+          "presentation": "een getijpost"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "het openingstijdstip van een getijpost"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "het meldtijdstip van de getijpost"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "het jaar uit het meldtijdstip van de getijpost"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "de getijpost"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Selectie",
+          "presentation": "het meldtijdstip van de getijpost"
+         },
+         "o7": {
+          "id": "o7",
+          "concept": "Expressie",
+          "presentation": "de maand uit het meldtijdstip van de getijpost"
+         },
+         "o8": {
+          "id": "o8",
+          "concept": "Expressie",
+          "presentation": "1"
+         },
+         "o9": {
+          "id": "o9",
+          "concept": "Expressie",
+          "presentation": "8"
+         },
+         "o10": {
+          "id": "o10",
+          "concept": "Expressie",
+          "presentation": "30"
+         },
+         "o11": {
+          "id": "o11",
+          "concept": "Expressie",
+          "presentation": "de datum en tijd met jaar: het jaar uit het meldtijdstip van de getijpost, maand: de maand uit het meldtijdstip van de getijpost, dag: 1, uur: 8 en minuut: 30"
+         },
+         "o12": {
+          "id": "o12",
+          "concept": "Gelijkstelling",
+          "presentation": "het openingstijdstip van een getijpost moet gesteld worden op de datum en tijd met jaar: het jaar uit het meldtijdstip van de getijpost, maand: de maand uit het meldtijdstip van de getijpost, dag: 1, uur: 8 en minuut: 30"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

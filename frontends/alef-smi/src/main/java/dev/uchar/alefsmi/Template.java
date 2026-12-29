@@ -22,7 +22,8 @@ sealed interface Template {
         List<Template> out = new ArrayList<>();
         StringBuilder text = new StringBuilder();
         while (at[0] < s.length()) {
-            if (s.startsWith("{{", at[0])) {
+            if (s.startsWith("{{{", at[0])) text.append(s.charAt(at[0]++)); // the brace of a set, before a mark
+            else if (s.startsWith("{{", at[0])) {
                 flush(text, out);
                 int colon = s.indexOf(':', at[0]);
                 String key = colon < 0 ? "" : s.substring(at[0] + 2, colon);

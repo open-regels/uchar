@@ -26,11 +26,15 @@ public final class Smi {
     /** the message definitions of a service; the case input of uchar takes their place */
     private static final Set<String> MESSAGES = Set.of("Service", "Invoerberichtmapping", "Uitvoerberichtmapping", "Enumeratiemapping");
     private static final Pattern NUMERIC = Pattern.compile("(?:Numeriek|Percentage) ?\\((.*?)(?: in [^)]*)?\\)( voor elke? \\w+)?");
-    private static final Map<String, String> UNITS = Map.of("€", "Munt", "dg", "Tijd", "wk", "Tijd", "mnd", "Tijd", "kw", "Tijd", "jr", "Tijd");
+    private static final Map<String, String> UNITS = Map.of("€", "Munt", "dg", "Tijd", "wk", "Tijd", "mnd", "Tijd", "kw", "Tijd", "jr", "Tijd", "u", "Tijd", "minuut", "Tijd", "s", "Tijd", "ms", "Tijd");
     private static final Map<String, String> DECLARED = new LinkedHashMap<>();
 
     static {
         DECLARED.put("€", "de euro (mv: euros) EUR €");
+        DECLARED.put("ms", "de milliseconde (mv: milliseconden) ms");
+        DECLARED.put("s", "de seconde (mv: seconden) s");
+        DECLARED.put("minuut", "de minuut (mv: minuten) minuut");
+        DECLARED.put("u", "het uur (mv: uren) u");
         DECLARED.put("dg", "de dag (mv: dagen) dg");
         DECLARED.put("wk", "de week (mv: weken) wk");
         DECLARED.put("mnd", "de maand (mv: maanden) mnd");
@@ -57,19 +61,24 @@ public final class Smi {
     private final Set<String> ownUnits = new TreeSet<>();
     /** the rule versions that hold in no part of the chosen year */
     private final ArrayNode leftOut = new ObjectMapper().createArrayNode();
+    /** per attribute "type.name" the names of its dimensions, where the export does not tell them */
+    private final Map<String, String> dimensions;
+    private final Set<String> usedDimensions = new LinkedHashSet<>();
     private boolean leapDay, timed;
 
-    public Smi(JsonNode export, Map<String, String> periods) { this(export, periods, Set.of(), null); }
+    public Smi(JsonNode export, Map<String, String> periods) { this(export, periods, Map.of(), Set.of(), null); }
 
     /**
      * @param periods per characteristic "type.name" the granularity (dag, week, maand, kwartaal, jaar) or "geen"
+     * @param dimensions per attribute "type.name" the names of its dimensions, with a comma between them
      * @param models the names of the models to translate; empty for the whole export
      * @param year the calculation year; a rule version that holds in no part of it is left out. Null keeps them all
      */
-    public Smi(JsonNode export, Map<String, String> periods, Set<String> models, Integer year) {
+    public Smi(JsonNode export, Map<String, String> periods, Map<String, String> dimensions, Set<String> models, Integer year) {
         if (!export.path("smiVersion").asText().equals("1.0")) throw new SmiRefusal("no SMI export of version 1.0 but '" + export.path("smiVersion").asText() + "'");
         this.export = export;
         this.periods = periods;
+        this.dimensions = dimensions;
         this.year = year;
         index(export, nodes);
         Set<String> open = new TreeSet<>(models);
@@ -113,6 +122,7 @@ public final class Smi {
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("EenheidSysteem")) unitSystem(e, systems);
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) declaration(e, declarations);
         for (String p : periods.keySet()) if (!usedPeriods.contains(p)) throw new SmiRefusal("no characteristic '" + p + "' in the export");
+        for (String d : dimensions.keySet()) if (!usedDimensions.contains(d)) throw new SmiRefusal("no attribute with a dimension '" + d + "' in the export");
         for (JsonNode g : groups) {
             if (g.path("recursief").asBoolean()) throw new SmiRefusal("a recursive Regelgroep is not translated: '" + name(g) + "'");
             for (JsonNode r : g.path("inhoud")) rule(r, text);
@@ -169,7 +179,11 @@ public final class Smi {
 
     private void declaration(JsonNode e, StringBuilder out) {
         switch (concept(e)) {
-            case "Domein", "EenheidSysteem" -> {} // a domain is written out where it is used, a system of units above all
+            case "EenheidSysteem" -> {} // stands above all
+            case "Domein" -> { // written out where it is used, but for an enumeration
+                if (concept(e.path("datatype")).equals("EnumeratieType")) enumeration(e, out);
+            }
+            case "Dimensie" -> dimension(e, out);
             case "FeitType" -> factType(e, out);
             case "Parameter" -> {
                 JsonNode dt = resolved(e.get("datatype"));
@@ -181,7 +195,7 @@ public final class Smi {
                 out.append("Objecttype ").append(article(e)).append(Names.type(name(e))).append(plural.isEmpty() ? "" : " (mv: " + Names.type(plural) + ")").append(e.path("bezield").asBoolean() ? " (bezield)" : "").append("\n");
                 for (JsonNode m : e.path("elem"))
                     switch (concept(m)) {
-                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(plural(m)).append(" ").append(datatype(m.get("datatype"), false)).append(";\n");
+                        case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(plural(m)).append(" ").append(attributeType(name(e) + "." + name(m), m.get("datatype"))).append(";\n");
                         case "Kenmerk" -> characteristic(name(e) + "." + name(m), m, out);
                         default -> { if (!SKIPPED.contains(concept(m))) throw unknown(m); }
                     }
@@ -189,6 +203,63 @@ public final class Smi {
             }
             default -> { if (!SKIPPED.contains(concept(e))) throw unknown(e); }
         }
+    }
+
+    private void enumeration(JsonNode domain, StringBuilder out) {
+        out.append("Domein ").append(domain(domain)).append(" is van het type Enumeratie\n");
+        for (JsonNode v : domain.path("datatype").path("waarde")) {
+            if (name(v).contains("'")) throw new SmiRefusal("a value of an enumeration with a quote in it: '" + name(v) + "'");
+            out.append("    '").append(name(v)).append("'\n");
+        }
+        out.append("\n");
+    }
+
+    private String domain(JsonNode domain) {
+        if (!chosen.contains(domain.path("id").asText())) throw new SmiRefusal("an enumeration of another model: '" + name(domain) + "'");
+        return Names.capital(names.member(name(domain)));
+    }
+
+    private void dimension(JsonNode d, StringBuilder out) {
+        String preposition = d.path("voorzetsel").asText(), plural = d.path("meervoudsvorm").asText().trim();
+        boolean before = d.path("attributief").asBoolean();
+        if (plural.isEmpty() || !before && !Set.of("van", "in", "voor", "over", "op", "bij", "uit").contains(preposition))
+            throw new SmiRefusal("a Dimensie without a plural or a preposition: '" + name(d) + "'");
+        out.append("Dimensie ").append(article(d)).append(names.member(name(d))).append(", bestaande uit de ").append(names.member(plural))
+                .append(before ? " (voor het attribuut zonder voorzetsel):\n" : " (na het attribuut met voorzetsel " + preposition + "):\n");
+        int i = 0;
+        for (JsonNode l : d.path("labels")) {
+            if (l.path("index").asInt() != ++i) throw new SmiRefusal("the labels of the Dimensie '" + name(d) + "' are not in the order of their index");
+            out.append("    ").append(i).append(". ").append(name(l)).append("\n");
+        }
+        out.append("\n");
+    }
+
+    /** the datatype of an attribute, which alone can have dimensions */
+    private String attributeType(String key, JsonNode dt) {
+        if (!concept(dt).equals("GedimensioneerdType")) return datatype(dt, false);
+        String inner = datatype(dt.get("datatype"), false), period = "";
+        Matcher m = Pattern.compile("( voor elke? \\w+)$").matcher(inner);
+        if (m.find()) {
+            period = m.group(1);
+            inner = inner.substring(0, m.start());
+        }
+        return inner + " gedimensioneerd met " + String.join(" en ", dimensionsOf(key, dt)) + period;
+    }
+
+    /** An attribute refers to its dimension by a node that the export does not hold. One dimension is that dimension; of several it must be told. */
+    private List<String> dimensionsOf(String key, JsonNode dt) {
+        Map<String, String> known = new LinkedHashMap<>();
+        for (String id : chosen) if (concept(nodes.get(id)).equals("Dimensie")) known.put(name(nodes.get(id)), names.member(name(nodes.get(id))));
+        int count = dt.path("dimensies").size();
+        List<String> told;
+        if (dimensions.containsKey(key)) {
+            usedDimensions.add(key);
+            told = List.of(dimensions.get(key).split(","));
+        } else if (known.size() == 1 && count == 1) told = List.copyOf(known.keySet());
+        else throw new SmiRefusal("the export does not say which of its dimensions '" + key + "' has; tell it with --dimensie " + key + "=<name>[,<name>]: " + String.join(", ", known.keySet()));
+        if (told.size() != count || !known.keySet().containsAll(told) || Set.copyOf(told).size() != count)
+            throw new SmiRefusal("'" + key + "' has " + count + " of the dimensions " + String.join(", ", known.keySet()) + ", not '" + String.join(",", told) + "'");
+        return told.stream().map(known::get).toList();
     }
 
     private void unitSystem(JsonNode e, StringBuilder out) {
@@ -289,8 +360,20 @@ public final class Smi {
         JsonNode r = resolved(dt);
         switch (concept(r)) {
             case "DatumTijdType":
-                if (!r.path("granulariteit").asText().equals("dag")) throw unknown(r);
-                return "Datum in dagen" + period;
+                return switch (r.path("granulariteit").asText()) {
+                    case "dag" -> "Datum in dagen" + period;
+                    case "milliseconde", "nanoseconde" -> "Datum en tijd in millisecondes" + period; // the "Tijdstip" of ALEF
+                    default -> throw unknown(r); // a date in hours has no counterpart in uchar
+                };
+            case "EnumeratieType": {
+                JsonNode at = dt;
+                while (concept(at).equals("DomeinType")) {
+                    JsonNode domain = nodes.get(at.path("domein").path("$ref").asText());
+                    if (concept(domain.path("datatype")).equals("EnumeratieType")) return domain(domain) + period;
+                    at = domain.path("datatype");
+                }
+                throw unknown(r);
+            }
             case "TekstType": return "Tekst" + period;
             case "BooleanType": return "Boolean" + period;
             case "NumeriekType", "PercentageType":
@@ -365,6 +448,17 @@ public final class Smi {
                     && Smi.concept(nodes.getOrDefault(target(r), export)).equals("UnivOnderwerp");
         }
 
+        /** the place of the subject behind a member that starts at i, with the labels of its dimensions before or after it; else -1 */
+        private int ownMember(List<Template> ps, int i) {
+            for (int j = i; j + 2 < ps.size() && ps.get(j) instanceof Template.Mark r && !r.form(); j += 2) {
+                if (ps.get(j + 1) instanceof Template.Text v && v.text().equals(" van ") && subject(ps.get(j + 2))) return j + 2;
+                if (!label(r) && !label(ps.get(j + 2))) return -1;
+            }
+            return -1;
+        }
+
+        private boolean label(Template t) { return t instanceof Template.Mark r && !r.form() && Smi.concept(nodes.getOrDefault(target(r), export)).equals("Label"); }
+
         /** the one reference of a form that is a reference alone, or null */
         private Template.Mark only(Template t) {
             if (!(t instanceof Template.Mark m)) return null;
@@ -382,10 +476,11 @@ public final class Smi {
             for (int i = 0; i < ps.size(); i++) {
                 Template p = ps.get(i);
                 // "de vervaldatum van de betaling" reads "zijn vervaldatum"
-                if (i + 3 < ps.size() && p instanceof Template.Text a && a.text().matches("(?is).*\\b(de|het) ") && ps.get(i + 1) instanceof Template.Mark r && !r.form()
-                        && ps.get(i + 2) instanceof Template.Text v && v.text().equals(" van ") && subject(ps.get(i + 3))) {
-                    out.append(a.text().replaceFirst("(?i)(de|het) $", "zijn ")).append(reference(r, false));
-                    i += 3;
+                int own = p instanceof Template.Text a && a.text().matches("(?is).*\\b(de|het) ") ? ownMember(ps, i + 1) : -1;
+                if (own >= 0) {
+                    out.append(((Template.Text) p).text().replaceFirst("(?i)(de|het) $", "zijn "));
+                    for (int j = i + 1; j < own - 1; j++) out.append(ps.get(j) instanceof Template.Mark r ? reference(r, false) : Template.plain(ps.get(j)));
+                    i = own;
                 } else if (kind.equals("Verdeling") && plain(ps, i - 1).endsWith("als onverdeelde rest blijft ")) out.append(remainder((Template.Mark) p));
                 else if (subject(p) && i > 1 && ps.get(i - 2) instanceof Template.Mark && plain(ps, i - 3).matches("(?is).*\\balle ")) { // the subject of a set is written out
                     List<Template> s = ((Template.Mark) p).parts();
@@ -394,7 +489,19 @@ public final class Smi {
                 else if (p instanceof Template.Mark) out.append(part(p, depth + (kind.equals("SamengesteldeVoorwaarde") ? 1 : 0)));
                 else out.append(text(((Template.Text) p).text(), kind, i + 1 < ps.size() ? ps.get(i + 1) : null, depth));
             }
+            if (kind.equals("Expressie") && plain(ps, 0).matches("(?i)(de|een) datum en tijd met jaar: ")) return moment(ps, out.toString());
             return kind.equals("Verdeling") ? allocation(out.toString()) : out.toString();
+        }
+
+        /** a point in time from its parts: uchar wants each of them, and the milliseconds instead of the nanoseconds */
+        private String moment(List<Template> ps, String s) {
+            StringBuilder parts = new StringBuilder();
+            for (Template p : ps) if (p instanceof Template.Text x) parts.append(x.text());
+            if (!parts.toString().replaceAll("\\s+", "").matches("(?i)(de|een)datumentijdmetjaar:,maand:,dag:(enuur:|,uur:(enminuut:|,minuut:enseconde:))"))
+                throw new SmiRefusal("a point in time from other parts than year, month, day, hour, minute and second: '" + s + "'");
+            String last = parts.toString().contains("seconde:") ? "seconde" : parts.toString().contains("minuut:") ? "minuut" : "uur";
+            return s.replaceFirst("(?i)(de|een) datum en tijd met ", "de datumtijd met ").replaceFirst("(?s) en " + last + ":(?!.* en " + last + ":)", ", " + last + ":")
+                    + (last.equals("uur") ? ", minuut: 0" : "") + (last.equals("seconde") ? "" : ", seconde: 0") + " en milliseconde: 0";
         }
 
         /** the attribute of the rest, with the source of the allocation written out */
@@ -449,8 +556,22 @@ public final class Smi {
             if (kind.equals("Verdeling") && next instanceof Template.Mark r && s.matches("(?s).*op volgorde van (toenemende?|afnemende?) $"))
                 s = s.replaceFirst("(toenemend|afnemend)e? $", "$1e " + article(nodes.getOrDefault(target(r), export)));
             if (s.contains("half richting nul")) throw new SmiRefusal("rounding with a half towards zero has no counterpart in uchar");
+            s = time(s);
+            // "3 uren": a unit of ALEF itself that no datatype has to name
+            if (next instanceof Template.Mark r && !r.form() && !nodes.containsKey(target(r)) && s.matches("(?s).*\\d ?$"))
+                DECLARED.forEach((u, d) -> { if (List.of(d.split(" |\\(mv: |\\)")).contains(Template.plain(r).trim())) units.add(u); });
+            if (kind.equals("Expressie")) s = s.replaceFirst("^(?i)het maximum van ", "de maximale waarde van ").replaceFirst("^(?i)het minimum van ", "de minimale waarde van ");
+            if (kind.equals("Expressie") && s.matches("(?i)het aantal voorkomens van .*")) throw new SmiRefusal("a count over a dimension is not translated: '" + s + "'");
             if (kind.equals("Expressie")) s = s.replace(" afgerond op een geheel getal", " afgerond op 0 decimalen");
             return s;
+        }
+
+        /** a literal with a time of day: uchar writes the hour in two digits and the second in three decimals */
+        private static String time(String s) {
+            return Pattern.compile("(dd\\. \\d+-\\d+-\\d{4}) (\\d{1,2})(:\\d{2}:\\d{2})\\.(\\d+)").matcher(s).replaceAll(m -> {
+                if (!m.group(4).matches("\\d{1,3}0*")) throw new SmiRefusal("a time in parts of a millisecond has no counterpart in uchar: '" + m.group() + "'");
+                return m.group(1) + " " + "0".repeat(2 - m.group(2).length()) + m.group(2) + m.group(3) + "." + (m.group(4) + "00").substring(0, 3);
+            });
         }
 
         /** a reference as uchar spells its name; the text may carry an article or a plural */
@@ -470,6 +591,15 @@ public final class Smi {
                     if (shown.equalsIgnoreCase(name)) return type;
                     if (shown.equalsIgnoreCase(plural)) return Names.type(plural);
                     throw new SmiRefusal("the object type '" + name + "' written as '" + shown + "'");
+                }
+                case "Label", "EnumeratieWaarde" -> {
+                    if (!shown.equals(Smi.concept(to).equals("Label") ? name : "'" + name + "'")) throw new SmiRefusal("the name '" + name + "' written as '" + shown + "'");
+                    return shown;
+                }
+                case "Dimensie" -> { // "over alle talen", "over de talen vanaf …"
+                    String plural = to.path("meervoudsvorm").asText().trim();
+                    if (!shown.matches("(alle|de) .*") || !shown.substring(shown.indexOf(' ') + 1).equalsIgnoreCase(plural)) throw new SmiRefusal("the dimension '" + name + "' written as '" + shown + "'");
+                    return shown.substring(0, shown.indexOf(' ') + 1) + names.member(plural);
                 }
                 case "BasisEenheid" -> { return to.path("afkorting").asText(); }
                 case "Attribuut", "Kenmerk", "Parameter", "Rol" -> {

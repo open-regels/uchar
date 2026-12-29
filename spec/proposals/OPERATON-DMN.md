@@ -500,5 +500,12 @@ State of the goal that all goldens and red cases play: all 80 red cases do, and
 all goldens with cases but one. That one, `date-with-parts`, has a case in the
 year 12026, and FEEL has no date after the year 9999.
 
-Next: ALEF models as input (`frontends/alef-smi/`): enumerations, dimensions and
-times of day first.
+- **ALEF models with an enumeration, a dimension or a time of day** (`frontends/alef-smi/`)
+  are translated. The export refers to the dimension of an attribute by a node it
+  does not hold, so in a model with several dimensions the user tells which one it
+  is. ALEF's test model ALEF4844 (a dimension over an enumeration) gives in all 25
+  situations what ALEF's own Java gives, on both engines. A time of day has not
+  been compared with ALEF: none of the exported models has one.
+
+Next for ALEF models: decision tables, parameter sets and extensions of an object
+type.

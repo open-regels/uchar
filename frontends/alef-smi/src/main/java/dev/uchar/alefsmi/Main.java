@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code smi.json out-dir [--model name]… [--rekenjaar 2025] [--kenmerk type.name=dag]…}: writes source.rgs and names.json.
+ * {@code smi.json out-dir [--model name]… [--rekenjaar 2025] [--kenmerk type.name=dag]… [--dimensie type.name=taal]…}: writes source.rgs and names.json.
  * {@code --names names.json ir.json}: puts the names of ALEF back in the IR that the RegelSpraak frontend made.
  * A refusal prints its reason, writes nothing and exits with 2.
  */
@@ -29,7 +29,7 @@ public final class Main {
             Files.writeString(Path.of(args[2]), json.writeValueAsString(ir) + "\n");
             return;
         }
-        Map<String, String> periods = new LinkedHashMap<>();
+        Map<String, String> periods = new LinkedHashMap<>(), dimensions = new LinkedHashMap<>();
         Set<String> models = new LinkedHashSet<>();
         Integer year = null;
         boolean usage = args.length < 2 || args.length % 2 != 0 || args[0].startsWith("--");
@@ -46,15 +46,19 @@ public final class Main {
                     usage = eq < 0;
                     if (!usage) periods.put(value.substring(0, eq), value.substring(eq + 1));
                 }
+                case "--dimensie" -> {
+                    usage = eq < 0;
+                    if (!usage) dimensions.put(value.substring(0, eq), value.substring(eq + 1));
+                }
                 default -> usage = true;
             }
         }
         if (usage) {
-            System.err.println("usage: <smi.json> <out-dir> [--model <name>]… [--rekenjaar <jjjj>] [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]… | --names <names.json> <ir.json>");
+            System.err.println("usage: <smi.json> <out-dir> [--model <name>]… [--rekenjaar <jjjj>] [--kenmerk <type>.<name>=<dag|week|maand|kwartaal|jaar|geen>]… [--dimensie <type>.<name>=<dimension>[,<dimension>]]… | --names <names.json> <ir.json>");
             System.exit(1);
         }
         try {
-            Smi smi = new Smi(json.readTree(Path.of(args[0]).toFile()), periods, models, year);
+            Smi smi = new Smi(json.readTree(Path.of(args[0]).toFile()), periods, dimensions, models, year);
             String source = smi.source();
             Path out = Files.createDirectories(Path.of(args[1]));
             Files.writeString(out.resolve("source.rgs"), source);

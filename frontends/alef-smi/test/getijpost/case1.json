@@ -1,0 +1,232 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2026-07-15",
+ "input": {
+  "instances": [
+   {
+    "label": "G1",
+    "objectType": "Getijpost",
+    "attributes": {
+     "soort": {
+      "enumeration": "schelp"
+     },
+     "meldtijdstip": {
+      "dateTime": "2026-07-01T08:30:00"
+     },
+     "vondsten": {
+      "cells": [
+       {
+        "labels": [
+         "voorlopig",
+         "winter"
+        ],
+        "value": {
+         "number": "7"
+        }
+       },
+       {
+        "labels": [
+         "definitief",
+         "winter"
+        ],
+        "value": {
+         "number": "9"
+        }
+       }
+      ]
+     },
+     "bezoekers": {
+      "cells": [
+       {
+        "labels": [
+         "zomer"
+        ],
+        "value": {
+         "number": "40"
+        }
+       },
+       {
+        "labels": [
+         "winter"
+        ],
+        "value": {
+         "number": "12"
+        }
+       }
+      ]
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "G2",
+    "objectType": "Getijpost",
+    "attributes": {
+     "soort": {
+      "enumeration": "oud ijzer"
+     },
+     "meldtijdstip": {
+      "dateTime": "2026-07-01T23:15:01"
+     },
+     "vondsten": {
+      "cells": [
+       {
+        "labels": [
+         "voorlopig",
+         "zomer"
+        ],
+        "value": {
+         "number": "3"
+        }
+       }
+      ]
+     },
+     "bezoekers": {
+      "cells": [
+       {
+        "labels": [
+         "winter"
+        ],
+        "value": {
+         "number": "5"
+        }
+       }
+      ]
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "G3",
+    "objectType": "Getijpost",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   }
+  ],
+  "parameters": {}
+ },
+ "expected": [
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "sluittijdstip",
+   "value": {
+    "dateTime": "2026-07-01T11:30:00"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "wachttijd",
+   "value": {
+    "number": "3"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "code VK",
+   "value": {
+    "text": "SHELL"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "drukste seizoen",
+   "value": {
+    "number": "40"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "jaartelling",
+   "value": {
+    "number": "52"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "winterschatting",
+   "value": {
+    "number": "12"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G1",
+   "attribute": "openingstijdstip",
+   "value": {
+    "dateTime": "2026-07-01T08:30:00"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "sluittijdstip",
+   "value": {
+    "dateTime": "2026-07-02T02:15:01"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "wachttijd",
+   "value": {
+    "number": "3"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "drukste seizoen",
+   "value": {
+    "number": "5"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "jaartelling",
+   "value": {
+    "number": "5"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "winterschatting",
+   "value": {
+    "number": "5"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "G2",
+   "attribute": "openingstijdstip",
+   "value": {
+    "dateTime": "2026-07-01T08:30:00"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "G2",
+   "attribute": "code VK"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "G1",
+   "characteristic": "laat"
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "G2",
+   "characteristic": "laat"
+  }
+ ]
+}

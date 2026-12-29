@@ -1,0 +1,63 @@
+Eenheidsysteem Tijd
+    het uur (mv: uren) u
+
+Domein Soort vondst is van het type Enumeratie
+    'schelp'
+    'hout'
+    'oud ijzer'
+
+Dimensie de telling, bestaande uit de tellingen (voor het attribuut zonder voorzetsel):
+    1. voorlopig
+    2. definitief
+
+Dimensie het seizoen, bestaande uit de seizoenen (na het attribuut met voorzetsel in):
+    1. zomer
+    2. winter
+
+Objecttype de Getijpost (mv: Getijposten)
+    de soort Soort vondst;
+    de vondsten Numeriek (geheel getal) gedimensioneerd met telling en seizoen;
+    de bezoekers Numeriek (geheel getal) gedimensioneerd met seizoen;
+    het drukste seizoen Numeriek (geheel getal);
+    de jaartelling Numeriek (geheel getal);
+    de winterschatting Numeriek (geheel getal);
+    het meldtijdstip Datum en tijd in millisecondes;
+    het sluittijdstip Datum en tijd in millisecondes;
+    het openingstijdstip Datum en tijd in millisecondes;
+    de wachttijd Numeriek (geheel getal) met eenheid u;
+    de code-VK Tekst;
+    is laat kenmerk (bijvoeglijk);
+
+Regel sluittijdstip
+    geldig altijd
+        Het sluittijdstip van een Getijpost moet berekend worden als zijn meldtijdstip plus 3 u.
+
+Regel wachttijd
+    geldig altijd
+        De wachttijd van een Getijpost moet berekend worden als de tijdsduur van zijn meldtijdstip tot zijn sluittijdstip in hele uren.
+
+Regel late melding
+    geldig altijd
+        Een Getijpost is laat
+        indien zijn meldtijdstip later is dan dd. 1-7-2026 08:30:00.000.
+
+Regel code
+    geldig altijd
+        De code-VK van een Getijpost moet gesteld worden op "SHELL"
+        indien zijn soort gelijk is aan 'schelp'.
+
+Regel drukste seizoen
+    geldig altijd
+        Het drukste seizoen van een Getijpost moet berekend worden als de maximale waarde van zijn bezoekers over alle seizoenen.
+
+Regel jaartelling
+    geldig altijd
+        De jaartelling van een Getijpost moet berekend worden als de som van zijn bezoekers over de seizoenen in {zomer en winter}.
+
+Regel winterschatting
+    geldig altijd
+        De winterschatting van een Getijpost moet berekend worden als zijn voorlopig vondsten in winter plus 5.
+
+Regel openingstijdstip
+    geldig altijd
+        Het openingstijdstip van een Getijpost moet gesteld worden op de datumtijd met jaar: het jaar uit zijn meldtijdstip, maand: de maand uit zijn meldtijdstip, dag: 1, uur: 8, minuut: 30, seconde: 0 en milliseconde: 0.

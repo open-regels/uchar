@@ -81,7 +81,7 @@ class SmiTest {
     private static String kustpost(String from, String to, Integer year) throws Exception {
         String export = Files.readString(Path.of("test/kustpost/smi.json"));
         assertTrue(export.contains(from), from);
-        return new Smi(JSON.readTree(export.replace(from, to)), Map.of(), Set.of("strand.kustpost"), year).source();
+        return new Smi(JSON.readTree(export.replace(from, to)), Map.of(), Map.of(), Set.of("strand.kustpost"), year).source();
     }
 
     private static String refusedKustpost(String from, String to, Integer year) { return assertThrows(SmiRefusal.class, () -> kustpost(from, to, year)).getMessage(); }
@@ -92,7 +92,7 @@ class SmiTest {
         String equal = kustpost("", "", 2025);
         assertTrue(equal.contains("waarbij wordt verdeeld in gelijke delen."), equal);
         assertFalse(equal.contains("verdeling 2026"));
-        Smi smi = new Smi(JSON.readTree(Path.of("test/kustpost/smi.json").toFile()), Map.of(), Set.of("strand.kustpost"), 2026);
+        Smi smi = new Smi(JSON.readTree(Path.of("test/kustpost/smi.json").toFile()), Map.of(), Map.of(), Set.of("strand.kustpost"), 2026);
         smi.source();
         assertEquals("[\"verdeling 2025 (geldig van 2025 t/m 2025)\"]", smi.names().path("leftOut").toString());
     }
@@ -107,7 +107,43 @@ class SmiTest {
     @Test
     void aModelIsChosenByName() throws Exception {
         JsonNode export = JSON.readTree(Path.of("test/kustpost/smi.json").toFile());
-        assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of(), Set.of("strand"), null)).getMessage().contains("strand"));
+        assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of(), Map.of(), Set.of("strand"), null)).getMessage().contains("strand"));
         assertTrue(assertThrows(SmiRefusal.class, () -> new Smi(export, Map.of()).source()).getMessage().contains("Dimensie"));
+    }
+
+    private static final Map<String, String> DIMENSIONS = Map.of("getijpost.vondsten", "telling,seizoen", "getijpost.bezoekers", "seizoen");
+
+    private static String getijpost(String from, String to, Map<String, String> dimensions) throws Exception {
+        String export = Files.readString(Path.of("test/getijpost/smi.json"));
+        assertTrue(export.contains(from), from);
+        return new Smi(JSON.readTree(export.replace(from, to)), Map.of(), dimensions, Set.of(), null).source();
+    }
+
+    private static String refusedGetijpost(String from, String to, Map<String, String> dimensions) { return assertThrows(SmiRefusal.class, () -> getijpost(from, to, dimensions)).getMessage(); }
+
+    @Test
+    void enumerationsDimensionsAndTimesOfDayBecomeTheSource() throws Exception {
+        assertEquals(Files.readString(Path.of("test/getijpost/source.rgs")), getijpost("", "", DIMENSIONS));
+    }
+
+    @Test
+    void theDimensionsOfAnAttributeMustBeTold() {
+        assertTrue(refusedGetijpost("", "", Map.of()).contains("--dimensie getijpost.vondsten="));
+        assertTrue(refusedGetijpost("", "", Map.of("getijpost.vondsten", "telling", "getijpost.bezoekers", "seizoen")).contains("has 2 of the dimensions"));
+        assertTrue(refusedGetijpost("", "", Map.of("getijpost.vondsten", "telling,getij", "getijpost.bezoekers", "seizoen")).contains("getij"));
+        assertTrue(refusedGetijpost("", "", Map.of("getijpost.vondsten", "telling,seizoen", "getijpost.bezoekers", "seizoen", "getijpost.soort", "seizoen")).contains("getijpost.soort"));
+    }
+
+    @Test
+    void aTimeThatUcharCannotSayIsRefused() throws Exception {
+        assertTrue(refusedGetijpost("8:30:00.0", "8:30:00.0001", DIMENSIONS).contains("millisecond"));
+        assertTrue(getijpost("8:30:00.0", "18:30:00.120000000", DIMENSIONS).contains("dd. 1-7-2026 18:30:00.120"));
+        assertTrue(refusedGetijpost("\"granulariteit\": \"nanoseconde\"", "\"granulariteit\": \"uur\"", DIMENSIONS).contains("DatumTijdType"));
+        assertTrue(refusedGetijpost(", maand: ", ", ", DIMENSIONS).contains("point in time"));
+    }
+
+    @Test
+    void aCountOverADimensionIsRefused() {
+        assertTrue(refusedGetijpost("het maximum van ", "het aantal voorkomens van ", DIMENSIONS).contains("count over a dimension"));
     }
 }
