@@ -34,6 +34,16 @@ final class Names {
         List<String> words = Arrays.asList(name.trim().split("\\s+"));
         if (words.stream().noneMatch(w -> KEYWORDS.contains(w.toLowerCase())) && !OPENERS.contains(words.get(0).toLowerCase()) && !PHRASES.matcher(String.join(" ", words)).find() && !capitalInside(words)) return name;
         if (words.size() == 1) throw new SmiRefusal("the name '" + name + "' is a keyword of RegelSpraak in uchar");
+        return join(name, words);
+    }
+
+    /** the name of a fact type, which in uchar ends at the article that opens its first role */
+    String factType(String name) {
+        List<String> words = Arrays.asList(name.trim().split("\\s+"));
+        return words.stream().anyMatch(w -> w.toLowerCase().matches("de|het|één|meerdere")) ? join(name, words) : name;
+    }
+
+    private String join(String name, List<String> words) {
         String out = String.join("-", words);
         String other = joined.put(out, name);
         if (other != null && !other.equals(name)) throw new SmiRefusal("the names '" + other + "' and '" + name + "' become the same");

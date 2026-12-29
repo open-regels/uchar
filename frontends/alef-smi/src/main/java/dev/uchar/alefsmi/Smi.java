@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -64,6 +65,9 @@ public final class Smi {
     /** per attribute "type.name" the names of its dimensions, where the export does not tell them */
     private final Map<String, String> dimensions;
     private final Set<String> usedDimensions = new LinkedHashSet<>();
+    /** per object type the extensions that add members to it */
+    private final Map<String, List<JsonNode>> extensions = new LinkedHashMap<>();
+    private final ArrayNode parameterSets = new ObjectMapper().createArrayNode();
     private boolean leapDay, timed;
 
     public Smi(JsonNode export, Map<String, String> periods) { this(export, periods, Map.of(), Set.of(), null); }
@@ -106,21 +110,25 @@ public final class Smi {
 
     /** the RegelSpraak source */
     public String source() {
-        List<JsonNode> groups = new ArrayList<>(), models = new ArrayList<>();
+        List<JsonNode> groups = new ArrayList<>(), models = new ArrayList<>(), sets = new ArrayList<>();
         for (JsonNode r : roots)
             switch (concept(r)) {
                 case "ObjectModel" -> models.add(r);
                 case "Regelgroep" -> groups.add(r);
+                case "Parameterset" -> { if (holds(r)) sets.add(r); else leftOut.add(name(r) + " (geldig " + validity(r) + ")"); }
                 default -> { if (!MESSAGES.contains(concept(r))) throw unknown(r); }
             }
         StringBuilder declarations = new StringBuilder(), text = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("ObjectType")) types.put(name(e).toLowerCase(), Names.type(name(e)));
+        for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("ObjectExtensie")) extensions.computeIfAbsent(e.path("base").path("$ref").asText(), k -> new ArrayList<>()).add(e);
+        for (String base : extensions.keySet()) if (!chosen.contains(base)) throw new SmiRefusal("an extension of an object type of another model: '" + name(nodes.getOrDefault(base, export)) + "'");
         askPeriods(models);
         for (JsonNode g : groups) for (JsonNode r : g.path("inhoud")) for (JsonNode v : r.path("versies")) if (holds(v)) for (JsonNode l : v.findValues("linguistics")) plurals(l);
         // a unit is read before the declarations that use it
         StringBuilder systems = new StringBuilder();
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) if (concept(e).equals("EenheidSysteem")) unitSystem(e, systems);
         for (JsonNode m : models) for (JsonNode e : m.path("elem")) declaration(e, declarations);
+        for (JsonNode set : sets) parameters(set);
         for (String p : periods.keySet()) if (!usedPeriods.contains(p)) throw new SmiRefusal("no characteristic '" + p + "' in the export");
         for (String d : dimensions.keySet()) if (!usedDimensions.contains(d)) throw new SmiRefusal("no attribute with a dimension '" + d + "' in the export");
         for (JsonNode g : groups) {
@@ -164,6 +172,9 @@ public final class Smi {
         return out;
     }
 
+    /** the values that the parameter sets give, per set in the form of a case */
+    public JsonNode parameterSets() { return parameterSets; }
+
     // ---- declarations
     /** The export does not say whether a characteristic changes over time, so in a model with time it must be told. */
     private void askPeriods(List<JsonNode> models) {
@@ -172,9 +183,62 @@ public final class Smi {
         List<String> open = new ArrayList<>();
         for (JsonNode m : models)
             for (JsonNode t : m.path("elem"))
-                for (JsonNode k : t.path("elem"))
+                if (concept(t).equals("ObjectType")) for (JsonNode k : members(t))
                     if (concept(k).equals("Kenmerk") && !periods.containsKey(name(t) + "." + name(k))) open.add(name(t) + "." + name(k));
         if (!open.isEmpty()) throw new SmiRefusal("the export does not say whether these characteristics change over time; tell it with --kenmerk <name>=<dag|week|maand|kwartaal|jaar|geen>: " + String.join(", ", open));
+    }
+
+    /** the members of an object type, with those that its extensions add; two of one name would be one in uchar */
+    private List<JsonNode> members(JsonNode type) {
+        List<JsonNode> out = new ArrayList<>();
+        type.path("elem").forEach(out::add);
+        for (JsonNode x : extensions.getOrDefault(type.path("id").asText(), List.of())) x.path("elem").forEach(out::add);
+        Set<String> seen = new LinkedHashSet<>();
+        for (JsonNode m : out) if (!SKIPPED.contains(concept(m)) && !seen.add(name(m).toLowerCase())) throw new SmiRefusal("'" + name(m) + "' stands twice on the object type '" + name(type) + "' and its extensions");
+        return out;
+    }
+
+    /** The values of a parameter set, as the parameters of a case: uchar has no place for them in a model. */
+    private void parameters(JsonNode set) {
+        ObjectNode out = parameterSets.addObject();
+        out.put("name", name(set));
+        boolean always = set.path("geldigheid").path("altijdGeldig").asBoolean();
+        ObjectNode bounds = new ObjectMapper().createObjectNode();
+        validity(set); // refuses a set without a date
+        if (!always && from(set.get("geldigheid")) != null) bounds.put("from", from(set.get("geldigheid")).toString());
+        if (!always && to(set.get("geldigheid")) != null) bounds.put("to", to(set.get("geldigheid")).toString());
+        out.setAll(bounds);
+        ObjectNode values = out.putObject("parameters");
+        for (JsonNode a : set.path("toekenningen")) {
+            JsonNode p = nodes.get(a.path("parameter").path("$ref").asText());
+            if (p == null || !concept(p).equals("Parameter") || !chosen.contains(p.path("id").asText())) throw new SmiRefusal("a value for a parameter that is not in the chosen models, in the Parameterset '" + name(set) + "'");
+            if (values.has(name(p))) throw new SmiRefusal("two values for the parameter '" + name(p) + "' in the Parameterset '" + name(set) + "'");
+            ObjectNode value = value(p, a.path("waarde").asText());
+            // a parameter that changes over time gets its value for the time of the set
+            if (name(p.get("datatype")).contains(" voor elk")) values.putObject(name(p)).putArray("timeline").add(((ObjectNode) bounds.deepCopy()).set("value", value));
+            else values.set(name(p), value);
+        }
+    }
+
+    private ObjectNode value(JsonNode parameter, String s) {
+        ObjectNode out = new ObjectMapper().createObjectNode();
+        JsonNode type = resolved(parameter.get("datatype"));
+        Matcher date = Pattern.compile("(\\d{2})-(\\d{2})-(\\d{4})(?: (\\d{2}:\\d{2}:\\d{2})\\.(\\d{1,3})0*)?").matcher(s);
+        switch (concept(type)) {
+            case "TekstType": return out.put("text", s);
+            case "BooleanType": if (s.matches("waar|onwaar")) return out.put("boolean", s.equals("waar")); break;
+            case "NumeriekType", "PercentageType":
+                String n = s.replaceFirst("%$", "").replace(',', '.');
+                if (n.matches("-?\\d+(\\.\\d+)?|-?\\d+/[1-9]\\d*")) return out.put("number", n);
+                break;
+            case "EnumeratieType": for (JsonNode w : type.path("waarde")) if (name(w).equals(s)) return out.put("enumeration", s); break;
+            case "DatumTijdType":
+                if (!date.matches() || (date.group(4) != null) == type.path("granulariteit").asText().equals("dag")) break;
+                String day = date.group(3) + "-" + date.group(2) + "-" + date.group(1);
+                return date.group(4) == null ? out.put("date", day) : out.put("dateTime", day + "T" + date.group(4) + "." + (date.group(5) + "00").substring(0, 3));
+            default: break;
+        }
+        throw new SmiRefusal("the value '" + s + "' of the parameter '" + name(parameter) + "' is not translated");
     }
 
     private void declaration(JsonNode e, StringBuilder out) {
@@ -184,6 +248,7 @@ public final class Smi {
                 if (concept(e.path("datatype")).equals("EnumeratieType")) enumeration(e, out);
             }
             case "Dimensie" -> dimension(e, out);
+            case "ObjectExtensie" -> {} // stands with its object type
             case "FeitType" -> factType(e, out);
             case "Parameter" -> {
                 JsonNode dt = resolved(e.get("datatype"));
@@ -193,7 +258,7 @@ public final class Smi {
             case "ObjectType" -> {
                 String plural = e.path("meervoudsvorm").asText();
                 out.append("Objecttype ").append(article(e)).append(Names.type(name(e))).append(plural.isEmpty() ? "" : " (mv: " + Names.type(plural) + ")").append(e.path("bezield").asBoolean() ? " (bezield)" : "").append("\n");
-                for (JsonNode m : e.path("elem"))
+                for (JsonNode m : members(e))
                     switch (concept(m)) {
                         case "Attribuut" -> out.append("    ").append(article(m)).append(names.member(name(m))).append(plural(m)).append(" ").append(attributeType(name(e) + "." + name(m), m.get("datatype"))).append(";\n");
                         case "Kenmerk" -> characteristic(name(e) + "." + name(m), m, out);
@@ -283,7 +348,7 @@ public final class Smi {
     private void factType(JsonNode f, StringBuilder out) {
         JsonNode roles = f.path("rollen");
         if (roles.size() != 2) throw new SmiRefusal("a FeitType without two roles is not translated: '" + name(f) + "'");
-        out.append("Feittype ").append(name(f)).append("\n");
+        out.append("Feittype ").append(names.factType(name(f))).append("\n");
         for (JsonNode r : roles) {
             JsonNode type = nodes.get(r.path("objecttype").path("$ref").asText());
             if (type == null || !types.containsKey(name(type).toLowerCase())) throw new SmiRefusal("the role '" + name(r) + "' of an object type that is not in the export");
@@ -293,7 +358,7 @@ public final class Smi {
         int first = roles.get(0).path("single").asBoolean() || !roles.get(1).path("single").asBoolean() ? 0 : 1;
         JsonNode a = roles.get(first), b = roles.get(1 - first);
         boolean one = a.path("single").asBoolean();
-        out.append(one ? "Eén " + names.member(name(a)) + " heeft " : "Meerdere " + many(a) + " hebben ").append(b.path("single").asBoolean() ? "één " + names.member(name(b)) : "meerdere " + many(b)).append("\n\n");
+        out.append(one ? "Eén " + names.member(name(a)) + " heeft " : "meerdere " + many(a) + " hebben ").append(b.path("single").asBoolean() ? "één " + names.member(name(b)) : "meerdere " + many(b)).append("\n\n");
     }
 
     private String many(JsonNode role) {
@@ -403,7 +468,7 @@ public final class Smi {
         List<JsonNode> versions = new ArrayList<>();
         for (JsonNode v : r.path("versies"))
             if (holds(v)) versions.add(v);
-            else leftOut.add(name(r) + " (geldig " + v.path("geldigheid").path("text").asText() + ")");
+            else leftOut.add(name(r) + " (geldig " + validity(v) + ")");
         if (versions.isEmpty()) return;
         if (table) {
             for (JsonNode v : versions) table(r, v, name(r) + (versions.size() > 1 ? " versie " + (versions.indexOf(v) + 1) : ""), out);
@@ -426,7 +491,28 @@ public final class Smi {
     }
 
     private static void validity(JsonNode version, String text, StringBuilder out) {
-        out.append("    geldig ").append(version.path("geldigheid").path("text").asText().replaceFirst("^van ", "vanaf ")).append("\n        ").append(Names.capital(text)).append("\n\n");
+        out.append("    geldig ").append(validity(version)).append("\n        ").append(Names.capital(text)).append("\n\n");
+    }
+
+    /** The text of ALEF names whole years only and leaves out any other date ("altijd" for a rule from 1 July), so the dates decide. */
+    private static String validity(JsonNode version) {
+        JsonNode g = version.path("geldigheid");
+        if (g.path("altijdGeldig").asBoolean()) return "altijd";
+        LocalDate from = from(g), to = to(g);
+        if (from == null && to == null) throw new SmiRefusal("a validity without a date: '" + name(version) + "'");
+        String start = from == null ? "" : "vanaf " + (from.getDayOfYear() == 1 ? from.getYear() : day(from)), end = to == null ? "" : "t/m " + (to.getDayOfYear() == 1 ? to.getYear() - 1 : day(to.minusDays(1)));
+        return (start + " " + end).trim();
+    }
+
+    private static String day(LocalDate d) { return "dd. " + d.getDayOfMonth() + "-" + d.getMonthValue() + "-" + d.getYear(); }
+
+    private static LocalDate from(JsonNode validity) { return validity.has("van") ? LocalDate.parse(validity.get("van").asText()) : null; }
+
+    /** the first day after the validity; a last year is exported as its first of January, and only the text tells it from that day */
+    private static LocalDate to(JsonNode validity) {
+        if (!validity.has("tm")) return null;
+        LocalDate last = LocalDate.parse(validity.get("tm").asText());
+        return validity.path("text").asText().endsWith("t/m " + last.getYear()) ? LocalDate.of(last.getYear() + 1, 1, 1) : last.plusDays(1);
     }
 
     /** A decision table is the rules that ALEF itself makes of it: one per row and conclusion, under the conditions of the row that apply. */
@@ -623,6 +709,9 @@ public final class Smi {
                     i = own;
                 } else if (kind.equals("Verdeling") && plain(ps, i - 1).endsWith("als onverdeelde rest blijft ")) out.append(remainder((Template.Mark) p));
                 else if (subject(p) && i > 1 && ps.get(i - 2) instanceof Template.Mark && plain(ps, i - 3).matches("(?is).*\\balle ")) { // the subject of a set is written out
+                    List<Template> s = ((Template.Mark) p).parts();
+                    out.append(((Template.Text) s.get(0)).text()).append(reference((Template.Mark) s.get(1), false));
+                } else if (subject(p) && plain(ps, i - 1).endsWith(" van ")) { // "het aantal bladeren van de boom"
                     List<Template> s = ((Template.Mark) p).parts();
                     out.append(((Template.Text) s.get(0)).text()).append(reference((Template.Mark) s.get(1), false));
                 } else if (subject(p)) out.append("hij");

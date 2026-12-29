@@ -31,10 +31,13 @@ rule in ALEF and its legal source. Not a gate yet.
    | `source.rgs` | the rules in uchar's RegelSpraak, to read beside ALEF |
    | `ir.json` | the uchar IR, with the names of ALEF |
    | `names.json` | the id in ALEF of each rule, and what `--rekenjaar` left out |
+   | `parameters.json` | only for a model with parameter sets: per set its period and its values, as a case wants them |
    | `model.dmn` | the DMN for Operaton 2.1.5 and the edge-rule-engine |
 
 3. **Write a case**: the objects, their attributes and the parameters, as in `test/afdracht/case1.json`. The export has
-   no test cases. A percentage is written as in ALEF: 3 for 3%.
+   no test cases. A percentage is written as in ALEF: 3 for 3%. uchar has no parameter values in a model, so copy the
+   `parameters` of the set in `parameters.json` whose period holds the `asOfDate`. For a parameter that changes over time,
+   join the timelines of the sets.
 4. **Run and trace.** Start an Operaton for it, and install the edge-rule-engine in a directory of its own:
 
        docker run -d --name operaton-trial -p 127.0.0.1:8095:8080 operaton/operaton:2.1.5
@@ -65,6 +68,9 @@ searching the text:
 - a fact type gets its cardinality from the roles, and a plural that ALEF derives is read from the text of the rules;
 - a domain that is an enumeration, and a dimension with its labels, become declarations of uchar;
 - a *Tijdstip* of ALEF becomes a date with a time in milliseconds, and a literal like `8:30:00.0` is written out;
+- an extension of an object type adds its members to that object type;
+- a rule is valid for the dates in the export. ALEF's text beside them names whole years only: a rule from 1 July has the
+  text `altijd`;
 - a decision table (*beslistabel*) becomes the rules that ALEF itself makes of it, one per row and conclusion, named
   `<table> rij 2, conclusie 1` (with `versie 2` in between if the table has more versions). A list in a cell is an "at least
   one of", `n.v.t.` leaves the condition out, `leeg` asks whether there is a value, and `onwaar` negates a characteristic
@@ -72,15 +78,16 @@ searching the text:
   the row;
 - an allocation (*verdeling*) gets the lines uchar expects, with the source of the undivided rest written out.
 
-**Everything else is refused by name**, and nothing is written: extensions of an object type, timelines of one's own,
-parameter sets, hierarchical decision tables, `onwaar` under a condition of a table that is a comparison, a count over a dimension (`het aantal voorkomens van`) and a date in hours, minutes or
+**Everything else is refused by name**, and nothing is written: timelines and day kinds of one's own, hierarchical decision tables, `onwaar` under a condition of a table that is a comparison, a count over a dimension (`het aantal voorkomens van`) and a date in hours, minutes or
 seconds. uchar itself has no counterpart for:
 
 - an allocation in equal shares with a maximum (WF-025);
 - an allocation in the order of more than one attribute (`en daarbinnen op volgorde van`);
 - rounding with a half towards zero (`met half richting nul`);
 - a time in parts of a millisecond;
-- an aggregation over one dimension of an attribute that has two (its frontend stops at it).
+- an aggregation over one dimension of an attribute that has two (its frontend stops at it);
+- a creation of an object without values, and a consistency rule over two steps of one relation (its frontend stops at
+  them).
 
 A creation of objects is translated; the trace shows each made object with the rule that made it.
 

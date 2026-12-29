@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code smi.json out-dir [--model name]… [--rekenjaar 2025] [--kenmerk type.name=dag]… [--dimensie type.name=taal]…}: writes source.rgs and names.json.
+ * {@code smi.json out-dir [--model name]… [--rekenjaar 2025] [--kenmerk type.name=dag]… [--dimensie type.name=taal]…}: writes source.rgs, names.json and, for a model with parameter sets, parameters.json.
  * {@code --names names.json ir.json}: puts the names of ALEF back in the IR that the RegelSpraak frontend made.
  * A refusal prints its reason, writes nothing and exits with 2.
  */
@@ -63,6 +63,9 @@ public final class Main {
             Path out = Files.createDirectories(Path.of(args[1]));
             Files.writeString(out.resolve("source.rgs"), source);
             Files.writeString(out.resolve("names.json"), json.writeValueAsString(smi.names()) + "\n");
+            Path parameters = out.resolve("parameters.json");
+            if (smi.parameterSets().isEmpty()) Files.deleteIfExists(parameters); // no values of an earlier run
+            else Files.writeString(parameters, json.writeValueAsString(smi.parameterSets()) + "\n");
         } catch (SmiRefusal r) {
             System.err.println("REFUSED " + r.getMessage());
             System.exit(2);

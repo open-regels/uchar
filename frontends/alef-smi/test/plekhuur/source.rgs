@@ -1,0 +1,57 @@
+Eenheidsysteem Munt
+    de euro (mv: euros) EUR €
+
+Domein Soort plek is van het type Enumeratie
+    'duin'
+    'vloedlijn'
+
+Objecttype de Standplek (mv: Standplekken)
+    de oppervlakte Numeriek (geheel getal);
+    de huurprijs Numeriek (getal) met eenheid €;
+    de soort Soort plek;
+    het kistental Numeriek (geheel getal);
+    de korting Numeriek (getal) met eenheid €;
+    is vroeg kenmerk (bijvoeglijk);
+    de startdatum Datum in dagen;
+
+Objecttype de Kist (mv: Kisten)
+
+Feittype kisten-op-de-standplek
+    de plaats Standplek
+    de inhoud (mv: inhouden) Kist
+meerdere plaats hebben meerdere inhouden
+
+Parameter de PRIJS PER METER : Numeriek (getal) met eenheid €;
+
+Parameter de KORTINGSPERCENTAGE : Percentage (getal);
+
+Parameter de SEIZOENSBEGIN : Datum in dagen;
+
+Parameter de GRATIS SOORT : Soort plek;
+
+Parameter de KORTING GELDT : Boolean;
+
+Parameter de OPSCHRIFT : Tekst;
+
+Regel huurprijs
+    geldig altijd
+        De huurprijs van een Standplek moet berekend worden als zijn oppervlakte maal de PRIJS PER METER.
+
+Regel kistental
+    geldig altijd
+        Het kistental van een Standplek moet berekend worden als het aantal inhouden van de Standplek.
+
+Regel vroeg
+    geldig altijd
+        Een Standplek is vroeg
+        indien zijn startdatum eerder is dan de SEIZOENSBEGIN.
+
+Regel korting
+    geldig t/m dd. 30-6-2026
+        De korting van een Standplek moet berekend worden als de KORTINGSPERCENTAGE van zijn huurprijs
+        indien zijn soort gelijk is aan de GRATIS SOORT.
+
+Regel korting later
+    geldig vanaf dd. 1-7-2026 t/m 2027
+        De korting van een Standplek moet gesteld worden op 1 €
+        indien zijn soort gelijk is aan de GRATIS SOORT.

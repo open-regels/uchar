@@ -94,7 +94,7 @@ class SmiTest {
         assertFalse(equal.contains("verdeling 2026"));
         Smi smi = new Smi(JSON.readTree(Path.of("test/kustpost/smi.json").toFile()), Map.of(), Map.of(), Set.of("strand.kustpost"), 2026);
         smi.source();
-        assertEquals("[\"verdeling 2025 (geldig van 2025 t/m 2025)\"]", smi.names().path("leftOut").toString());
+        assertEquals("[\"verdeling 2025 (geldig vanaf 2025 t/m 2025)\"]", smi.names().path("leftOut").toString());
     }
 
     @Test
@@ -181,5 +181,55 @@ class SmiTest {
         assertTrue(refusedTable("{{o0:onwaar}}", "{{o0:5}}").contains("another value than waar and onwaar"));
         assertTrue(refusedTable("\"concept\": \"BeslistabelVersie\"", "\"concept\": \"BeslistabelVersieHierarchisch\"").contains("BeslistabelVersieHierarchisch"));
         assertTrue(refusedTable("\"concept\": \"BtConditieCell\"", "\"concept\": \"BtCell\"").contains("BtCell"));
+    }
+
+    private static Smi plekhuur(String from, String to) throws Exception {
+        String export = Files.readString(Path.of("test/plekhuur/smi.json"));
+        assertTrue(export.contains(from), from);
+        return new Smi(JSON.readTree(export.replace(from, to)), Map.of("standplek.vroeg", "geen"));
+    }
+
+    private static String refusedPlekhuur(String from, String to) { return assertThrows(SmiRefusal.class, () -> plekhuur(from, to).source()).getMessage(); }
+
+    @Test
+    void extensionsStandWithTheirObjectTypeAndParameterSetsBecomeCaseValues() throws Exception {
+        Smi smi = plekhuur("", "");
+        assertEquals(Files.readString(Path.of("test/plekhuur/source.rgs")), smi.source());
+        assertEquals(JSON.readTree(Path.of("test/plekhuur/parameters.json").toFile()), smi.parameterSets());
+    }
+
+    @Test
+    void anExtensionCannotRepeatAMemberOrExtendAnotherModel() {
+        assertTrue(refusedPlekhuur("\"presentation\": \"startdatum\"", "\"presentation\": \"soort\"").contains("stands twice"));
+        assertTrue(refusedPlekhuur("\"base\": {\n      \"$ref\": \"plek\"", "\"base\": {\n      \"$ref\": \"elsewhere\"").contains("another model"));
+    }
+
+    @Test
+    void aParameterThatChangesOverTimeGetsItsValueForTheTimeOfTheSet() throws Exception {
+        Smi smi = plekhuur("Numeriek(getal in €)", "Numeriek(getal in €) voor elk jaar");
+        smi.source();
+        JsonNode sets = smi.parameterSets();
+        assertEquals(JSON.readTree("{\"timeline\": [{\"from\": \"2026-01-01\", \"to\": \"2026-07-01\", \"value\": {\"number\": \"2.5\"}}]}"), sets.get(0).path("parameters").path("PRIJS PER METER"));
+        assertEquals(JSON.readTree("{\"timeline\": [{\"from\": \"2026-07-01\", \"value\": {\"number\": \"10/3\"}}]}"), sets.get(1).path("parameters").path("PRIJS PER METER"));
+    }
+
+    @Test
+    void theTimeOfACharacteristicInAnExtensionMustBeToldToo() throws Exception {
+        String export = Files.readString(Path.of("test/plekhuur/smi.json")).replace("Numeriek(getal in €)", "Numeriek(getal in €) voor elk jaar");
+        assertTrue(refused(export, Map.of()).endsWith(": standplek.vroeg"));
+    }
+
+    @Test
+    void aValueOfAnotherFormThanItsDatatypeIsRefused() {
+        assertTrue(refusedPlekhuur("\"waarde\": \"2,5\"", "\"waarde\": \"1.234,5\"").contains("'1.234,5' of the parameter 'PRIJS PER METER'"));
+        assertTrue(refusedPlekhuur("\"waarde\": \"waar\"", "\"waarde\": \"ja\"").contains("KORTING GELDT"));
+        assertTrue(refusedPlekhuur("\"waarde\": \"duin\"", "\"waarde\": \"strand\"").contains("GRATIS SOORT"));
+        assertTrue(refusedPlekhuur("\"waarde\": \"01-05-2026\"", "\"waarde\": \"2026\"").contains("SEIZOENSBEGIN"));
+    }
+
+    @Test
+    void theDatesOfAValidityDecideNotItsText() throws Exception {
+        assertTrue(plekhuur("", "").source().contains("Regel korting\n    geldig t/m dd. 30-6-2026\n"));
+        assertTrue(refusedPlekhuur("\"tm\": \"2026-06-30\"", "\"until\": \"2026-06-30\"").contains("without a date"));
     }
 }

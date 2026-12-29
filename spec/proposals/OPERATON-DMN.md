@@ -513,4 +513,9 @@ year 12026, and FEEL has no date after the year 9999.
   A list in a cell, `leeg` and a characteristic follow ALEF's source and were checked
   with an own model only. Hierarchical tables are refused.
 
-Next for ALEF models: parameter sets and extensions of an object type.
+- **Extensions of an object type and parameter sets of ALEF.** An extension adds its
+  members to the object type. A parameter set becomes the parameters of a case, since a
+  uchar model holds no values. None of the exported models lets these be compared with
+  ALEF's own Java, but for one value of text.
+- **The validity of a rule from ALEF** is read from its dates. The importer took ALEF's
+  text before, which leaves out a date inside a year, so such a rule held too long.

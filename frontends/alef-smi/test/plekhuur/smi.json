@@ -1,0 +1,793 @@
+{
+ "smiVersion": "1.0",
+ "alefVersion": "14.10.1",
+ "rootnodes": [
+  {
+   "id": "om",
+   "concept": "ObjectModel",
+   "presentation": "Plekhuur",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.plekhuur"
+   },
+   "elem": [
+    {
+     "id": "dom",
+     "concept": "Domein",
+     "presentation": "soort plek",
+     "datatype": {
+      "concept": "EnumeratieType",
+      "presentation": "soort plek",
+      "waarde": [
+       {
+        "id": "w1",
+        "concept": "EnumeratieWaarde",
+        "presentation": "duin"
+       },
+       {
+        "id": "w2",
+        "concept": "EnumeratieWaarde",
+        "presentation": "vloedlijn"
+       }
+      ]
+     }
+    },
+    {
+     "id": "plek",
+     "concept": "ObjectType",
+     "presentation": "standplek",
+     "lidwoord": "de",
+     "meervoudsvorm": "standplekken",
+     "bezield": false,
+     "elem": [
+      {
+       "id": "opp",
+       "concept": "Attribuut",
+       "presentation": "oppervlakte",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      }
+     ]
+    },
+    {
+     "id": "x1",
+     "concept": "ObjectExtensie",
+     "presentation": "",
+     "elem": [
+      {
+       "id": "huur",
+       "concept": "Attribuut",
+       "presentation": "huurprijs",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(getal in €)",
+        "range": "getal",
+        "eenheid": "€",
+        "soortGetal": "getal"
+       }
+      },
+      {
+       "id": "soort",
+       "concept": "Attribuut",
+       "presentation": "soort",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "DomeinType",
+        "presentation": "soort plek",
+        "domein": {
+         "$ref": "dom"
+        }
+       }
+      }
+     ],
+     "base": {
+      "$ref": "plek"
+     }
+    },
+    {
+     "id": "x2",
+     "concept": "ObjectExtensie",
+     "presentation": "",
+     "elem": [
+      {
+       "id": "aantal",
+       "concept": "Attribuut",
+       "presentation": "kistental",
+       "lidwoord": "het",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(geheel getal)",
+        "range": "getal",
+        "soortGetal": "geheel getal"
+       }
+      },
+      {
+       "id": "korting",
+       "concept": "Attribuut",
+       "presentation": "korting",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "NumeriekType",
+        "presentation": "Numeriek(getal in €)",
+        "range": "getal",
+        "eenheid": "€",
+        "soortGetal": "getal"
+       }
+      },
+      {
+       "id": "vroeg",
+       "concept": "Kenmerk",
+       "presentation": "vroeg",
+       "lidwoord": "",
+       "bezittelijk": false,
+       "bijvoeglijk": true
+      },
+      {
+       "id": "start",
+       "concept": "Attribuut",
+       "presentation": "startdatum",
+       "lidwoord": "de",
+       "datatype": {
+        "concept": "DatumTijdType",
+        "presentation": "Datum",
+        "granulariteit": "dag"
+       }
+      }
+     ],
+     "base": {
+      "$ref": "plek"
+     }
+    },
+    {
+     "id": "kist",
+     "concept": "ObjectType",
+     "presentation": "kist",
+     "lidwoord": "de",
+     "meervoudsvorm": "kisten",
+     "bezield": false,
+     "elem": []
+    },
+    {
+     "id": "ft",
+     "concept": "FeitType",
+     "presentation": "kisten op de standplek",
+     "rollen": [
+      {
+       "id": "ro1",
+       "concept": "Rol",
+       "presentation": "plaats",
+       "lidwoord": "de",
+       "objecttype": {
+        "$ref": "plek"
+       },
+       "single": false
+      },
+      {
+       "id": "ro2",
+       "concept": "Rol",
+       "presentation": "inhoud",
+       "lidwoord": "de",
+       "meervoudsvorm": "inhouden",
+       "objecttype": {
+        "$ref": "kist"
+       },
+       "single": false
+      }
+     ]
+    },
+    {
+     "id": "p1",
+     "concept": "Parameter",
+     "presentation": "PRIJS PER METER",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "NumeriekType",
+      "presentation": "Numeriek(getal in €)",
+      "range": "getal",
+      "eenheid": "€",
+      "soortGetal": "getal"
+     }
+    },
+    {
+     "id": "p2",
+     "concept": "Parameter",
+     "presentation": "KORTINGSPERCENTAGE",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "PercentageType",
+      "presentation": "Percentage(getal)",
+      "range": "getal",
+      "soortGetal": "getal"
+     }
+    },
+    {
+     "id": "p3",
+     "concept": "Parameter",
+     "presentation": "SEIZOENSBEGIN",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "DatumTijdType",
+      "presentation": "Datum",
+      "granulariteit": "dag"
+     }
+    },
+    {
+     "id": "p4",
+     "concept": "Parameter",
+     "presentation": "GRATIS SOORT",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "DomeinType",
+      "presentation": "soort plek",
+      "domein": {
+       "$ref": "dom"
+      }
+     }
+    },
+    {
+     "id": "p5",
+     "concept": "Parameter",
+     "presentation": "KORTING GELDT",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "BooleanType",
+      "presentation": "Boolean"
+     }
+    },
+    {
+     "id": "p6",
+     "concept": "Parameter",
+     "presentation": "OPSCHRIFT",
+     "lidwoord": "de",
+     "datatype": {
+      "concept": "TekstType",
+      "presentation": "Tekst"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rg",
+   "concept": "Regelgroep",
+   "presentation": "Huur",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.plekhuur"
+   },
+   "recursief": false,
+   "inhoud": [
+    {
+     "id": "r1",
+     "concept": "Regel",
+     "presentation": "huurprijs",
+     "versies": [
+      {
+       "id": "v1",
+       "concept": "RegelVersie",
+       "presentation": "huurprijs",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o6:{{o1:de {{t1:huurprijs}} van {{o0:een {{t0:standplek}}}}}} moet berekend worden als {{o5:{{o3:de {{t2:oppervlakte}} van {{o2:de {{t3:standplek}}}}}} maal {{o4:{{t4:de PRIJS PER METER}}}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "plek"
+         },
+         "t1": {
+          "$ref": "huur"
+         },
+         "t2": {
+          "$ref": "opp"
+         },
+         "t3": {
+          "$ref": "u1"
+         },
+         "t4": {
+          "$ref": "p1"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u1",
+          "concept": "UnivOnderwerp",
+          "presentation": "standplek"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de huurprijs van een standplek"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "de oppervlakte van de standplek"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "de PRIJS PER METER"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "de oppervlakte van de standplek maal de PRIJS PER METER"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Gelijkstelling",
+          "presentation": "de huurprijs van een standplek moet berekend worden als de oppervlakte van de standplek maal de PRIJS PER METER"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "concept": "Regel",
+     "presentation": "kistental",
+     "versies": [
+      {
+       "id": "v2",
+       "concept": "RegelVersie",
+       "presentation": "kistental",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o4:{{o1:het {{t1:kistental}} van {{o0:een {{t0:standplek}}}}}} moet berekend worden als {{o3:het aantal {{t2:inhouden}} van {{o2:de {{t3:standplek}}}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "plek"
+         },
+         "t1": {
+          "$ref": "aantal"
+         },
+         "t2": {
+          "$ref": "ro2"
+         },
+         "t3": {
+          "$ref": "u2"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u2",
+          "concept": "UnivOnderwerp",
+          "presentation": "standplek"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "het kistental van een standplek"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Expressie",
+          "presentation": "het aantal inhouden van de standplek"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Gelijkstelling",
+          "presentation": "het kistental van een standplek moet berekend worden als het aantal inhouden van de standplek"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "concept": "Regel",
+     "presentation": "vroeg",
+     "versies": [
+      {
+       "id": "v3",
+       "concept": "RegelVersie",
+       "presentation": "vroeg",
+       "geldigheid": {
+        "altijdGeldig": true,
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o1:{{o0:een {{t0:standplek}}}} is {{t1:vroeg}}}} indien {{o5:{{o3:de {{t2:startdatum}} van {{o2:de {{t3:standplek}}}}}} eerder is dan {{o4:{{t4:de SEIZOENSBEGIN}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "plek"
+         },
+         "t1": {
+          "$ref": "vroeg"
+         },
+         "t2": {
+          "$ref": "start"
+         },
+         "t3": {
+          "$ref": "u3"
+         },
+         "t4": {
+          "$ref": "p3"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u3",
+          "concept": "UnivOnderwerp",
+          "presentation": "standplek"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "KenmerkToekenning",
+          "presentation": "een standplek is vroeg"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Selectie",
+          "presentation": "de startdatum van de standplek"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "de SEIZOENSBEGIN"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "de startdatum van de standplek eerder is dan de SEIZOENSBEGIN"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r4",
+     "concept": "Regel",
+     "presentation": "korting",
+     "versies": [
+      {
+       "id": "v4",
+       "concept": "RegelVersie",
+       "presentation": "korting",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "tm": "2026-06-30",
+        "text": "altijd"
+       },
+       "linguistics": {
+        "template": "{{o6:{{o1:de {{t1:korting}} van {{o0:een {{t0:standplek}}}}}} moet berekend worden als {{o5:{{o2:{{t2:de KORTINGSPERCENTAGE}}}} van {{o4:de {{t3:huurprijs}} van {{o3:de {{t4:standplek}}}}}}}}}} indien {{o10:{{o8:de {{t5:soort}} van {{o7:de {{t4:standplek}}}}}} gelijk is aan {{o9:{{t6:de GRATIS SOORT}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "plek"
+         },
+         "t1": {
+          "$ref": "korting"
+         },
+         "t2": {
+          "$ref": "p2"
+         },
+         "t3": {
+          "$ref": "huur"
+         },
+         "t4": {
+          "$ref": "u4"
+         },
+         "t5": {
+          "$ref": "soort"
+         },
+         "t6": {
+          "$ref": "p4"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u4",
+          "concept": "UnivOnderwerp",
+          "presentation": "standplek"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de korting van een standplek"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "de KORTINGSPERCENTAGE"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Selectie",
+          "presentation": "de huurprijs van de standplek"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Expressie",
+          "presentation": "de KORTINGSPERCENTAGE van de huurprijs van de standplek"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Gelijkstelling",
+          "presentation": "de korting van een standplek moet berekend worden als de KORTINGSPERCENTAGE van de huurprijs van de standplek"
+         },
+         "o7": {
+          "id": "o7",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o8": {
+          "id": "o8",
+          "concept": "Selectie",
+          "presentation": "de soort van de standplek"
+         },
+         "o9": {
+          "id": "o9",
+          "concept": "Expressie",
+          "presentation": "de GRATIS SOORT"
+         },
+         "o10": {
+          "id": "o10",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "de soort van de standplek gelijk is aan de GRATIS SOORT"
+         }
+        }
+       }
+      }
+     ]
+    },
+    {
+     "id": "r5",
+     "concept": "Regel",
+     "presentation": "korting later",
+     "versies": [
+      {
+       "id": "v5",
+       "concept": "RegelVersie",
+       "presentation": "korting later",
+       "geldigheid": {
+        "altijdGeldig": false,
+        "van": "2026-07-01",
+        "tm": "2027-01-01",
+        "text": "t/m 2027"
+       },
+       "linguistics": {
+        "template": "{{o3:{{o1:de {{t1:korting}} van {{o0:een {{t0:standplek}}}}}} moet gesteld worden op {{o2:1 {{t2:€}}}}}} indien {{o7:{{o5:de {{t3:soort}} van {{o4:de {{t4:standplek}}}}}} gelijk is aan {{o6:{{t5:de GRATIS SOORT}}}}}}.",
+        "targets": {
+         "t0": {
+          "$ref": "plek"
+         },
+         "t1": {
+          "$ref": "korting"
+         },
+         "t2": {
+          "$ref": "alef_eur"
+         },
+         "t3": {
+          "$ref": "soort"
+         },
+         "t4": {
+          "$ref": "u5"
+         },
+         "t5": {
+          "$ref": "p4"
+         }
+        },
+        "origins": {
+         "o0": {
+          "id": "u5",
+          "concept": "UnivOnderwerp",
+          "presentation": "standplek"
+         },
+         "o1": {
+          "id": "o1",
+          "concept": "Selectie",
+          "presentation": "de korting van een standplek"
+         },
+         "o2": {
+          "id": "o2",
+          "concept": "Expressie",
+          "presentation": "1 €"
+         },
+         "o3": {
+          "id": "o3",
+          "concept": "Gelijkstelling",
+          "presentation": "de korting van een standplek moet gesteld worden op 1 €"
+         },
+         "o4": {
+          "id": "o4",
+          "concept": "Expressie",
+          "presentation": "de standplek"
+         },
+         "o5": {
+          "id": "o5",
+          "concept": "Selectie",
+          "presentation": "de soort van de standplek"
+         },
+         "o6": {
+          "id": "o6",
+          "concept": "Expressie",
+          "presentation": "de GRATIS SOORT"
+         },
+         "o7": {
+          "id": "o7",
+          "concept": "EnkeleVoorwaarde",
+          "presentation": "de soort van de standplek gelijk is aan de GRATIS SOORT"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "concept": "Parameterset",
+   "presentation": "huur 2026 eerste helft",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.plekhuur"
+   },
+   "geldigheid": {
+    "altijdGeldig": false,
+    "van": "2026-01-01",
+    "tm": "2026-06-30",
+    "text": "vanaf 2026"
+   },
+   "toekenningen": [
+    {
+     "id": "s1p1",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p1"
+     },
+     "waarde": "2,5"
+    },
+    {
+     "id": "s1p2",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p2"
+     },
+     "waarde": "10%"
+    },
+    {
+     "id": "s1p3",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p3"
+     },
+     "waarde": "01-05-2026"
+    },
+    {
+     "id": "s1p4",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p4"
+     },
+     "waarde": "duin"
+    },
+    {
+     "id": "s1p5",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p5"
+     },
+     "waarde": "waar"
+    },
+    {
+     "id": "s1p6",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p6"
+     },
+     "waarde": "Welkom, badgast"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "concept": "Parameterset",
+   "presentation": "huur vanaf juli 2026",
+   "locatie": {
+    "module": "Voorbeeld",
+    "model": "strand.plekhuur"
+   },
+   "geldigheid": {
+    "altijdGeldig": false,
+    "van": "2026-07-01",
+    "text": "altijd"
+   },
+   "toekenningen": [
+    {
+     "id": "s2p1",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p1"
+     },
+     "waarde": "10/3"
+    },
+    {
+     "id": "s2p2",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p2"
+     },
+     "waarde": "12,5%"
+    },
+    {
+     "id": "s2p3",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p3"
+     },
+     "waarde": "15-06-2026"
+    },
+    {
+     "id": "s2p4",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p4"
+     },
+     "waarde": "vloedlijn"
+    },
+    {
+     "id": "s2p5",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p5"
+     },
+     "waarde": "onwaar"
+    },
+    {
+     "id": "s2p6",
+     "concept": "Parametertoekenning",
+     "presentation": "Parametertoekenning",
+     "parameter": {
+      "$ref": "p6"
+     },
+     "waarde": "Tot ziens"
+    }
+   ]
+  }
+ ]
+}

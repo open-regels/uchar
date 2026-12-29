@@ -1,0 +1,142 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2027-12-31",
+ "input": {
+  "instances": [
+   {
+    "label": "A",
+    "objectType": "Standplek",
+    "attributes": {
+     "oppervlakte": {
+      "number": "4"
+     },
+     "soort": {
+      "enumeration": "duin"
+     },
+     "startdatum": {
+      "date": "2026-04-30"
+     }
+    },
+    "roles": {
+     "inhoud": [
+      "K1",
+      "K2"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "B",
+    "objectType": "Standplek",
+    "attributes": {
+     "oppervlakte": {
+      "number": "3"
+     },
+     "soort": {
+      "enumeration": "vloedlijn"
+     },
+     "startdatum": {
+      "date": "2026-06-14"
+     }
+    },
+    "roles": {
+     "inhoud": [
+      "K1"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "K1",
+    "objectType": "Kist",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "K2",
+    "objectType": "Kist",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   }
+  ],
+  "parameters": {
+   "PRIJS PER METER": {
+    "number": "10/3"
+   },
+   "KORTINGSPERCENTAGE": {
+    "number": "12.5"
+   },
+   "SEIZOENSBEGIN": {
+    "date": "2026-06-15"
+   },
+   "GRATIS SOORT": {
+    "enumeration": "vloedlijn"
+   },
+   "KORTING GELDT": {
+    "boolean": false
+   },
+   "OPSCHRIFT": {
+    "text": "Tot ziens"
+   }
+  }
+ },
+ "expected": [
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "huurprijs",
+   "value": {
+    "number": "40/3"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "kistental",
+   "value": {
+    "number": "2"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "A",
+   "attribute": "korting"
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "A",
+   "characteristic": "vroeg"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "huurprijs",
+   "value": {
+    "number": "10"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "kistental",
+   "value": {
+    "number": "1"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "korting",
+   "value": {
+    "number": "1"
+   }
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "B",
+   "characteristic": "vroeg"
+  }
+ ]
+}

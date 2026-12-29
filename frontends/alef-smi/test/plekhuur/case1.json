@@ -1,0 +1,188 @@
+{
+ "format": "uchar-case-v0",
+ "asOfDate": "2026-06-30",
+ "input": {
+  "instances": [
+   {
+    "label": "A",
+    "objectType": "Standplek",
+    "attributes": {
+     "oppervlakte": {
+      "number": "4"
+     },
+     "soort": {
+      "enumeration": "duin"
+     },
+     "startdatum": {
+      "date": "2026-04-30"
+     }
+    },
+    "roles": {
+     "inhoud": [
+      "K1",
+      "K2"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "B",
+    "objectType": "Standplek",
+    "attributes": {
+     "oppervlakte": {
+      "number": "3"
+     },
+     "soort": {
+      "enumeration": "vloedlijn"
+     },
+     "startdatum": {
+      "date": "2026-06-14"
+     }
+    },
+    "roles": {
+     "inhoud": [
+      "K1"
+     ]
+    },
+    "characteristics": []
+   },
+   {
+    "label": "C",
+    "objectType": "Standplek",
+    "attributes": {
+     "oppervlakte": {
+      "number": "1"
+     },
+     "soort": {
+      "enumeration": "duin"
+     },
+     "startdatum": {
+      "date": "2026-05-01"
+     }
+    },
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "K1",
+    "objectType": "Kist",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   },
+   {
+    "label": "K2",
+    "objectType": "Kist",
+    "attributes": {},
+    "roles": {},
+    "characteristics": []
+   }
+  ],
+  "parameters": {
+   "PRIJS PER METER": {
+    "number": "2.5"
+   },
+   "KORTINGSPERCENTAGE": {
+    "number": "10"
+   },
+   "SEIZOENSBEGIN": {
+    "date": "2026-05-01"
+   },
+   "GRATIS SOORT": {
+    "enumeration": "duin"
+   },
+   "KORTING GELDT": {
+    "boolean": true
+   },
+   "OPSCHRIFT": {
+    "text": "Welkom, badgast"
+   }
+  }
+ },
+ "expected": [
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "huurprijs",
+   "value": {
+    "number": "10"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "kistental",
+   "value": {
+    "number": "2"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "A",
+   "attribute": "korting",
+   "value": {
+    "number": "1"
+   }
+  },
+  {
+   "kind": "characteristicPresent",
+   "label": "A",
+   "characteristic": "vroeg"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "huurprijs",
+   "value": {
+    "number": "7.5"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "B",
+   "attribute": "kistental",
+   "value": {
+    "number": "1"
+   }
+  },
+  {
+   "kind": "attributeEmpty",
+   "label": "B",
+   "attribute": "korting"
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "B",
+   "characteristic": "vroeg"
+  },
+  {
+   "kind": "attributeValue",
+   "label": "C",
+   "attribute": "huurprijs",
+   "value": {
+    "number": "2.5"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "C",
+   "attribute": "kistental",
+   "value": {
+    "number": "0"
+   }
+  },
+  {
+   "kind": "attributeValue",
+   "label": "C",
+   "attribute": "korting",
+   "value": {
+    "number": "0.25"
+   }
+  },
+  {
+   "kind": "characteristicAbsent",
+   "label": "C",
+   "characteristic": "vroeg"
+  }
+ ]
+}
